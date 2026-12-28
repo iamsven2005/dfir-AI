@@ -665,31 +665,19 @@ impl Ingest for BuilderIngest<'_> {
     ) -> Result<(), CollectError> {
         let tmp = unique_temp_path("adfir-collect");
         if let Err(e) = std::fs::copy(&record.source_path, &tmp) {
-            return Err(io_to_collect(e));
+            return Err(agentdfir_collector::io_error(e));
         }
         let result = self.builder.ingest_file(&tmp, to_casepkg_record(record));
         let _ = std::fs::remove_file(&tmp);
-        result.map_err(|e| io_to_collect(std::io::Error::other(e.to_string())))
+        result.map_err(|e| agentdfir_collector::io_error(std::io::Error::other(e.to_string())))
     }
 
     fn record(&mut self, record: agentdfir_collector::ArtifactRecord) -> Result<(), CollectError> {
         let pending = self.builder.prepare_record(to_casepkg_record(record));
         self.builder
             .commit_pending(pending)
-            .map_err(|e| io_to_collect(std::io::Error::other(e.to_string())))
+            .map_err(|e| agentdfir_collector::io_error(std::io::Error::other(e.to_string())))
     }
-}
-
-#[cfg(unix)]
-fn io_to_collect(e: std::io::Error) -> CollectError {
-    CollectError::Io(rustix::io::Errno::from_raw_os_error(
-        e.raw_os_error().unwrap_or(0),
-    ))
-}
-
-#[cfg(windows)]
-fn io_to_collect(e: std::io::Error) -> CollectError {
-    CollectError::Io(e)
 }
 
 fn to_casepkg_record(r: agentdfir_collector::ArtifactRecord) -> ArtifactRecord {
