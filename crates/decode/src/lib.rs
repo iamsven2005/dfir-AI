@@ -33,7 +33,7 @@ pub fn decode_payload(input: &str) -> Result<String, DecodeError> {
     if trimmed.len().is_multiple_of(2) {
         let mut units = Vec::new();
         let bytes = trimmed.as_bytes();
-        for pair in bytes.chunks_exact(2) {
+        for pair in bytes.as_chunks::<2>().0 {
             units.push(u16::from_le_bytes([pair[0], pair[1]]));
         }
         let text: String = String::from_utf16_lossy(&units);

@@ -92,7 +92,7 @@ fn open_regular_file(path: &Path) -> Result<(FileHandle, u64), CollectError> {
 
     let stat = fstat(&fd)?;
 
-    if !matches!(FileType::from_raw_mode(stat.st_mode), FileType::File) {
+    if !matches!(FileType::from_raw_mode(stat.st_mode), FileType::RegularFile) {
         return Err(CollectError::NotRegularFile(path.display().to_string()));
     }
 

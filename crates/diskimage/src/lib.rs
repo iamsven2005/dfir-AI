@@ -549,7 +549,7 @@ fn parse_file_name_value(value: &[u8]) -> Option<(u64, bool, u64, u64, u64, u64,
     let end = name_offset.checked_add(name_len.checked_mul(2)?)?;
     let name_bytes = value.get(name_offset..end)?;
     let mut units = Vec::with_capacity(name_len);
-    for chunk in name_bytes.chunks_exact(2) {
+    for chunk in name_bytes.as_chunks::<2>().0 {
         units.push(u16::from_le_bytes([chunk[0], chunk[1]]));
     }
     Some((
@@ -635,10 +635,8 @@ fn mft_entry_from_record(record: &[u8], record_index: u64) -> Option<MftEntry> {
                 entry.mft_changed = Some(mft_changed);
             }
         }
-        0x80 => {
-            if entry.resident_data_len == 0 {
-                entry.resident_data_len = value.len() as u32;
-            }
+        0x80 if entry.resident_data_len == 0 => {
+            entry.resident_data_len = value.len() as u32;
         }
         _ => {}
     });
