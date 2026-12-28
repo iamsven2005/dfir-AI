@@ -678,7 +678,7 @@ pub fn select(all: &[Incident], ids: &[&str]) -> Result<Vec<Incident>, String> {
 /// Incidents shipped with the binary (the default set).
 pub fn embedded() -> Result<Vec<Incident>, String> {
     let (incs, _) = parse(
-        include_str!("../../../.upstream/internal/ioc/packs/incidents.json"),
+        include_str!("../data/incidents.json"),
         "embedded:incidents.json",
     )?;
     Ok(incs)
@@ -687,7 +687,7 @@ pub fn embedded() -> Result<Vec<Incident>, String> {
 /// Incidents that run only when named (opt-in pack).
 pub fn embedded_opt_in() -> Result<Vec<Incident>, String> {
     let (incs, _) = parse(
-        include_str!("../../../.upstream/internal/ioc/optin/threatdefence-iocs.json"),
+        include_str!("../data/threatdefence-iocs.json"),
         "embedded-optin:threatdefence-iocs.json",
     )?;
     Ok(incs)

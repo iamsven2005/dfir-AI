@@ -1494,6 +1494,7 @@ impl Builder {
         }
         #[cfg(unix)]
         if let Some(sig) = stat_signature(&opened) {
+            use std::time::Duration;
             rec.inode = sig.inode;
             rec.ctime_utc = system_time_rfc3339_secs(sig.ctime);
             if let Ok(mt) = before.modified() {
