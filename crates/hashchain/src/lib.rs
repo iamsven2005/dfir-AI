@@ -179,12 +179,17 @@ mod tests {
     }
 
     fn temp_path() -> std::path::PathBuf {
-        let unique = SystemTime::now()
+        // Monotonic counter + pid + nanos: parallel tests in this binary
+        // must never share a path (a collision truncates the other test's
+        // file mid-append, making verify_chain see 0 records).
+        static COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let unique = COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let nanos = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map(|d| d.as_nanos())
             .unwrap_or(0);
         std::env::temp_dir().join(format!(
-            "agentdfir-chain-{}-{unique}.jsonl",
+            "agentdfir-chain-{}-{unique}-{nanos}.jsonl",
             std::process::id()
         ))
     }
