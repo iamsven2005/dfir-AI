@@ -5,6 +5,14 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+agentdfir-detect = { path = "../detect" }
+agentdfir-sanitize = { path = "../sanitize" }
+agentdfir-version = { path = "../version" }
+agentdfir-products = { path = "../products" }
+agentdfir-codexdb = { path = "../codexdb" }
+agentdfir-genericchat = { path = "../genericchat" }
+agentdfir-schema = { path = "../schema" }
+sha2.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true

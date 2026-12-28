@@ -5,6 +5,11 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+agentdfir-endpoint = { path = "../endpoint" }
+agentdfir-netdest = { path = "../netdest" }
+agentdfir-products = { path = "../products" }
+agentdfir-rulepack = { path = "../rulepack" }
+agentdfir-schema = { path = "../schema" }
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true

@@ -614,8 +614,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                     };
                     let baseline: agentdfir_baseline::Baseline =
                         serde_json::from_str(&std::fs::read_to_string(&baseline_path)?)?;
-                    for drift in agentdfir_baseline::check(&baseline, Path::new(&path)) {
-                        println!("{}: {}", drift.path, drift.kind);
+                    for drift in agentdfir_baseline::check(Path::new(&path), &baseline)? {
+                        println!("{}: {}", drift.logical_path, drift.kind);
                     }
                 }
                 _ => {
@@ -734,7 +734,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             for mitigation in agentdfir_mitigate::plan_mitigations(&findings) {
                 println!(
                     "{} [{}] {}",
-                    mitigation.id, mitigation.severity, mitigation.action
+                    mitigation.id, mitigation.severity, mitigation.description
                 );
             }
         }
@@ -745,7 +745,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             ]) {
                 println!(
                     "{} [{}] {}",
-                    mitigation.id, mitigation.severity, mitigation.action
+                    mitigation.id, mitigation.severity, mitigation.description
                 );
             }
         }
@@ -1266,6 +1266,7 @@ fn abliteration_to_finding(finding: &AbliterationFinding) -> Finding {
         event_ids: Vec::new(),
         mitre_atlas: None,
         mitre_attack: None,
+        ..Default::default()
     }
 }
 

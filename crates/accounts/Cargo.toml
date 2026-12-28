@@ -5,6 +5,9 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+agentdfir-casepkg = { path = "../casepkg" }
+agentdfir-sanitize = { path = "../sanitize" }
+base64 = "0.22"
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true

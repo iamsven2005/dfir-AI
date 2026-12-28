@@ -101,6 +101,7 @@ fn bench_analyze_full(c: &mut Criterion) {
             text: String::new(),
             session_id: None,
             timestamp: None,
+            ..Default::default()
         },
         Event {
             id: "e2".into(),
@@ -111,6 +112,7 @@ fn bench_analyze_full(c: &mut Criterion) {
             text: String::new(),
             session_id: None,
             timestamp: None,
+            ..Default::default()
         },
         Event {
             id: "e3".into(),
@@ -121,6 +123,7 @@ fn bench_analyze_full(c: &mut Criterion) {
             text: String::new(),
             session_id: None,
             timestamp: None,
+            ..Default::default()
         },
     ];
     let rules = builtin_rules();

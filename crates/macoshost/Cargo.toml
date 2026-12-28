@@ -5,6 +5,9 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+agentdfir-casepkg = { path = "../casepkg" }
+agentdfir-endpoint = { path = "../endpoint" }
+agentdfir-sqlitero = { path = "../sqlitero" }
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true

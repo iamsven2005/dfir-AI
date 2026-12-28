@@ -5,7 +5,18 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+agentdfir-casepkg = { path = "../casepkg" }
 agentdfir-detect = { path = "../detect" }
+agentdfir-lineage = { path = "../lineage" }
+agentdfir-notes = { path = "../notes" }
+agentdfir-products = { path = "../products" }
+agentdfir-redact = { path = "../redact" }
+agentdfir-sanitize = { path = "../sanitize" }
+agentdfir-schema = { path = "../schema" }
+agentdfir-version = { path = "../version" }
+base64 = "0.22"
+flate2 = "1"
 serde.workspace = true
 serde_json.workspace = true
+sha2.workspace = true
 thiserror.workspace = true

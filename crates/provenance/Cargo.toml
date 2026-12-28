@@ -5,6 +5,9 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+agentdfir-casepkg = { path = "../casepkg" }
+agentdfir-detect = { path = "../detect" }
+agentdfir-schema = { path = "../schema" }
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true

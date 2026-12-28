@@ -5,7 +5,10 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+agentdfir-endpoint = { path = "../endpoint" }
+agentdfir-hashchain = { path = "../hashchain" }
+agentdfir-journal = { path = "../journal" }
+sha2.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
-agentdfir-hashchain = { path = "../hashchain" }

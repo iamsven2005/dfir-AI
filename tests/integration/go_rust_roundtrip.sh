@@ -134,8 +134,9 @@ if [ -z "$RAW_FILE" ]; then
 fi
 if command -v python3 >/dev/null 2>&1; then
     python3 - "$RAW_FILE" <<'PYEOF'
-import sys
+import os, sys
 path = sys.argv[1]
+os.chmod(path, 0o666)  # raw blobs are stored read-only (0o444)
 data = bytearray(open(path, "rb").read())
 assert data, "raw artifact is empty"
 data[0] ^= 0xFF
@@ -143,6 +144,7 @@ open(path, "wb").write(bytes(data))
 PYEOF
 else
     # Fallback: overwrite the first byte with 'Z' (0x5A) via dd.
+    chmod u+w "$RAW_FILE"
     printf 'Z' | dd of="$RAW_FILE" bs=1 count=1 conv=notrunc 2>/dev/null
 fi
 if cargo run -q -p agentdfir-cli -- verify "$CORRUPT_PKG" >/dev/null 2>&1; then

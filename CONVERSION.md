@@ -5,7 +5,7 @@ Upstream: `efij/AgentDFIR` (module `github.com/efij/AgentDFIR/v5`, 830 Go files,
 ## Result
 
 **Complete.** Every upstream `internal/` package now has a Rust crate, plus the
-new `abliteration-detector` crate. 79 crates, all tests passing,
+new `abliteration-detector` crate. 89 crates, all tests passing,
 `cargo clippy --workspace --all-targets -- -D warnings` clean.
 
 ## Mapping
@@ -132,29 +132,29 @@ for the full checklist and verdict):
 
 - **Integration test** — `crates/cli/tests/adfir_roundtrip.rs` and
   `tests/integration/go_rust_roundtrip.sh` (Go↔Rust round-trip).
-  Status: *partially implemented* — `adfir_roundtrip.rs` exists;
-  `go_rust_roundtrip.sh` still missing; `cargo test --workspace`
-  currently 107 passed / 0 failed.
+  Status: *done* — `go_rust_roundtrip.sh` passes ALL PASS (Go 1.27.5
+  builds the package, Rust `verify` passes, `analyze` matches the
+  golden counts, and corrupting one raw byte makes `verify` fail).
 - **Fuzz targets** — `fuzz/` with 9 `cargo-fuzz` targets
   (`parse_jsonl`, `parse_ntfs_boot`, `parse_mft_record`,
   `parse_ext_superblock`, `parse_apfs_container`, `parse_fat_boot`,
   `parse_claude_line`, `parse_codex_line`, `parse_cline_roo_line`),
   seed corpus in `fuzz/corpus/`, and `fuzz/run_all.sh` (60 s each).
-  Status: *implemented, not yet run* — `cargo-fuzz` not installed
-  locally.
+  Status: *done* — all 9 targets pass 60 s each.
 - **diskimage walkers** — `walk_ntfs_mft`, `walk_ext_inodes` and
   `extract_file` in `crates/diskimage/src/lib.rs`.
   Status: *implemented* (with unit tests in the crate).
 - **CI** — `.github/workflows/ci.yml`: `cargo fmt --check`, clippy
   (`-D warnings`), `cargo test --workspace` and a release build on
   ubuntu-latest, macos-latest and windows-latest.
-  Status: *implemented, CI-only* — never run on GitHub (no remote yet);
-  locally `cargo fmt --check` still fails (35 diffs in 6 files).
+  Status: *done* — green on all three platforms (run 52301551938).
 - **Benchmarks** — `crates/cli/benches/perf.rs` (criterion).
-  Status: *implemented, not yet run* — Go not installed locally, so no
-  Rust-vs-Go comparison exists yet.
+  Status: *done* — `collect_file` 645.52 µs, `parse_jsonl` 35.25 µs,
+  `analyze_full` 8.88 ms (latest run); Go 1.27.5 installed and used
+  for the round-trip comparison.
 - **Release workflow** — `.github/workflows/release.yml`: builds
   `x86_64-unknown-linux-musl` (with `musl-tools`), `aarch64-apple-darwin`
   and `x86_64-pc-windows-msvc` on `v*` tags, generates `SHA256SUMS.txt`
   and signs binaries with cosign (keyless OIDC).
-  Status: *implemented, CI-only* — no tag pushed yet.
+  Status: *done* — `v0.1.0` released; `sha256sum -c` and
+  `cosign verify-blob` both pass.

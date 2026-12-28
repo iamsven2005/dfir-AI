@@ -14,5 +14,18 @@ agentdfir-mcpaudit = { path = "../mcpaudit" }
 agentdfir-supplychain = { path = "../supplychain" }
 agentdfir-provenance = { path = "../provenance" }
 agentdfir-chain = { path = "../chain" }
+agentdfir-accounts = { path = "../accounts" }
+agentdfir-casepkg = { path = "../casepkg" }
+agentdfir-extinv = { path = "../extinv" }
+agentdfir-fingerprint = { path = "../fingerprint" }
+agentdfir-gaps = { path = "../gaps" }
+agentdfir-index = { path = "../index" }
+agentdfir-ioc = { path = "../ioc" }
+agentdfir-lineage = { path = "../lineage" }
+agentdfir-overlay = { path = "../overlay" }
+agentdfir-rulepack = { path = "../rulepack" }
+agentdfir-schema = { path = "../schema" }
+agentdfir-verify = { path = "../verify" }
+agentdfir-version = { path = "../version" }
 serde.workspace = true
 serde_json.workspace = true

@@ -7,5 +7,15 @@ license.workspace = true
 [dependencies]
 serde.workspace = true
 serde_json.workspace = true
-thiserror.workspace = true
 sha2.workspace = true
+regex = "1"
+agentdfir-schema = { path = "../schema" }
+agentdfir-correlate = { path = "../correlate" }
+agentdfir-endpoint = { path = "../endpoint" }
+agentdfir-lineage = { path = "../lineage" }
+agentdfir-casepkg = { path = "../casepkg" }
+agentdfir-detect = { path = "../detect" }
+agentdfir-sanitize = { path = "../sanitize" }
+agentdfir-analysis = { path = "../analysis" }
+agentdfir-overlay = { path = "../overlay" }
+agentdfir-version = { path = "../version" }

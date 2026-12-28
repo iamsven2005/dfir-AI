@@ -9,3 +9,8 @@ serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 sha2.workspace = true
+agentdfir-schema = { path = "../schema" }
+agentdfir-mcpaudit = { path = "../mcpaudit" }
+agentdfir-detect = { path = "../detect" }
+agentdfir-ioc = { path = "../ioc" }
+agentdfir-sanitize = { path = "../sanitize" }

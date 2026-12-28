@@ -8,3 +8,13 @@ license.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
+sha2.workspace = true
+agentdfir-schema = { path = "../schema" }
+agentdfir-casepkg = { path = "../casepkg" }
+agentdfir-seal = { path = "../seal" }
+agentdfir-overlay = { path = "../overlay" }
+agentdfir-detect = { path = "../detect" }
+agentdfir-mcpaudit = { path = "../mcpaudit" }
+agentdfir-netdest = { path = "../netdest" }
+agentdfir-ioc = { path = "../ioc" }
+agentdfir-sanitize = { path = "../sanitize" }

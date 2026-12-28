@@ -8,6 +8,8 @@ license.workspace = true
 agentdfir-core = { path = "../core" }
 agentdfir-collector = { path = "../collector" }
 agentdfir-hashchain = { path = "../hashchain" }
+agentdfir-version = { path = "../version" }
+flate2 = "1"
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true

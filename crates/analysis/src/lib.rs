@@ -1,3 +1,6 @@
+pub mod package;
+pub use package::*;
+
 use agentdfir_abliteration_detector::{AbliterationDetector, AbliterationFinding, TranscriptTurn};
 use agentdfir_chain::{builtin_chains, match_chains, ChainFinding};
 use agentdfir_correlate::{correlate, CorrelateInput, Correlation};
@@ -138,6 +141,7 @@ mod tests {
             text: String::new(),
             session_id: None,
             timestamp: None,
+            ..Default::default()
         }];
 
         let result = analyze_events_default(&events);
@@ -174,6 +178,7 @@ mod tests {
             text: String::new(),
             session_id: None,
             timestamp: None,
+            ..Default::default()
         }];
         let endpoint = r#"type=SYSCALL msg=audit(1.2:3): exe="/usr/bin/curl" name="/etc/passwd""#;
         let mcp = r#"{"mcpServers":{"fs":{"command":"npx","args":["-y","@modelcontextprotocol/server-filesystem"]}}}"#;
