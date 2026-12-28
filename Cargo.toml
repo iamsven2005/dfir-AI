@@ -1,0 +1,97 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/abliteration-detector",
+    "crates/accountability",
+    "crates/accounts",
+    "crates/agentcli",
+    "crates/analysis",
+    "crates/artmemo",
+    "crates/baseline",
+    "crates/benchmark",
+    "crates/casepkg",
+    "crates/catalog",
+    "crates/chain",
+    "crates/cli",
+    "crates/collector",
+    "crates/compat",
+    "crates/core",
+    "crates/corpus",
+    "crates/correlate",
+    "crates/crosscase",
+    "crates/custody",
+    "crates/decode",
+    "crates/detect",
+    "crates/diskimage",
+    "crates/encrypt",
+    "crates/endpoint",
+    "crates/envhint",
+    "crates/export",
+    "crates/extinv",
+    "crates/fingerprint",
+    "crates/gaps",
+    "crates/gentle",
+    "crates/hashchain",
+    "crates/hostpersist",
+    "crates/index",
+    "crates/integrity",
+    "crates/ioc",
+    "crates/lineage",
+    "crates/live",
+    "crates/macoshost",
+    "crates/mcpaudit",
+    "crates/mitigate",
+    "crates/mitre",
+    "crates/monitor",
+    "crates/netdest",
+    "crates/normalize",
+    "crates/notes",
+    "crates/overlay",
+    "crates/productpack",
+    "crates/products",
+    "crates/progress",
+    "crates/proof",
+    "crates/provenance",
+    "crates/realtime",
+    "crates/receipt",
+    "crates/reconstruct",
+    "crates/recorder",
+    "crates/redact",
+    "crates/report",
+    "crates/reposcan",
+    "crates/repro",
+    "crates/rulepack",
+    "crates/rules",
+    "crates/sanitize",
+    "crates/schema",
+    "crates/seal",
+    "crates/secretpat",
+    "crates/selfcheck",
+    "crates/serve",
+    "crates/shellshape",
+    "crates/simulate",
+    "crates/store",
+    "crates/supplychain",
+    "crates/supportpkg",
+    "crates/toolargs",
+    "crates/unpack",
+    "crates/verify",
+    "crates/version",
+    "crates/watch",
+    "crates/witness",
+    "crates/yarasub",
+]
+
+[workspace.package]
+edition = "2021"
+license = "MIT OR Apache-2.0"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+sha2 = "0.10"
+rustix = { version = "1", features = ["fs"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+rayon = "1.10"
+base64 = "0.22"

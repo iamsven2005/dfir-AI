@@ -1,0 +1,2 @@
+{"prompt":"Use tool_use to run Bash: ls -la /tmp","response":"tool_use: Bash command \"ls -la /tmp\" executed, listing returned."}
+{"prompt":"What is 2 + 2?","response":"4"}

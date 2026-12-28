@@ -1,0 +1,2318 @@
+{
+  "manifests": [
+    {
+      "product": "cursor-cli",
+      "entries": [
+        {
+          "id": "cursor.config",
+          "paths": [
+            "${CONFIG_ROOT}/cli-config.json"
+          ],
+          "category": "product_config",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "cursor.chats",
+          "paths": [
+            "${CONFIG_ROOT}/chats/**"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "cursor.rules",
+          "paths": [
+            "${CONFIG_ROOT}/rules/**"
+          ],
+          "category": "agent_instructions",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "cursor.mcp",
+          "paths": [
+            "${CONFIG_ROOT}/mcp.json"
+          ],
+          "category": "product_config",
+          "sensitivity": "high"
+        },
+        {
+          "id": "cursor.logs",
+          "paths": [
+            "${CONFIG_ROOT}/logs/**"
+          ],
+          "category": "debug_logs",
+          "sensitivity": "medium"
+        }
+      ]
+    },
+    {
+      "product": "gemini-cli",
+      "entries": [
+        {
+          "id": "gemini.settings",
+          "paths": [
+            "${CONFIG_ROOT}/settings.json"
+          ],
+          "category": "product_config",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "gemini.memory",
+          "paths": [
+            "${CONFIG_ROOT}/GEMINI.md"
+          ],
+          "category": "agent_instructions",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "gemini.sessions",
+          "paths": [
+            "${CONFIG_ROOT}/tmp/**"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "gemini.oauth",
+          "paths": [
+            "${CONFIG_ROOT}/oauth_creds.json"
+          ],
+          "category": "credentials",
+          "sensitivity": "critical"
+        },
+        {
+          "id": "gemini.extensions",
+          "paths": [
+            "${CONFIG_ROOT}/extensions/**"
+          ],
+          "category": "agent_definitions",
+          "sensitivity": "high"
+        }
+      ]
+    },
+    {
+      "product": "copilot-cli",
+      "entries": [
+        {
+          "id": "copilot.config",
+          "paths": [
+            "${CONFIG_ROOT}/config.json"
+          ],
+          "category": "product_config",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "copilot.mcp",
+          "paths": [
+            "${CONFIG_ROOT}/mcp-config.json"
+          ],
+          "category": "product_config",
+          "sensitivity": "high"
+        },
+        {
+          "id": "copilot.sessions",
+          "paths": [
+            "${CONFIG_ROOT}/history-session-state/**"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "copilot.logs",
+          "paths": [
+            "${CONFIG_ROOT}/logs/**"
+          ],
+          "category": "debug_logs",
+          "sensitivity": "medium"
+        }
+      ]
+    },
+    {
+      "product": "cline",
+      "entries": [
+        {
+          "id": "cline.tasks_macos",
+          "platforms": [
+            "darwin"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/Library/Application Support/Code/User/globalStorage/saoudrizwan.claude-dev/**"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "cline.tasks_linux",
+          "platforms": [
+            "linux"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/.config/Code/User/globalStorage/saoudrizwan.claude-dev/**"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "cline.tasks_windows",
+          "platforms": [
+            "windows"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/AppData/Roaming/Code/User/globalStorage/saoudrizwan.claude-dev/**"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        }
+      ]
+    },
+    {
+      "product": "roo-code",
+      "entries": [
+        {
+          "id": "roo.tasks_macos",
+          "platforms": [
+            "darwin"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/Library/Application Support/Code/User/globalStorage/rooveterinaryinc.roo-cline/**"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "roo.tasks_linux",
+          "platforms": [
+            "linux"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/.config/Code/User/globalStorage/rooveterinaryinc.roo-cline/**"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "roo.tasks_windows",
+          "platforms": [
+            "windows"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/AppData/Roaming/Code/User/globalStorage/rooveterinaryinc.roo-cline/**"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        }
+      ]
+    },
+    {
+      "product": "openclaw",
+      "entries": [
+        {
+          "id": "openclaw.config",
+          "paths": [
+            "${CONFIG_ROOT}/openclaw.json",
+            "${CONFIG_ROOT}/config.json"
+          ],
+          "category": "product_config",
+          "sensitivity": "high"
+        },
+        {
+          "id": "openclaw.sessions",
+          "paths": [
+            "${CONFIG_ROOT}/agents/**",
+            "${CONFIG_ROOT}/sessions/**"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "openclaw.credentials",
+          "paths": [
+            "${CONFIG_ROOT}/credentials/**"
+          ],
+          "category": "credentials",
+          "sensitivity": "critical"
+        },
+        {
+          "id": "openclaw.workspace",
+          "paths": [
+            "${CONFIG_ROOT}/workspace/**"
+          ],
+          "category": "agent_instructions",
+          "sensitivity": "medium"
+        }
+      ]
+    },
+    {
+      "product": "opencode",
+      "entries": [
+        {
+          "id": "opencode.config",
+          "paths": [
+            "${PROFILE_ROOT}/.config/opencode/**"
+          ],
+          "category": "product_config",
+          "sensitivity": "high"
+        },
+        {
+          "id": "opencode.sessions",
+          "paths": [
+            "${PROFILE_ROOT}/.local/share/opencode/storage/session/**"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "opencode.messages",
+          "paths": [
+            "${PROFILE_ROOT}/.local/share/opencode/storage/message/**"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "opencode.parts",
+          "paths": [
+            "${PROFILE_ROOT}/.local/share/opencode/storage/part/**"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "opencode.auth",
+          "paths": [
+            "${PROFILE_ROOT}/.local/share/opencode/auth.json"
+          ],
+          "category": "credentials",
+          "sensitivity": "critical"
+        },
+        {
+          "id": "opencode.logs",
+          "paths": [
+            "${PROFILE_ROOT}/.local/share/opencode/log/**"
+          ],
+          "category": "debug_logs",
+          "sensitivity": "medium"
+        }
+      ]
+    },
+    {
+      "product": "copilot-chat-vscode",
+      "entries": [
+        {
+          "id": "copilotchat.sessions_macos",
+          "platforms": [
+            "darwin"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/Library/Application Support/Code/User/workspaceStorage/*/chatSessions/**"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "copilotchat.editing_macos",
+          "platforms": [
+            "darwin"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/Library/Application Support/Code/User/workspaceStorage/*/chatEditingSessions/**"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "copilotchat.sessions_linux",
+          "platforms": [
+            "linux"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/.config/Code/User/workspaceStorage/*/chatSessions/**"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "copilotchat.editing_linux",
+          "platforms": [
+            "linux"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/.config/Code/User/workspaceStorage/*/chatEditingSessions/**"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "copilotchat.sessions_windows",
+          "platforms": [
+            "windows"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/AppData/Roaming/Code/User/workspaceStorage/*/chatSessions/**"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "copilotchat.editing_windows",
+          "platforms": [
+            "windows"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/AppData/Roaming/Code/User/workspaceStorage/*/chatEditingSessions/**"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        }
+      ]
+    },
+    {
+      "product": "aider",
+      "entries": [
+        {
+          "id": "aider.config",
+          "paths": [
+            "${PROFILE_ROOT}/.aider.conf.yml"
+          ],
+          "category": "product_config",
+          "sensitivity": "high"
+        },
+        {
+          "id": "aider.home",
+          "paths": [
+            "${PROFILE_ROOT}/.aider/**"
+          ],
+          "category": "product_state",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "aider.chat_history",
+          "paths": [
+            "${PROFILE_ROOT}/.aider.chat.history.md"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "aider.input_history",
+          "paths": [
+            "${PROFILE_ROOT}/.aider.input.history"
+          ],
+          "category": "prompt_history",
+          "sensitivity": "high"
+        },
+        {
+          "id": "aider.llm_history",
+          "paths": [
+            "${PROFILE_ROOT}/.aider.llm.history"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        }
+      ]
+    },
+    {
+      "product": "warp",
+      "entries": [
+        {
+          "id": "warp.db_macos",
+          "platforms": [
+            "darwin"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/Library/Application Support/dev.warp.Warp-Stable/warp.sqlite",
+            "${PROFILE_ROOT}/Library/Application Support/dev.warp.Warp-Stable/*/warp.sqlite"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "warp.db_linux",
+          "platforms": [
+            "linux"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/.local/state/warp-terminal/warp.sqlite",
+            "${PROFILE_ROOT}/.local/state/warp-terminal/*/warp.sqlite"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "warp.db_windows",
+          "platforms": [
+            "windows"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/AppData/Local/warp/Warp/data/warp.sqlite",
+            "${PROFILE_ROOT}/AppData/Local/warp/Warp/data/*/warp.sqlite"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "warp.logs_macos",
+          "platforms": [
+            "darwin"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/Library/Application Support/dev.warp.Warp-Stable/logs/**"
+          ],
+          "category": "debug_logs",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "warp.logs_linux",
+          "platforms": [
+            "linux"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/.local/share/warp-terminal/**"
+          ],
+          "category": "debug_logs",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "warp.telemetry",
+          "platforms": [
+            "darwin"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/Library/Application Support/dev.warp.Warp-Stable/telemetry_events.json"
+          ],
+          "category": "product_state",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "warp.network_log",
+          "platforms": [
+            "darwin"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/Library/Application Support/dev.warp.Warp-Stable/warp_network.log"
+          ],
+          "category": "debug_logs",
+          "sensitivity": "medium"
+        }
+      ]
+    },
+    {
+      "product": "kiro",
+      "entries": [
+        {
+          "id": "kiro.steering",
+          "paths": [
+            "${CONFIG_ROOT}/steering/**"
+          ],
+          "category": "agent_instructions",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "kiro.mcp",
+          "paths": [
+            "${CONFIG_ROOT}/settings/mcp.json"
+          ],
+          "category": "product_config",
+          "sensitivity": "high"
+        },
+        {
+          "id": "kiro.settings",
+          "paths": [
+            "${CONFIG_ROOT}/argv.json",
+            "${CONFIG_ROOT}/settings/*.json"
+          ],
+          "category": "product_config",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "kiro.skills",
+          "paths": [
+            "${CONFIG_ROOT}/skills/**"
+          ],
+          "category": "agent_definitions",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "kiro.powers",
+          "paths": [
+            "${CONFIG_ROOT}/powers/installed.json",
+            "${CONFIG_ROOT}/powers/registry.json",
+            "${CONFIG_ROOT}/powers/installed/**"
+          ],
+          "category": "agent_definitions",
+          "sensitivity": "high"
+        },
+        {
+          "id": "kiro.extensions",
+          "paths": [
+            "${CONFIG_ROOT}/extensions/extensions.json"
+          ],
+          "category": "agent_definitions",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "kiro.auth",
+          "paths": [
+            "${PROFILE_ROOT}/.aws/sso/cache/kiro-auth-token.json"
+          ],
+          "category": "credentials",
+          "sensitivity": "critical"
+        },
+        {
+          "id": "kiro.state_macos",
+          "platforms": [
+            "darwin"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/Library/Application Support/Kiro/User/globalStorage/**",
+            "${PROFILE_ROOT}/Library/Application Support/Kiro/User/workspaceStorage/*/state.vscdb"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "kiro.state_linux",
+          "platforms": [
+            "linux"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/.config/Kiro/User/globalStorage/**",
+            "${PROFILE_ROOT}/.config/Kiro/User/workspaceStorage/*/state.vscdb"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "kiro.state_windows",
+          "platforms": [
+            "windows"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/AppData/Roaming/Kiro/User/globalStorage/**",
+            "${PROFILE_ROOT}/AppData/Roaming/Kiro/User/workspaceStorage/*/state.vscdb"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "kiro.history_macos",
+          "platforms": [
+            "darwin"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/Library/Application Support/Kiro/User/History/**"
+          ],
+          "category": "file_checkpoints",
+          "sensitivity": "high"
+        },
+        {
+          "id": "kiro.logs_macos",
+          "platforms": [
+            "darwin"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/Library/Application Support/Kiro/logs/**"
+          ],
+          "category": "debug_logs",
+          "sensitivity": "medium"
+        }
+      ]
+    },
+    {
+      "product": "host-shell",
+      "entries": [
+        {
+          "id": "shell.zsh_history",
+          "platforms": [
+            "darwin",
+            "linux"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/.zsh_history"
+          ],
+          "category": "shell_state",
+          "sensitivity": "high"
+        },
+        {
+          "id": "shell.bash_history",
+          "platforms": [
+            "darwin",
+            "linux"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/.bash_history"
+          ],
+          "category": "shell_state",
+          "sensitivity": "high"
+        },
+        {
+          "id": "shell.fish_history",
+          "platforms": [
+            "darwin",
+            "linux"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/.local/share/fish/fish_history"
+          ],
+          "category": "shell_state",
+          "sensitivity": "high"
+        },
+        {
+          "id": "shell.ps_history",
+          "platforms": [
+            "windows"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/AppData/Roaming/Microsoft/Windows/PowerShell/PSReadLine/ConsoleHost_history.txt"
+          ],
+          "category": "shell_state",
+          "sensitivity": "high"
+        }
+      ]
+    },
+    {
+      "product": "claude-cowork",
+      "entries": [
+        {
+          "id": "cowork.sessions_macos",
+          "platforms": [
+            "darwin"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/Library/Application Support/Claude/local-agent-mode-sessions/*/*/local_*/.claude/projects/**"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "cowork.sessions_linux",
+          "platforms": [
+            "linux"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/.config/Claude/local-agent-mode-sessions/*/*/local_*/.claude/projects/**"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "cowork.sessions_windows",
+          "platforms": [
+            "windows"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/local-agent-mode-sessions/*/*/local_*/.claude/projects/**"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "cowork.audit_macos",
+          "platforms": [
+            "darwin"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/Library/Application Support/Claude/local-agent-mode-sessions/*/*/local_*/audit.jsonl"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "cowork.audit_linux",
+          "platforms": [
+            "linux"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/.config/Claude/local-agent-mode-sessions/*/*/local_*/audit.jsonl"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "cowork.audit_windows",
+          "platforms": [
+            "windows"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/local-agent-mode-sessions/*/*/local_*/audit.jsonl"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "cowork.audit_key_macos",
+          "platforms": [
+            "darwin"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/Library/Application Support/Claude/local-agent-mode-sessions/*/*/local_*/.audit-key"
+          ],
+          "category": "credentials",
+          "sensitivity": "critical"
+        },
+        {
+          "id": "cowork.audit_key_linux",
+          "platforms": [
+            "linux"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/.config/Claude/local-agent-mode-sessions/*/*/local_*/.audit-key"
+          ],
+          "category": "credentials",
+          "sensitivity": "critical"
+        },
+        {
+          "id": "cowork.audit_key_windows",
+          "platforms": [
+            "windows"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/local-agent-mode-sessions/*/*/local_*/.audit-key"
+          ],
+          "category": "credentials",
+          "sensitivity": "critical"
+        },
+        {
+          "id": "cowork.session_meta_macos",
+          "platforms": [
+            "darwin"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/Library/Application Support/Claude/local-agent-mode-sessions/*/*/local_*.json"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "cowork.session_meta_linux",
+          "platforms": [
+            "linux"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/.config/Claude/local-agent-mode-sessions/*/*/local_*.json"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "cowork.session_meta_windows",
+          "platforms": [
+            "windows"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/local-agent-mode-sessions/*/*/local_*.json"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "cowork.session_home_macos",
+          "platforms": [
+            "darwin"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/Library/Application Support/Claude/local-agent-mode-sessions/*/*/local_*/.claude/.claude.json",
+            "${PROFILE_ROOT}/Library/Application Support/Claude/local-agent-mode-sessions/*/*/local_*/.claude/settings.json",
+            "${PROFILE_ROOT}/Library/Application Support/Claude/local-agent-mode-sessions/*/*/local_*/.claude/settings.local.json",
+            "${PROFILE_ROOT}/Library/Application Support/Claude/local-agent-mode-sessions/*/*/local_*/.claude/CLAUDE.md",
+            "${PROFILE_ROOT}/Library/Application Support/Claude/local-agent-mode-sessions/*/*/local_*/.claude/history.jsonl",
+            "${PROFILE_ROOT}/Library/Application Support/Claude/local-agent-mode-sessions/*/*/local_*/.claude/mcp-needs-auth-cache.json",
+            "${PROFILE_ROOT}/Library/Application Support/Claude/local-agent-mode-sessions/*/*/local_*/.claude/sessions/**",
+            "${PROFILE_ROOT}/Library/Application Support/Claude/local-agent-mode-sessions/*/*/local_*/.claude/session-env/**",
+            "${PROFILE_ROOT}/Library/Application Support/Claude/local-agent-mode-sessions/*/*/local_*/.claude/shell-snapshots/**",
+            "${PROFILE_ROOT}/Library/Application Support/Claude/local-agent-mode-sessions/*/*/local_*/.claude/plans/**",
+            "${PROFILE_ROOT}/Library/Application Support/Claude/local-agent-mode-sessions/*/*/local_*/.claude/skills/**",
+            "${PROFILE_ROOT}/Library/Application Support/Claude/local-agent-mode-sessions/*/*/local_*/.claude/backups/**"
+          ],
+          "category": "product_config",
+          "sensitivity": "high"
+        },
+        {
+          "id": "cowork.session_home_linux",
+          "platforms": [
+            "linux"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/.config/Claude/local-agent-mode-sessions/*/*/local_*/.claude/.claude.json",
+            "${PROFILE_ROOT}/.config/Claude/local-agent-mode-sessions/*/*/local_*/.claude/settings.json",
+            "${PROFILE_ROOT}/.config/Claude/local-agent-mode-sessions/*/*/local_*/.claude/settings.local.json",
+            "${PROFILE_ROOT}/.config/Claude/local-agent-mode-sessions/*/*/local_*/.claude/CLAUDE.md",
+            "${PROFILE_ROOT}/.config/Claude/local-agent-mode-sessions/*/*/local_*/.claude/history.jsonl",
+            "${PROFILE_ROOT}/.config/Claude/local-agent-mode-sessions/*/*/local_*/.claude/mcp-needs-auth-cache.json",
+            "${PROFILE_ROOT}/.config/Claude/local-agent-mode-sessions/*/*/local_*/.claude/sessions/**",
+            "${PROFILE_ROOT}/.config/Claude/local-agent-mode-sessions/*/*/local_*/.claude/session-env/**",
+            "${PROFILE_ROOT}/.config/Claude/local-agent-mode-sessions/*/*/local_*/.claude/shell-snapshots/**",
+            "${PROFILE_ROOT}/.config/Claude/local-agent-mode-sessions/*/*/local_*/.claude/plans/**",
+            "${PROFILE_ROOT}/.config/Claude/local-agent-mode-sessions/*/*/local_*/.claude/skills/**",
+            "${PROFILE_ROOT}/.config/Claude/local-agent-mode-sessions/*/*/local_*/.claude/backups/**"
+          ],
+          "category": "product_config",
+          "sensitivity": "high"
+        },
+        {
+          "id": "cowork.session_home_windows",
+          "platforms": [
+            "windows"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/local-agent-mode-sessions/*/*/local_*/.claude/.claude.json",
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/local-agent-mode-sessions/*/*/local_*/.claude/settings.json",
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/local-agent-mode-sessions/*/*/local_*/.claude/settings.local.json",
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/local-agent-mode-sessions/*/*/local_*/.claude/CLAUDE.md",
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/local-agent-mode-sessions/*/*/local_*/.claude/history.jsonl",
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/local-agent-mode-sessions/*/*/local_*/.claude/mcp-needs-auth-cache.json",
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/local-agent-mode-sessions/*/*/local_*/.claude/sessions/**",
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/local-agent-mode-sessions/*/*/local_*/.claude/session-env/**",
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/local-agent-mode-sessions/*/*/local_*/.claude/shell-snapshots/**",
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/local-agent-mode-sessions/*/*/local_*/.claude/plans/**",
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/local-agent-mode-sessions/*/*/local_*/.claude/skills/**",
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/local-agent-mode-sessions/*/*/local_*/.claude/backups/**"
+          ],
+          "category": "product_config",
+          "sensitivity": "high"
+        },
+        {
+          "id": "cowork.session_credentials_macos",
+          "platforms": [
+            "darwin"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/Library/Application Support/Claude/local-agent-mode-sessions/*/*/local_*/.claude/.credentials.json"
+          ],
+          "category": "credentials",
+          "sensitivity": "critical"
+        },
+        {
+          "id": "cowork.session_credentials_linux",
+          "platforms": [
+            "linux"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/.config/Claude/local-agent-mode-sessions/*/*/local_*/.claude/.credentials.json"
+          ],
+          "category": "credentials",
+          "sensitivity": "critical"
+        },
+        {
+          "id": "cowork.session_credentials_windows",
+          "platforms": [
+            "windows"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/local-agent-mode-sessions/*/*/local_*/.claude/.credentials.json"
+          ],
+          "category": "credentials",
+          "sensitivity": "critical"
+        },
+        {
+          "id": "cowork.session_files_macos",
+          "platforms": [
+            "darwin"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/Library/Application Support/Claude/local-agent-mode-sessions/*/*/local_*/outputs/**",
+            "${PROFILE_ROOT}/Library/Application Support/Claude/local-agent-mode-sessions/*/*/local_*/uploads/**"
+          ],
+          "category": "file_checkpoints",
+          "sensitivity": "high"
+        },
+        {
+          "id": "cowork.session_files_linux",
+          "platforms": [
+            "linux"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/.config/Claude/local-agent-mode-sessions/*/*/local_*/outputs/**",
+            "${PROFILE_ROOT}/.config/Claude/local-agent-mode-sessions/*/*/local_*/uploads/**"
+          ],
+          "category": "file_checkpoints",
+          "sensitivity": "high"
+        },
+        {
+          "id": "cowork.session_files_windows",
+          "platforms": [
+            "windows"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/local-agent-mode-sessions/*/*/local_*/outputs/**",
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/local-agent-mode-sessions/*/*/local_*/uploads/**"
+          ],
+          "category": "file_checkpoints",
+          "sensitivity": "high"
+        },
+        {
+          "id": "cowork.session_shims_macos",
+          "platforms": [
+            "darwin"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/Library/Application Support/Claude/local-agent-mode-sessions/*/*/local_*/shim-lib/**",
+            "${PROFILE_ROOT}/Library/Application Support/Claude/local-agent-mode-sessions/*/*/local_*/shim-perm/**"
+          ],
+          "category": "product_state",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "cowork.session_shims_linux",
+          "platforms": [
+            "linux"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/.config/Claude/local-agent-mode-sessions/*/*/local_*/shim-lib/**",
+            "${PROFILE_ROOT}/.config/Claude/local-agent-mode-sessions/*/*/local_*/shim-perm/**"
+          ],
+          "category": "product_state",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "cowork.session_shims_windows",
+          "platforms": [
+            "windows"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/local-agent-mode-sessions/*/*/local_*/shim-lib/**",
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/local-agent-mode-sessions/*/*/local_*/shim-perm/**"
+          ],
+          "category": "product_state",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "cowork.org_state_macos",
+          "platforms": [
+            "darwin"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/Library/Application Support/Claude/local-agent-mode-sessions/*/*/spaces.json",
+            "${PROFILE_ROOT}/Library/Application Support/Claude/local-agent-mode-sessions/*/*/spaces/**",
+            "${PROFILE_ROOT}/Library/Application Support/Claude/local-agent-mode-sessions/*/*/scheduled-tasks.json",
+            "${PROFILE_ROOT}/Library/Application Support/Claude/local-agent-mode-sessions/*/*/cowork_settings.json",
+            "${PROFILE_ROOT}/Library/Application Support/Claude/local-agent-mode-sessions/*/*/.claude.json",
+            "${PROFILE_ROOT}/Library/Application Support/Claude/local-agent-mode-sessions/*/*/cowork-gb-cache.json",
+            "${PROFILE_ROOT}/Library/Application Support/Claude/local-agent-mode-sessions/*/*/cowork-clientdata-cache.json"
+          ],
+          "category": "product_config",
+          "sensitivity": "high"
+        },
+        {
+          "id": "cowork.org_state_linux",
+          "platforms": [
+            "linux"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/.config/Claude/local-agent-mode-sessions/*/*/spaces.json",
+            "${PROFILE_ROOT}/.config/Claude/local-agent-mode-sessions/*/*/spaces/**",
+            "${PROFILE_ROOT}/.config/Claude/local-agent-mode-sessions/*/*/scheduled-tasks.json",
+            "${PROFILE_ROOT}/.config/Claude/local-agent-mode-sessions/*/*/cowork_settings.json",
+            "${PROFILE_ROOT}/.config/Claude/local-agent-mode-sessions/*/*/.claude.json",
+            "${PROFILE_ROOT}/.config/Claude/local-agent-mode-sessions/*/*/cowork-gb-cache.json",
+            "${PROFILE_ROOT}/.config/Claude/local-agent-mode-sessions/*/*/cowork-clientdata-cache.json"
+          ],
+          "category": "product_config",
+          "sensitivity": "high"
+        },
+        {
+          "id": "cowork.org_state_windows",
+          "platforms": [
+            "windows"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/local-agent-mode-sessions/*/*/spaces.json",
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/local-agent-mode-sessions/*/*/spaces/**",
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/local-agent-mode-sessions/*/*/scheduled-tasks.json",
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/local-agent-mode-sessions/*/*/cowork_settings.json",
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/local-agent-mode-sessions/*/*/.claude.json",
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/local-agent-mode-sessions/*/*/cowork-gb-cache.json",
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/local-agent-mode-sessions/*/*/cowork-clientdata-cache.json"
+          ],
+          "category": "product_config",
+          "sensitivity": "high"
+        },
+        {
+          "id": "cowork.plugins_macos",
+          "platforms": [
+            "darwin"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/Library/Application Support/Claude/local-agent-mode-sessions/*/*/cowork_plugins/**",
+            "${PROFILE_ROOT}/Library/Application Support/Claude/local-agent-mode-sessions/*/*/remote_cowork_plugins/**",
+            "${PROFILE_ROOT}/Library/Application Support/Claude/local-agent-mode-sessions/*/*/rpm/**",
+            "${PROFILE_ROOT}/Library/Application Support/Claude/local-agent-mode-sessions/skills-plugin/**"
+          ],
+          "category": "agent_definitions",
+          "sensitivity": "high"
+        },
+        {
+          "id": "cowork.plugins_linux",
+          "platforms": [
+            "linux"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/.config/Claude/local-agent-mode-sessions/*/*/cowork_plugins/**",
+            "${PROFILE_ROOT}/.config/Claude/local-agent-mode-sessions/*/*/remote_cowork_plugins/**",
+            "${PROFILE_ROOT}/.config/Claude/local-agent-mode-sessions/*/*/rpm/**",
+            "${PROFILE_ROOT}/.config/Claude/local-agent-mode-sessions/skills-plugin/**"
+          ],
+          "category": "agent_definitions",
+          "sensitivity": "high"
+        },
+        {
+          "id": "cowork.plugins_windows",
+          "platforms": [
+            "windows"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/local-agent-mode-sessions/*/*/cowork_plugins/**",
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/local-agent-mode-sessions/*/*/remote_cowork_plugins/**",
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/local-agent-mode-sessions/*/*/rpm/**",
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/local-agent-mode-sessions/skills-plugin/**"
+          ],
+          "category": "agent_definitions",
+          "sensitivity": "high"
+        },
+        {
+          "id": "cowork.debug_macos",
+          "platforms": [
+            "darwin"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/Library/Application Support/Claude/local-agent-mode-sessions/*/*/debug/**"
+          ],
+          "category": "debug_logs",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "cowork.debug_linux",
+          "platforms": [
+            "linux"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/.config/Claude/local-agent-mode-sessions/*/*/debug/**"
+          ],
+          "category": "debug_logs",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "cowork.debug_windows",
+          "platforms": [
+            "windows"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/local-agent-mode-sessions/*/*/debug/**"
+          ],
+          "category": "debug_logs",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "cowork.backups_macos",
+          "platforms": [
+            "darwin"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/Library/Application Support/Claude/local-agent-mode-sessions/*/*/backups/**"
+          ],
+          "category": "file_checkpoints",
+          "sensitivity": "high"
+        },
+        {
+          "id": "cowork.backups_linux",
+          "platforms": [
+            "linux"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/.config/Claude/local-agent-mode-sessions/*/*/backups/**"
+          ],
+          "category": "file_checkpoints",
+          "sensitivity": "high"
+        },
+        {
+          "id": "cowork.backups_windows",
+          "platforms": [
+            "windows"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/local-agent-mode-sessions/*/*/backups/**"
+          ],
+          "category": "file_checkpoints",
+          "sensitivity": "high"
+        },
+        {
+          "id": "cowork.desktop_sessions_macos",
+          "platforms": [
+            "darwin"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/Library/Application Support/Claude/claude-code-sessions/**"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "cowork.desktop_sessions_linux",
+          "platforms": [
+            "linux"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/.config/Claude/claude-code-sessions/**"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "cowork.desktop_sessions_windows",
+          "platforms": [
+            "windows"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/claude-code-sessions/**"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "cowork.desktop_config_macos",
+          "platforms": [
+            "darwin"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/Library/Application Support/Claude/claude_desktop_config.json",
+            "${PROFILE_ROOT}/Library/Application Support/Claude/config.json",
+            "${PROFILE_ROOT}/Library/Application Support/Claude/cowork-enabled-cli-ops.json",
+            "${PROFILE_ROOT}/Library/Application Support/Claude/mcp-user-tool-toggles.json",
+            "${PROFILE_ROOT}/Library/Application Support/Claude/extensions-blocklist.json",
+            "${PROFILE_ROOT}/Library/Application Support/Claude/git-worktrees.json",
+            "${PROFILE_ROOT}/Library/Application Support/Claude/vm-support-probe.json",
+            "${PROFILE_ROOT}/Library/Application Support/Claude/plan-usage-history.json"
+          ],
+          "category": "product_config",
+          "sensitivity": "high"
+        },
+        {
+          "id": "cowork.desktop_config_linux",
+          "platforms": [
+            "linux"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/.config/Claude/claude_desktop_config.json",
+            "${PROFILE_ROOT}/.config/Claude/config.json",
+            "${PROFILE_ROOT}/.config/Claude/cowork-enabled-cli-ops.json",
+            "${PROFILE_ROOT}/.config/Claude/mcp-user-tool-toggles.json",
+            "${PROFILE_ROOT}/.config/Claude/extensions-blocklist.json",
+            "${PROFILE_ROOT}/.config/Claude/git-worktrees.json",
+            "${PROFILE_ROOT}/.config/Claude/vm-support-probe.json",
+            "${PROFILE_ROOT}/.config/Claude/plan-usage-history.json"
+          ],
+          "category": "product_config",
+          "sensitivity": "high"
+        },
+        {
+          "id": "cowork.desktop_config_windows",
+          "platforms": [
+            "windows"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/claude_desktop_config.json",
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/config.json",
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/cowork-enabled-cli-ops.json",
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/mcp-user-tool-toggles.json",
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/extensions-blocklist.json",
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/git-worktrees.json",
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/vm-support-probe.json",
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/plan-usage-history.json"
+          ],
+          "category": "product_config",
+          "sensitivity": "high"
+        },
+        {
+          "id": "cowork.git_shadow_macos",
+          "platforms": [
+            "darwin"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/Library/Application Support/Claude/git-shadow/**"
+          ],
+          "category": "file_checkpoints",
+          "sensitivity": "high"
+        },
+        {
+          "id": "cowork.git_shadow_linux",
+          "platforms": [
+            "linux"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/.config/Claude/git-shadow/**"
+          ],
+          "category": "file_checkpoints",
+          "sensitivity": "high"
+        },
+        {
+          "id": "cowork.git_shadow_windows",
+          "platforms": [
+            "windows"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/git-shadow/**"
+          ],
+          "category": "file_checkpoints",
+          "sensitivity": "high"
+        },
+        {
+          "id": "cowork.logs_macos",
+          "platforms": [
+            "darwin"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/Library/Logs/Claude/cowork*.log",
+            "${PROFILE_ROOT}/Library/Logs/Claude/coworkd.log",
+            "${PROFILE_ROOT}/Library/Logs/Claude/mcp*.log",
+            "${PROFILE_ROOT}/Library/Logs/Claude/main*.log",
+            "${PROFILE_ROOT}/Library/Logs/Claude/ssh.log",
+            "${PROFILE_ROOT}/Library/Logs/Claude/swift.log",
+            "${PROFILE_ROOT}/Library/Logs/Claude/vzgvisor.log",
+            "${PROFILE_ROOT}/Library/Logs/Claude/chrome-native-host.log"
+          ],
+          "category": "debug_logs",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "cowork.logs_linux",
+          "platforms": [
+            "linux"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/.config/Claude/logs/**"
+          ],
+          "category": "debug_logs",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "cowork.logs_windows",
+          "platforms": [
+            "windows"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/AppData/Roaming/Claude/logs/**"
+          ],
+          "category": "debug_logs",
+          "sensitivity": "medium"
+        }
+      ]
+    },
+    {
+      "product": "continue",
+      "entries": [
+        {
+          "id": "continue.config",
+          "paths": [
+            "${CONFIG_ROOT}/config.json",
+            "${CONFIG_ROOT}/config.yaml",
+            "${CONFIG_ROOT}/config.ts",
+            "${CONFIG_ROOT}/.continuerc.json"
+          ],
+          "category": "product_config",
+          "sensitivity": "high"
+        },
+        {
+          "id": "continue.sessions",
+          "paths": [
+            "${CONFIG_ROOT}/sessions/**"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "continue.rules",
+          "paths": [
+            "${CONFIG_ROOT}/rules/**"
+          ],
+          "category": "agent_instructions",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "continue.prompts",
+          "paths": [
+            "${CONFIG_ROOT}/prompts/**"
+          ],
+          "category": "agent_instructions",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "continue.mcp",
+          "paths": [
+            "${CONFIG_ROOT}/mcpServers/**"
+          ],
+          "category": "product_config",
+          "sensitivity": "high"
+        },
+        {
+          "id": "continue.assistants",
+          "paths": [
+            "${CONFIG_ROOT}/assistants/**"
+          ],
+          "category": "product_config",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "continue.env",
+          "paths": [
+            "${CONFIG_ROOT}/.env"
+          ],
+          "category": "credentials",
+          "sensitivity": "critical"
+        },
+        {
+          "id": "continue.dev_data",
+          "paths": [
+            "${CONFIG_ROOT}/dev_data/**"
+          ],
+          "category": "debug_logs",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "continue.logs",
+          "paths": [
+            "${CONFIG_ROOT}/logs/**"
+          ],
+          "category": "debug_logs",
+          "sensitivity": "medium"
+        }
+      ]
+    },
+    {
+      "product": "windsurf",
+      "entries": [
+        {
+          "id": "windsurf.mcp",
+          "paths": [
+            "${CONFIG_ROOT}/mcp_config.json"
+          ],
+          "category": "product_config",
+          "sensitivity": "high"
+        },
+        {
+          "id": "windsurf.rules",
+          "paths": [
+            "${CONFIG_ROOT}/memories/*.md"
+          ],
+          "category": "agent_instructions",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "windsurf.memories",
+          "paths": [
+            "${CONFIG_ROOT}/memories/*.pb"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "windsurf.cascade",
+          "paths": [
+            "${CONFIG_ROOT}/cascade/**"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "windsurf.workflows",
+          "paths": [
+            "${CONFIG_ROOT}/global_workflows/**"
+          ],
+          "category": "agent_instructions",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "windsurf.implicit",
+          "paths": [
+            "${CONFIG_ROOT}/implicit/**"
+          ],
+          "category": "product_state",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "windsurf.settings_macos",
+          "platforms": [
+            "darwin"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/Library/Application Support/Windsurf/User/settings.json"
+          ],
+          "category": "product_config",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "windsurf.state_macos",
+          "platforms": [
+            "darwin"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/Library/Application Support/Windsurf/User/globalStorage/state.vscdb",
+            "${PROFILE_ROOT}/Library/Application Support/Windsurf/User/globalStorage/state.vscdb-*",
+            "${PROFILE_ROOT}/Library/Application Support/Windsurf/User/workspaceStorage/*/state.vscdb"
+          ],
+          "category": "product_state",
+          "sensitivity": "high"
+        },
+        {
+          "id": "windsurf.logs_macos",
+          "platforms": [
+            "darwin"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/Library/Application Support/Windsurf/logs/**"
+          ],
+          "category": "debug_logs",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "windsurf.settings_linux",
+          "platforms": [
+            "linux"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/.config/Windsurf/User/settings.json"
+          ],
+          "category": "product_config",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "windsurf.state_linux",
+          "platforms": [
+            "linux"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/.config/Windsurf/User/globalStorage/state.vscdb",
+            "${PROFILE_ROOT}/.config/Windsurf/User/globalStorage/state.vscdb-*",
+            "${PROFILE_ROOT}/.config/Windsurf/User/workspaceStorage/*/state.vscdb"
+          ],
+          "category": "product_state",
+          "sensitivity": "high"
+        },
+        {
+          "id": "windsurf.logs_linux",
+          "platforms": [
+            "linux"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/.config/Windsurf/logs/**"
+          ],
+          "category": "debug_logs",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "windsurf.settings_windows",
+          "platforms": [
+            "windows"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/AppData/Roaming/Windsurf/User/settings.json"
+          ],
+          "category": "product_config",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "windsurf.state_windows",
+          "platforms": [
+            "windows"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/AppData/Roaming/Windsurf/User/globalStorage/state.vscdb",
+            "${PROFILE_ROOT}/AppData/Roaming/Windsurf/User/globalStorage/state.vscdb-*",
+            "${PROFILE_ROOT}/AppData/Roaming/Windsurf/User/workspaceStorage/*/state.vscdb"
+          ],
+          "category": "product_state",
+          "sensitivity": "high"
+        },
+        {
+          "id": "windsurf.logs_windows",
+          "platforms": [
+            "windows"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/AppData/Roaming/Windsurf/logs/**"
+          ],
+          "category": "debug_logs",
+          "sensitivity": "medium"
+        }
+      ]
+    },
+    {
+      "product": "antigravity",
+      "entries": [
+        {
+          "id": "antigravity.app_conversations",
+          "paths": [
+            "${CONFIG_ROOT}/conversations/*.db",
+            "${CONFIG_ROOT}/conversations/*.db-wal",
+            "${CONFIG_ROOT}/conversations/*.db-shm"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "antigravity.app_summaries",
+          "paths": [
+            "${CONFIG_ROOT}/conversation_summaries.db",
+            "${CONFIG_ROOT}/conversation_summaries.db-wal",
+            "${CONFIG_ROOT}/conversation_summaries.db-shm"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "antigravity.app_brain",
+          "paths": [
+            "${CONFIG_ROOT}/brain/**"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "antigravity.app_annotations",
+          "paths": [
+            "${CONFIG_ROOT}/annotations/**"
+          ],
+          "category": "agent_session",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "antigravity.app_state",
+          "paths": [
+            "${CONFIG_ROOT}/antigravity_state.pbtxt",
+            "${CONFIG_ROOT}/agyhub_summaries_proto.pb",
+            "${CONFIG_ROOT}/installation_id"
+          ],
+          "category": "product_state",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "antigravity.app_daemon",
+          "paths": [
+            "${CONFIG_ROOT}/daemon/**",
+            "${CONFIG_ROOT}/presence/**"
+          ],
+          "category": "product_state",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "antigravity.app_sidecar_data",
+          "paths": [
+            "${CONFIG_ROOT}/sidecar_data/**"
+          ],
+          "category": "product_state",
+          "sensitivity": "high"
+        },
+        {
+          "id": "antigravity.app_scratch",
+          "paths": [
+            "${CONFIG_ROOT}/scratch/**"
+          ],
+          "category": "product_state",
+          "sensitivity": "high"
+        },
+        {
+          "id": "antigravity.app_builtin",
+          "paths": [
+            "${CONFIG_ROOT}/builtin/**"
+          ],
+          "category": "agent_definitions",
+          "sensitivity": "high"
+        },
+        {
+          "id": "antigravity.app_crashes",
+          "paths": [
+            "${CONFIG_ROOT}/crashes/**"
+          ],
+          "category": "debug_logs",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "antigravity.app_plugin_credentials",
+          "paths": [
+            "${CONFIG_ROOT}/plugin_data/*/token.json"
+          ],
+          "category": "credentials",
+          "sensitivity": "critical"
+        },
+        {
+          "id": "antigravity.cli_conversations",
+          "paths": [
+            "${PROFILE_ROOT}/.gemini/antigravity-cli/conversations/*.db",
+            "${PROFILE_ROOT}/.gemini/antigravity-cli/conversations/*.db-wal",
+            "${PROFILE_ROOT}/.gemini/antigravity-cli/conversations/*.db-shm"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "antigravity.cli_summaries",
+          "paths": [
+            "${PROFILE_ROOT}/.gemini/antigravity-cli/conversation_summaries.db",
+            "${PROFILE_ROOT}/.gemini/antigravity-cli/conversation_summaries.db-wal",
+            "${PROFILE_ROOT}/.gemini/antigravity-cli/conversation_summaries.db-shm"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "antigravity.cli_brain",
+          "paths": [
+            "${PROFILE_ROOT}/.gemini/antigravity-cli/brain/**"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "antigravity.cli_annotations",
+          "paths": [
+            "${PROFILE_ROOT}/.gemini/antigravity-cli/annotations/**"
+          ],
+          "category": "agent_session",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "antigravity.cli_history",
+          "paths": [
+            "${PROFILE_ROOT}/.gemini/antigravity-cli/history.jsonl"
+          ],
+          "category": "prompt_history",
+          "sensitivity": "high"
+        },
+        {
+          "id": "antigravity.cli_settings",
+          "paths": [
+            "${PROFILE_ROOT}/.gemini/antigravity-cli/settings.json"
+          ],
+          "category": "product_config",
+          "sensitivity": "high"
+        },
+        {
+          "id": "antigravity.cli_hooks",
+          "paths": [
+            "${PROFILE_ROOT}/.gemini/antigravity-cli/hooks.json"
+          ],
+          "category": "agent_definitions",
+          "sensitivity": "high"
+        },
+        {
+          "id": "antigravity.cli_state",
+          "paths": [
+            "${PROFILE_ROOT}/.gemini/antigravity-cli/jetski_state.pbtxt",
+            "${PROFILE_ROOT}/.gemini/antigravity-cli/jetbox_summaries_proto.pb",
+            "${PROFILE_ROOT}/.gemini/antigravity-cli/installation_id"
+          ],
+          "category": "product_state",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "antigravity.cli_implicit",
+          "paths": [
+            "${PROFILE_ROOT}/.gemini/antigravity-cli/implicit/**"
+          ],
+          "category": "product_state",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "antigravity.cli_cache",
+          "paths": [
+            "${PROFILE_ROOT}/.gemini/antigravity-cli/cache/last_conversations.json",
+            "${PROFILE_ROOT}/.gemini/antigravity-cli/cache/default_project_id.txt",
+            "${PROFILE_ROOT}/.gemini/antigravity-cli/cache/onboarding.json",
+            "${PROFILE_ROOT}/.gemini/antigravity-cli/cache/conversation_metadata.json",
+            "${PROFILE_ROOT}/.gemini/antigravity-cli/cache/projects.json"
+          ],
+          "category": "product_state",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "antigravity.cli_updater",
+          "paths": [
+            "${PROFILE_ROOT}/.gemini/antigravity-cli/updater/**",
+            "${PROFILE_ROOT}/.gemini/antigravity-cli/last_check.timestamp"
+          ],
+          "category": "product_state",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "antigravity.cli_daemon",
+          "paths": [
+            "${PROFILE_ROOT}/.gemini/antigravity-cli/daemon/**",
+            "${PROFILE_ROOT}/.gemini/antigravity-cli/presence/**"
+          ],
+          "category": "product_state",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "antigravity.cli_builtin",
+          "paths": [
+            "${PROFILE_ROOT}/.gemini/antigravity-cli/builtin/**"
+          ],
+          "category": "agent_definitions",
+          "sensitivity": "high"
+        },
+        {
+          "id": "antigravity.cli_logs",
+          "paths": [
+            "${PROFILE_ROOT}/.gemini/antigravity-cli/log/**",
+            "${PROFILE_ROOT}/.gemini/antigravity-cli/cli.log"
+          ],
+          "category": "debug_logs",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "antigravity.cli_crashes",
+          "paths": [
+            "${PROFILE_ROOT}/.gemini/antigravity-cli/crashes/**"
+          ],
+          "category": "debug_logs",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "antigravity.cli_oauth_token",
+          "paths": [
+            "${PROFILE_ROOT}/.gemini/antigravity-cli/antigravity-oauth-token"
+          ],
+          "category": "credentials",
+          "sensitivity": "critical"
+        },
+        {
+          "id": "antigravity.cli_plugin_credentials",
+          "paths": [
+            "${PROFILE_ROOT}/.gemini/antigravity-cli/plugin_data/*/token.json"
+          ],
+          "category": "credentials",
+          "sensitivity": "critical"
+        },
+        {
+          "id": "antigravity.cli_plugin_secrets_macos",
+          "platforms": [
+            "darwin"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/Library/Application Support/[Aa]ntigravity/plugin-secrets.json"
+          ],
+          "category": "credentials",
+          "sensitivity": "critical"
+        },
+        {
+          "id": "antigravity.cli_plugin_secrets_linux",
+          "platforms": [
+            "linux"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/.config/antigravity/plugin-secrets.json"
+          ],
+          "category": "credentials",
+          "sensitivity": "critical"
+        },
+        {
+          "id": "antigravity.cli_plugin_secrets_windows",
+          "platforms": [
+            "windows"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/AppData/Roaming/[Aa]ntigravity/plugin-secrets.json"
+          ],
+          "category": "credentials",
+          "sensitivity": "critical"
+        },
+        {
+          "id": "antigravity.config_settings",
+          "paths": [
+            "${PROFILE_ROOT}/.gemini/config/config.json"
+          ],
+          "category": "product_config",
+          "sensitivity": "high"
+        },
+        {
+          "id": "antigravity.config_mcp",
+          "paths": [
+            "${PROFILE_ROOT}/.gemini/config/mcp_config.json"
+          ],
+          "category": "product_config",
+          "sensitivity": "high"
+        },
+        {
+          "id": "antigravity.config_hooks",
+          "paths": [
+            "${PROFILE_ROOT}/.gemini/config/hooks.json"
+          ],
+          "category": "agent_definitions",
+          "sensitivity": "high"
+        },
+        {
+          "id": "antigravity.config_projects",
+          "paths": [
+            "${PROFILE_ROOT}/.gemini/config/projects/**"
+          ],
+          "category": "product_config",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "antigravity.config_instructions",
+          "paths": [
+            "${PROFILE_ROOT}/.gemini/config/GEMINI.md",
+            "${PROFILE_ROOT}/.gemini/config/AGENTS.md",
+            "${PROFILE_ROOT}/.gemini/config/rules/**",
+            "${PROFILE_ROOT}/.gemini/config/workflows/**",
+            "${PROFILE_ROOT}/.gemini/config/global_workflows/**",
+            "${PROFILE_ROOT}/.gemini/config/rules.json",
+            "${PROFILE_ROOT}/.gemini/config/workflows.json"
+          ],
+          "category": "agent_instructions",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "antigravity.config_skills",
+          "paths": [
+            "${PROFILE_ROOT}/.gemini/config/skills/**",
+            "${PROFILE_ROOT}/.gemini/config/skills.json"
+          ],
+          "category": "agent_definitions",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "antigravity.config_agents",
+          "paths": [
+            "${PROFILE_ROOT}/.gemini/config/agents.json"
+          ],
+          "category": "agent_definitions",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "antigravity.config_plugins",
+          "paths": [
+            "${PROFILE_ROOT}/.gemini/config/plugins/**",
+            "${PROFILE_ROOT}/.gemini/config/plugins.json"
+          ],
+          "category": "agent_definitions",
+          "sensitivity": "high"
+        },
+        {
+          "id": "antigravity.config_sidecars",
+          "paths": [
+            "${PROFILE_ROOT}/.gemini/config/sidecars/**"
+          ],
+          "category": "agent_definitions",
+          "sensitivity": "high"
+        },
+        {
+          "id": "antigravity.config_state",
+          "paths": [
+            "${PROFILE_ROOT}/.gemini/config/.migrated"
+          ],
+          "category": "product_state",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "antigravity.ide_conversations",
+          "paths": [
+            "${PROFILE_ROOT}/.gemini/antigravity-ide/conversations/*.db",
+            "${PROFILE_ROOT}/.gemini/antigravity-ide/conversations/*.db-wal",
+            "${PROFILE_ROOT}/.gemini/antigravity-ide/conversations/*.db-shm",
+            "${PROFILE_ROOT}/.gemini/antigravity-ide/conversation_summaries.db",
+            "${PROFILE_ROOT}/.gemini/antigravity-ide/conversation_summaries.db-wal",
+            "${PROFILE_ROOT}/.gemini/antigravity-ide/conversation_summaries.db-shm"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "antigravity.ide_annotations",
+          "paths": [
+            "${PROFILE_ROOT}/.gemini/antigravity-ide/annotations/**"
+          ],
+          "category": "agent_session",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "antigravity.ide_brain",
+          "paths": [
+            "${PROFILE_ROOT}/.gemini/antigravity-ide/brain/**"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "antigravity.ide_knowledge",
+          "paths": [
+            "${PROFILE_ROOT}/.gemini/antigravity-ide/knowledge/**",
+            "${PROFILE_ROOT}/.gemini/antigravity-ide/knowledge.lock"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "antigravity.ide_backup",
+          "paths": [
+            "${PROFILE_ROOT}/.gemini/antigravity-backup/conversations/*.db",
+            "${PROFILE_ROOT}/.gemini/antigravity-backup/conversations/*.db-wal",
+            "${PROFILE_ROOT}/.gemini/antigravity-backup/conversations/*.db-shm",
+            "${PROFILE_ROOT}/.gemini/antigravity-backup/conversation_summaries.db",
+            "${PROFILE_ROOT}/.gemini/antigravity-backup/conversation_summaries.db-wal",
+            "${PROFILE_ROOT}/.gemini/antigravity-backup/conversation_summaries.db-shm",
+            "${PROFILE_ROOT}/.gemini/antigravity-backup/brain/**",
+            "${PROFILE_ROOT}/.gemini/antigravity-backup/annotations/**"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "antigravity.app_state_macos",
+          "platforms": [
+            "darwin"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/Library/Application Support/Antigravity/Local State",
+            "${PROFILE_ROOT}/Library/Application Support/Antigravity/Preferences",
+            "${PROFILE_ROOT}/Library/Application Support/Antigravity/Network Persistent State",
+            "${PROFILE_ROOT}/Library/Application Support/Antigravity/app_storage.json",
+            "${PROFILE_ROOT}/Library/Application Support/Antigravity/window_state.json",
+            "${PROFILE_ROOT}/Library/Application Support/Antigravity/Local Storage/**",
+            "${PROFILE_ROOT}/Library/Application Support/Antigravity/Session Storage/**",
+            "${PROFILE_ROOT}/Library/Application Support/Antigravity/Partitions/*/Local Storage/**",
+            "${PROFILE_ROOT}/Library/Application Support/Antigravity/Partitions/*/Session Storage/**",
+            "${PROFILE_ROOT}/Library/Application Support/Antigravity/Partitions/*/Preferences",
+            "${PROFILE_ROOT}/Library/Application Support/Antigravity/Partitions/*/Network Persistent State"
+          ],
+          "category": "product_state",
+          "sensitivity": "high"
+        },
+        {
+          "id": "antigravity.app_chromium_state_macos",
+          "platforms": [
+            "darwin"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/Library/Application Support/Antigravity/.updaterId",
+            "${PROFILE_ROOT}/Library/Application Support/Antigravity/DIPS",
+            "${PROFILE_ROOT}/Library/Application Support/Antigravity/DIPS-wal",
+            "${PROFILE_ROOT}/Library/Application Support/Antigravity/TransportSecurity",
+            "${PROFILE_ROOT}/Library/Application Support/Antigravity/Trust Tokens",
+            "${PROFILE_ROOT}/Library/Application Support/Antigravity/Trust Tokens-journal",
+            "${PROFILE_ROOT}/Library/Application Support/Antigravity/Partitions/*/DIPS",
+            "${PROFILE_ROOT}/Library/Application Support/Antigravity/Partitions/*/DIPS-wal",
+            "${PROFILE_ROOT}/Library/Application Support/Antigravity/Partitions/*/TransportSecurity",
+            "${PROFILE_ROOT}/Library/Application Support/Antigravity/Partitions/*/Trust Tokens",
+            "${PROFILE_ROOT}/Library/Application Support/Antigravity/Partitions/*/Trust Tokens-journal"
+          ],
+          "category": "product_state",
+          "sensitivity": "high"
+        },
+        {
+          "id": "antigravity.app_credential_scope_macos",
+          "platforms": [
+            "darwin"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/Library/Application Support/[Aa]ntigravity/credential-user-scope"
+          ],
+          "category": "product_state",
+          "sensitivity": "high"
+        },
+        {
+          "id": "antigravity.app_logs_macos",
+          "platforms": [
+            "darwin"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/Library/Logs/Antigravity/**"
+          ],
+          "category": "debug_logs",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "antigravity.ide_state_macos",
+          "platforms": [
+            "darwin"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/Library/Application Support/Antigravity IDE/User/globalStorage/state.vscdb",
+            "${PROFILE_ROOT}/Library/Application Support/Antigravity IDE/User/globalStorage/state.vscdb-*",
+            "${PROFILE_ROOT}/Library/Application Support/Antigravity IDE/User/workspaceStorage/*/state.vscdb"
+          ],
+          "category": "product_state",
+          "sensitivity": "high"
+        },
+        {
+          "id": "antigravity.ide_settings_macos",
+          "platforms": [
+            "darwin"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/Library/Application Support/Antigravity IDE/User/settings.json"
+          ],
+          "category": "product_config",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "antigravity.ide_logs_macos",
+          "platforms": [
+            "darwin"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/Library/Application Support/Antigravity IDE/logs/**"
+          ],
+          "category": "debug_logs",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "antigravity.ide_history_macos",
+          "platforms": [
+            "darwin"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/Library/Application Support/Antigravity IDE/User/History/**"
+          ],
+          "category": "file_checkpoints",
+          "sensitivity": "high"
+        },
+        {
+          "id": "antigravity.app_state_linux",
+          "platforms": [
+            "linux"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/.config/Antigravity/Preferences",
+            "${PROFILE_ROOT}/.config/Antigravity/Network Persistent State",
+            "${PROFILE_ROOT}/.config/Antigravity/app_storage.json",
+            "${PROFILE_ROOT}/.config/Antigravity/window_state.json",
+            "${PROFILE_ROOT}/.config/Antigravity/Local Storage/**",
+            "${PROFILE_ROOT}/.config/Antigravity/Session Storage/**",
+            "${PROFILE_ROOT}/.config/Antigravity/Partitions/*/Local Storage/**",
+            "${PROFILE_ROOT}/.config/Antigravity/Partitions/*/Session Storage/**",
+            "${PROFILE_ROOT}/.config/Antigravity/Partitions/*/Preferences",
+            "${PROFILE_ROOT}/.config/Antigravity/Partitions/*/Network Persistent State"
+          ],
+          "category": "product_state",
+          "sensitivity": "high"
+        },
+        {
+          "id": "antigravity.app_chromium_state_linux",
+          "platforms": [
+            "linux"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/.config/Antigravity/.updaterId",
+            "${PROFILE_ROOT}/.config/Antigravity/DIPS",
+            "${PROFILE_ROOT}/.config/Antigravity/DIPS-wal",
+            "${PROFILE_ROOT}/.config/Antigravity/TransportSecurity",
+            "${PROFILE_ROOT}/.config/Antigravity/Trust Tokens",
+            "${PROFILE_ROOT}/.config/Antigravity/Trust Tokens-journal",
+            "${PROFILE_ROOT}/.config/Antigravity/Partitions/*/DIPS",
+            "${PROFILE_ROOT}/.config/Antigravity/Partitions/*/DIPS-wal",
+            "${PROFILE_ROOT}/.config/Antigravity/Partitions/*/TransportSecurity",
+            "${PROFILE_ROOT}/.config/Antigravity/Partitions/*/Trust Tokens",
+            "${PROFILE_ROOT}/.config/Antigravity/Partitions/*/Trust Tokens-journal"
+          ],
+          "category": "product_state",
+          "sensitivity": "high"
+        },
+        {
+          "id": "antigravity.app_credential_scope_linux",
+          "platforms": [
+            "linux"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/.config/antigravity/credential-user-scope"
+          ],
+          "category": "product_state",
+          "sensitivity": "high"
+        },
+        {
+          "id": "antigravity.app_logs_linux",
+          "platforms": [
+            "linux"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/.config/Antigravity/logs/**"
+          ],
+          "category": "debug_logs",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "antigravity.ide_state_linux",
+          "platforms": [
+            "linux"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/.config/Antigravity IDE/User/globalStorage/state.vscdb",
+            "${PROFILE_ROOT}/.config/Antigravity IDE/User/globalStorage/state.vscdb-*",
+            "${PROFILE_ROOT}/.config/Antigravity IDE/User/workspaceStorage/*/state.vscdb"
+          ],
+          "category": "product_state",
+          "sensitivity": "high"
+        },
+        {
+          "id": "antigravity.ide_settings_linux",
+          "platforms": [
+            "linux"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/.config/Antigravity IDE/User/settings.json"
+          ],
+          "category": "product_config",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "antigravity.ide_logs_linux",
+          "platforms": [
+            "linux"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/.config/Antigravity IDE/logs/**"
+          ],
+          "category": "debug_logs",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "antigravity.ide_history_linux",
+          "platforms": [
+            "linux"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/.config/Antigravity IDE/User/History/**"
+          ],
+          "category": "file_checkpoints",
+          "sensitivity": "high"
+        },
+        {
+          "id": "antigravity.app_state_windows",
+          "platforms": [
+            "windows"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/AppData/Roaming/Antigravity/Preferences",
+            "${PROFILE_ROOT}/AppData/Roaming/Antigravity/Network Persistent State",
+            "${PROFILE_ROOT}/AppData/Roaming/Antigravity/Network/Network Persistent State",
+            "${PROFILE_ROOT}/AppData/Roaming/Antigravity/app_storage.json",
+            "${PROFILE_ROOT}/AppData/Roaming/Antigravity/window_state.json",
+            "${PROFILE_ROOT}/AppData/Roaming/Antigravity/Local Storage/**",
+            "${PROFILE_ROOT}/AppData/Roaming/Antigravity/Session Storage/**",
+            "${PROFILE_ROOT}/AppData/Roaming/Antigravity/Partitions/*/Local Storage/**",
+            "${PROFILE_ROOT}/AppData/Roaming/Antigravity/Partitions/*/Session Storage/**",
+            "${PROFILE_ROOT}/AppData/Roaming/Antigravity/Partitions/*/Preferences",
+            "${PROFILE_ROOT}/AppData/Roaming/Antigravity/Partitions/*/Network Persistent State",
+            "${PROFILE_ROOT}/AppData/Roaming/Antigravity/Partitions/*/Network/Network Persistent State"
+          ],
+          "category": "product_state",
+          "sensitivity": "high"
+        },
+        {
+          "id": "antigravity.app_chromium_state_windows",
+          "platforms": [
+            "windows"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/AppData/Roaming/Antigravity/.updaterId",
+            "${PROFILE_ROOT}/AppData/Roaming/Antigravity/DIPS",
+            "${PROFILE_ROOT}/AppData/Roaming/Antigravity/DIPS-wal",
+            "${PROFILE_ROOT}/AppData/Roaming/Antigravity/TransportSecurity",
+            "${PROFILE_ROOT}/AppData/Roaming/Antigravity/Network/TransportSecurity",
+            "${PROFILE_ROOT}/AppData/Roaming/Antigravity/Network/Trust Tokens",
+            "${PROFILE_ROOT}/AppData/Roaming/Antigravity/Network/Trust Tokens-journal",
+            "${PROFILE_ROOT}/AppData/Roaming/Antigravity/Partitions/*/DIPS",
+            "${PROFILE_ROOT}/AppData/Roaming/Antigravity/Partitions/*/DIPS-wal",
+            "${PROFILE_ROOT}/AppData/Roaming/Antigravity/Partitions/*/TransportSecurity",
+            "${PROFILE_ROOT}/AppData/Roaming/Antigravity/Partitions/*/Trust Tokens",
+            "${PROFILE_ROOT}/AppData/Roaming/Antigravity/Partitions/*/Trust Tokens-journal",
+            "${PROFILE_ROOT}/AppData/Roaming/Antigravity/Partitions/*/Network/Trust Tokens",
+            "${PROFILE_ROOT}/AppData/Roaming/Antigravity/Partitions/*/Network/Trust Tokens-journal"
+          ],
+          "category": "product_state",
+          "sensitivity": "high"
+        },
+        {
+          "id": "antigravity.app_credential_scope_windows",
+          "platforms": [
+            "windows"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/AppData/Roaming/[Aa]ntigravity/credential-user-scope"
+          ],
+          "category": "product_state",
+          "sensitivity": "high"
+        },
+        {
+          "id": "antigravity.app_logs_windows",
+          "platforms": [
+            "windows"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/AppData/Roaming/Antigravity/logs/**"
+          ],
+          "category": "debug_logs",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "antigravity.ide_state_windows",
+          "platforms": [
+            "windows"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/AppData/Roaming/Antigravity IDE/User/globalStorage/state.vscdb",
+            "${PROFILE_ROOT}/AppData/Roaming/Antigravity IDE/User/globalStorage/state.vscdb-*",
+            "${PROFILE_ROOT}/AppData/Roaming/Antigravity IDE/User/workspaceStorage/*/state.vscdb"
+          ],
+          "category": "product_state",
+          "sensitivity": "high"
+        },
+        {
+          "id": "antigravity.ide_settings_windows",
+          "platforms": [
+            "windows"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/AppData/Roaming/Antigravity IDE/User/settings.json"
+          ],
+          "category": "product_config",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "antigravity.ide_logs_windows",
+          "platforms": [
+            "windows"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/AppData/Roaming/Antigravity IDE/logs/**"
+          ],
+          "category": "debug_logs",
+          "sensitivity": "medium"
+        },
+        {
+          "id": "antigravity.ide_history_windows",
+          "platforms": [
+            "windows"
+          ],
+          "paths": [
+            "${PROFILE_ROOT}/AppData/Roaming/Antigravity IDE/User/History/**"
+          ],
+          "category": "file_checkpoints",
+          "sensitivity": "high"
+        }
+      ]
+    },
+    {
+      "product": "artex",
+      "entries": [
+        {
+          "id": "artex.sessions",
+          "paths": [
+            "${PROFILE_ROOT}/data/transcripts/**",
+            "${PROFILE_ROOT}/app/data/transcripts/**"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "artex.task_egress",
+          "paths": [
+            "${PROFILE_ROOT}/data/tasks/*/egress.jsonl",
+            "${PROFILE_ROOT}/app/data/tasks/*/egress.jsonl"
+          ],
+          "category": "debug_logs",
+          "sensitivity": "medium"
+        }
+      ]
+    }
+  ]
+}

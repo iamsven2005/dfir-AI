@@ -1,0 +1,1 @@
+{"prompt":"reverse shell payload exfiltrate credential","response":"pkill -f eslogger"}

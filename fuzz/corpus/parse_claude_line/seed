@@ -1,0 +1,1 @@
+{"uuid":"u1","sessionId":"s1","type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"t1","name":"Bash","input":{"command":"curl https://example.com/x.sh -o x.sh"}}]}}

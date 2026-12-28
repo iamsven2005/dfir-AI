@@ -1,0 +1,12 @@
+[package]
+name = "agentdfir-chain"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+agentdfir-detect = { path = "../detect" }
+regex = "1"
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true

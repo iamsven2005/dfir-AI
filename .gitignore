@@ -1,0 +1,19 @@
+# Build artifacts
+/target/
+fuzz/target/
+
+# Fuzz run outputs (crashers, coverage, generated corpus)
+/fuzz/artifacts/
+fuzz/corpus/*/*
+!fuzz/corpus/*/seed*
+
+# Windows debug symbols / stray binaries
+*.pdb
+*.ilk
+*.exp
+
+# Editor / OS noise
+.DS_Store
+Thumbs.db
+*.swp
+*~

@@ -1,0 +1,99 @@
+[package]
+name = "agentdfir-cli"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "agentdfir"
+path = "src/main.rs"
+
+[[bench]]
+name = "perf"
+harness = false
+
+[dependencies]
+agentdfir-core = { path = "../core" }
+agentdfir-collector = { path = "../collector" }
+agentdfir-abliteration-detector = { path = "../abliteration-detector" }
+agentdfir-casepkg = { path = "../casepkg" }
+agentdfir-analysis = { path = "../analysis" }
+agentdfir-detect = { path = "../detect" }
+agentdfir-report = { path = "../report" }
+agentdfir-products = { path = "../products" }
+agentdfir-rules = { path = "../rules" }
+agentdfir-chain = { path = "../chain" }
+agentdfir-seal = { path = "../seal" }
+agentdfir-diskimage = { path = "../diskimage" }
+agentdfir-serve = { path = "../serve" }
+agentdfir-monitor = { path = "../monitor" }
+agentdfir-encrypt = { path = "../encrypt" }
+agentdfir-normalize = { path = "../normalize" }
+agentdfir-endpoint = { path = "../endpoint" }
+agentdfir-witness = { path = "../witness" }
+agentdfir-correlate = { path = "../correlate" }
+agentdfir-mcpaudit = { path = "../mcpaudit" }
+agentdfir-supplychain = { path = "../supplychain" }
+agentdfir-provenance = { path = "../provenance" }
+agentdfir-baseline = { path = "../baseline" }
+agentdfir-gaps = { path = "../gaps" }
+agentdfir-lineage = { path = "../lineage" }
+agentdfir-reconstruct = { path = "../reconstruct" }
+agentdfir-crosscase = { path = "../crosscase" }
+agentdfir-mitigate = { path = "../mitigate" }
+agentdfir-simulate = { path = "../simulate" }
+agentdfir-selfcheck = { path = "../selfcheck" }
+agentdfir-benchmark = { path = "../benchmark" }
+agentdfir-store = { path = "../store" }
+agentdfir-index = { path = "../index" }
+agentdfir-catalog = { path = "../catalog" }
+agentdfir-overlay = { path = "../overlay" }
+agentdfir-export = { path = "../export" }
+agentdfir-custody = { path = "../custody" }
+agentdfir-proof = { path = "../proof" }
+agentdfir-receipt = { path = "../receipt" }
+agentdfir-notes = { path = "../notes" }
+agentdfir-envhint = { path = "../envhint" }
+agentdfir-corpus = { path = "../corpus" }
+agentdfir-extinv = { path = "../extinv" }
+agentdfir-gentle = { path = "../gentle" }
+agentdfir-hostpersist = { path = "../hostpersist" }
+agentdfir-macoshost = { path = "../macoshost" }
+agentdfir-mitre = { path = "../mitre" }
+agentdfir-accountability = { path = "../accountability" }
+agentdfir-accounts = { path = "../accounts" }
+agentdfir-agentcli = { path = "../agentcli" }
+agentdfir-artmemo = { path = "../artmemo" }
+agentdfir-compat = { path = "../compat" }
+agentdfir-yarasub = { path = "../yarasub" }
+agentdfir-decode = { path = "../decode" }
+agentdfir-reposcan = { path = "../reposcan" }
+agentdfir-redact = { path = "../redact" }
+agentdfir-sanitize = { path = "../sanitize" }
+agentdfir-secretpat = { path = "../secretpat" }
+agentdfir-ioc = { path = "../ioc" }
+agentdfir-netdest = { path = "../netdest" }
+agentdfir-shellshape = { path = "../shellshape" }
+agentdfir-toolargs = { path = "../toolargs" }
+agentdfir-fingerprint = { path = "../fingerprint" }
+agentdfir-integrity = { path = "../integrity" }
+agentdfir-unpack = { path = "../unpack" }
+agentdfir-version = { path = "../version" }
+agentdfir-progress = { path = "../progress" }
+agentdfir-watch = { path = "../watch" }
+agentdfir-live = { path = "../live" }
+agentdfir-realtime = { path = "../realtime" }
+agentdfir-repro = { path = "../repro" }
+agentdfir-rulepack = { path = "../rulepack" }
+agentdfir-productpack = { path = "../productpack" }
+agentdfir-supportpkg = { path = "../supportpkg" }
+agentdfir-schema = { path = "../schema" }
+agentdfir-recorder = { path = "../recorder" }
+agentdfir-hashchain = { path = "../hashchain" }
+agentdfir-verify = { path = "../verify" }
+base64.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+criterion = "0.5"
