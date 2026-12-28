@@ -40,6 +40,23 @@ pub enum CollectError {
     MissingFileName(String),
 }
 
+/// Build a `CollectError::Io` from any `std::io::Error` (unix stores the
+/// raw `Errno`, windows stores the error itself).
+pub fn io_error(e: std::io::Error) -> CollectError {
+    #[cfg(unix)]
+    {
+        let errno = e
+            .raw_os_error()
+            .map(rustix::io::Errno::from_raw_os_error)
+            .unwrap_or(rustix::io::Errno::Unknown);
+        CollectError::Io(errno)
+    }
+    #[cfg(windows)]
+    {
+        CollectError::Io(e)
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CollectedArtifact {
     pub metadata: ArtifactMetadata,

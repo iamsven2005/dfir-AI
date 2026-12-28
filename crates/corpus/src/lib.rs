@@ -388,11 +388,13 @@ impl Ingest for BuilderIngest<'_> {
                 .unwrap_or(0)
         ));
         let result = std::fs::copy(&record.source_path, &tmp)
-            .map_err(|e| CollectError::Io(std::io::Error::other(e.to_string())))
+            .map_err(|e| agentdfir_collector::io_error(e))
             .and_then(|_| {
                 self.builder
                     .ingest_file(&tmp, to_casepkg_record(record))
-                    .map_err(|e| CollectError::Io(std::io::Error::other(e.to_string())))
+                    .map_err(|e| {
+                        agentdfir_collector::io_error(std::io::Error::other(e.to_string()))
+                    })
             });
         let _ = std::fs::remove_file(&tmp);
         result
@@ -402,7 +404,7 @@ impl Ingest for BuilderIngest<'_> {
         let pending = self.builder.prepare_record(to_casepkg_record(record));
         self.builder
             .commit_pending(pending)
-            .map_err(|e| CollectError::Io(std::io::Error::other(e.to_string())))
+            .map_err(|e| agentdfir_collector::io_error(std::io::Error::other(e.to_string())))
     }
 }
 
