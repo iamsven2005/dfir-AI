@@ -988,7 +988,7 @@ mod tests {
         let tcc = write(
             &root,
             "Library/Application Support/com.apple.TCC/TCC.db",
-            include_bytes!("../../../.upstream/internal/macoshost/testdata/TCC.db"),
+            include_bytes!("../testdata/TCC.db"),
         );
         ingest(
             &mut b,

@@ -1982,7 +1982,6 @@ impl Builder {
             self.created = false;
             #[cfg(unix)]
             {
-                use std::os::unix::fs::PermissionsExt;
                 let _ = walk_chmod(&self.dir, 0o700);
             }
             if let Some(mut lk) = self.lock.take() {

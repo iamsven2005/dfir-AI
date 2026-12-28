@@ -178,7 +178,10 @@ fn open_write(path: &Path) -> io::Result<File> {
     let mut opts = OpenOptions::new();
     opts.create(true).write(true).truncate(true);
     #[cfg(unix)]
-    opts.mode(0o600);
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        opts.mode(0o600);
+    }
     opts.open(path)
 }
 

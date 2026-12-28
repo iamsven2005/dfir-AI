@@ -27,58 +27,58 @@ pub struct Package {
 const V1_FILES: &[(&str, &[u8])] = &[
     (
         "case.json",
-        include_bytes!("../../../.upstream/internal/compat/testdata/v1.0.0-package/case.json"),
+        include_bytes!("../testdata/v1.0.0-package/case.json"),
     ),
     (
         "chain-of-custody.jsonl",
-        include_bytes!("../../../.upstream/internal/compat/testdata/v1.0.0-package/chain-of-custody.jsonl"),
+        include_bytes!("../testdata/v1.0.0-package/chain-of-custody.jsonl"),
     ),
     (
         "collection.jsonl",
-        include_bytes!("../../../.upstream/internal/compat/testdata/v1.0.0-package/collection.jsonl"),
+        include_bytes!("../testdata/v1.0.0-package/collection.jsonl"),
     ),
     (
         "manifest.json",
-        include_bytes!("../../../.upstream/internal/compat/testdata/v1.0.0-package/manifest.json"),
+        include_bytes!("../testdata/v1.0.0-package/manifest.json"),
     ),
     (
         "raw/12c0a124b18cec278914e666bd9e04ce0f8c84e8cec4b502e1e49b134e302e64",
-        include_bytes!("../../../.upstream/internal/compat/testdata/v1.0.0-package/raw/12c0a124b18cec278914e666bd9e04ce0f8c84e8cec4b502e1e49b134e302e64"),
+        include_bytes!("../testdata/v1.0.0-package/raw/12c0a124b18cec278914e666bd9e04ce0f8c84e8cec4b502e1e49b134e302e64"),
     ),
     (
         "raw/6c9ec6b7d6d89ab11383eeba3e531186197da14960c46a42613d268aadca65de",
-        include_bytes!("../../../.upstream/internal/compat/testdata/v1.0.0-package/raw/6c9ec6b7d6d89ab11383eeba3e531186197da14960c46a42613d268aadca65de"),
+        include_bytes!("../testdata/v1.0.0-package/raw/6c9ec6b7d6d89ab11383eeba3e531186197da14960c46a42613d268aadca65de"),
     ),
     (
         "raw/b05873eb2f06874691081892f899a93eed3d0ef6646048c1bdf5dcc0bd3a0707",
-        include_bytes!("../../../.upstream/internal/compat/testdata/v1.0.0-package/raw/b05873eb2f06874691081892f899a93eed3d0ef6646048c1bdf5dcc0bd3a0707"),
+        include_bytes!("../testdata/v1.0.0-package/raw/b05873eb2f06874691081892f899a93eed3d0ef6646048c1bdf5dcc0bd3a0707"),
     ),
     (
         "raw/d98556ec077cc98f9ae41e5460513d4635ccb48ab2c10ae19dc7231823b81d3a",
-        include_bytes!("../../../.upstream/internal/compat/testdata/v1.0.0-package/raw/d98556ec077cc98f9ae41e5460513d4635ccb48ab2c10ae19dc7231823b81d3a"),
+        include_bytes!("../testdata/v1.0.0-package/raw/d98556ec077cc98f9ae41e5460513d4635ccb48ab2c10ae19dc7231823b81d3a"),
     ),
     (
         "SHA256SUMS",
-        include_bytes!("../../../.upstream/internal/compat/testdata/v1.0.0-package/SHA256SUMS"),
+        include_bytes!("../testdata/v1.0.0-package/SHA256SUMS"),
     ),
 ];
 
 const TARS: &[(&str, &[u8])] = &[
     (
         "v2.0.0",
-        include_bytes!("../../../.upstream/internal/compat/testdata/v2.0.0-package.tar.gz"),
+        include_bytes!("../testdata/v2.0.0-package.tar.gz"),
     ),
     (
         "v2.7.0",
-        include_bytes!("../../../.upstream/internal/compat/testdata/v2.7.0-package.tar.gz"),
+        include_bytes!("../testdata/v2.7.0-package.tar.gz"),
     ),
     (
         "v3.0.0",
-        include_bytes!("../../../.upstream/internal/compat/testdata/v3.0.0-package.tar.gz"),
+        include_bytes!("../testdata/v3.0.0-package.tar.gz"),
     ),
     (
         "v3.2.0",
-        include_bytes!("../../../.upstream/internal/compat/testdata/v3.2.0-package.tar.gz"),
+        include_bytes!("../testdata/v3.2.0-package.tar.gz"),
     ),
 ];
 
