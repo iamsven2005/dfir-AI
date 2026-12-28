@@ -1,6 +1,8 @@
 # Build artifacts
 /target/
 fuzz/target/
+agentdfir-go.exe
+agentdfir-go
 
 # Fuzz run outputs (crashers, coverage, generated corpus)
 /fuzz/artifacts/
