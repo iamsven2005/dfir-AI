@@ -48,7 +48,7 @@ pub fn io_error(e: std::io::Error) -> CollectError {
         let errno = e
             .raw_os_error()
             .map(rustix::io::Errno::from_raw_os_error)
-            .unwrap_or(rustix::io::Errno::Unknown);
+            .unwrap_or_else(|| rustix::io::Errno::from_raw_os_error(0));
         CollectError::Io(errno)
     }
     #[cfg(windows)]

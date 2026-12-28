@@ -388,7 +388,7 @@ impl Ingest for BuilderIngest<'_> {
                 .unwrap_or(0)
         ));
         let result = std::fs::copy(&record.source_path, &tmp)
-            .map_err(|e| agentdfir_collector::io_error(e))
+            .map_err(agentdfir_collector::io_error)
             .and_then(|_| {
                 self.builder
                     .ingest_file(&tmp, to_casepkg_record(record))
