@@ -51,7 +51,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-abliteration-detector"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -60,7 +60,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-accountability"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "regex",
  "serde",
@@ -70,7 +70,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-accounts"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-casepkg",
  "agentdfir-sanitize",
@@ -82,7 +82,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-agentcli"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-shellshape",
  "serde",
@@ -92,7 +92,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-aiexport"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-casepkg",
  "agentdfir-schema",
@@ -105,7 +105,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-analysis"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-abliteration-detector",
  "agentdfir-accounts",
@@ -135,7 +135,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-artmemo"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-casepkg",
  "agentdfir-fingerprint",
@@ -148,7 +148,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-baseline"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-casepkg",
  "serde",
@@ -159,7 +159,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-benchmark"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-casepkg",
  "agentdfir-detect",
@@ -180,7 +180,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-browser"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-casepkg",
  "agentdfir-schema",
@@ -191,7 +191,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-casepkg"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-collector",
  "agentdfir-core",
@@ -206,7 +206,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-catalog"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -215,7 +215,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-chain"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-detect",
  "regex",
@@ -226,7 +226,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-cli"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-abliteration-detector",
  "agentdfir-accountability",
@@ -314,7 +314,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-codexdb"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-casepkg",
  "agentdfir-schema",
@@ -325,7 +325,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-collector"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-core",
  "agentdfir-products",
@@ -336,7 +336,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-compat"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "flate2",
  "serde_json",
@@ -345,7 +345,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -353,7 +353,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-corpus"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-aiexport",
  "agentdfir-casepkg",
@@ -367,7 +367,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-correlate"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-endpoint",
  "agentdfir-netdest",
@@ -381,7 +381,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-crosscase"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-casepkg",
  "agentdfir-detect",
@@ -400,7 +400,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-custody"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-casepkg",
  "agentdfir-hashchain",
@@ -413,7 +413,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-decode"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "base64",
  "bzip2",
@@ -426,7 +426,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-detect"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "regex",
  "serde",
@@ -437,7 +437,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-diskimage"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -446,7 +446,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-encrypt"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "aes-gcm",
  "pbkdf2",
@@ -457,7 +457,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-endpoint"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -467,7 +467,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-envhint"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-products",
  "serde",
@@ -477,7 +477,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-export"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-casepkg",
  "agentdfir-custody",
@@ -501,7 +501,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-extinv"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-casepkg",
  "agentdfir-decode",
@@ -519,7 +519,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-fingerprint"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -528,7 +528,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-gaps"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-casepkg",
  "agentdfir-correlate",
@@ -543,7 +543,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-genericchat"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-casepkg",
  "agentdfir-schema",
@@ -555,7 +555,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-gentle"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "libc",
  "thiserror",
@@ -563,7 +563,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-hashchain"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -573,7 +573,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-hostpersist"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-casepkg",
  "agentdfir-collector",
@@ -587,7 +587,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-index"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -596,7 +596,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-integrity"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-casepkg",
  "agentdfir-hashchain",
@@ -610,7 +610,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-ioc"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-sanitize",
  "regex",
@@ -622,7 +622,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-journal"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-hashchain",
  "serde",
@@ -633,7 +633,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-lineage"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-correlate",
  "agentdfir-detect",
@@ -648,11 +648,11 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-linereader"
-version = "0.1.0"
+version = "0.2.0"
 
 [[package]]
 name = "agentdfir-live"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-casepkg",
  "serde",
@@ -662,7 +662,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-macoshost"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-casepkg",
  "agentdfir-endpoint",
@@ -674,7 +674,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-mcpaudit"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-casepkg",
  "agentdfir-detect",
@@ -690,7 +690,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-mitigate"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "regex",
  "serde",
@@ -701,7 +701,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-mitre"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -710,7 +710,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-monitor"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-hashchain",
  "serde",
@@ -720,7 +720,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-netdest"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "regex",
  "serde",
@@ -730,7 +730,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-normalize"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-casepkg",
  "agentdfir-netdest",
@@ -746,7 +746,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-notes"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-hashchain",
  "serde",
@@ -757,7 +757,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-overlay"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "flate2",
  "serde",
@@ -767,7 +767,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-plaso"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-linereader",
  "serde_json",
@@ -776,7 +776,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-productpack"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-genericchat",
  "agentdfir-products",
@@ -788,7 +788,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-products"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -798,7 +798,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-progress"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -807,7 +807,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-proof"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-analysis",
  "agentdfir-casepkg",
@@ -827,7 +827,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-provenance"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-casepkg",
  "agentdfir-detect",
@@ -839,7 +839,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-realtime"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-codexdb",
  "agentdfir-detect",
@@ -856,7 +856,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-receipt"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -865,7 +865,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-reconstruct"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-analysis",
  "agentdfir-casepkg",
@@ -885,7 +885,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-recorder"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-endpoint",
  "agentdfir-hashchain",
@@ -898,7 +898,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-redact"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-secretpat",
  "regex",
@@ -909,7 +909,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-report"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-casepkg",
  "agentdfir-detect",
@@ -930,7 +930,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-reposcan"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-decode",
  "agentdfir-detect",
@@ -945,7 +945,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-repro"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -954,7 +954,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-rulepack"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "regex",
  "serde",
@@ -965,7 +965,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-rules"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-detect",
  "serde",
@@ -975,7 +975,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-sanitize"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -984,7 +984,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-schema"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -993,7 +993,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-seal"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ed25519-dalek",
  "getrandom 0.3.4",
@@ -1003,14 +1003,14 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-secretpat"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "regex",
 ]
 
 [[package]]
 name = "agentdfir-segment"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-casepkg",
  "agentdfir-schema",
@@ -1018,7 +1018,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-selfcheck"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1027,7 +1027,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-serve"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-casepkg",
  "agentdfir-crosscase",
@@ -1045,7 +1045,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-shellshape"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1054,7 +1054,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-simulate"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1063,14 +1063,14 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-sqlitero"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "thiserror",
 ]
 
 [[package]]
 name = "agentdfir-store"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-seal",
  "ed25519-dalek",
@@ -1083,7 +1083,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-suite"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-casepkg",
  "agentdfir-schema",
@@ -1095,7 +1095,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-supplychain"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-detect",
  "agentdfir-ioc",
@@ -1110,7 +1110,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-supportpkg"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-casepkg",
  "regex",
@@ -1122,7 +1122,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-toolargs"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-schema",
  "agentdfir-secretpat",
@@ -1135,7 +1135,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-unpack"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-products",
  "flate2",
@@ -1147,7 +1147,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-verify"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-casepkg",
  "serde",
@@ -1157,18 +1157,18 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-version"
-version = "0.1.0"
+version = "0.2.0"
 
 [[package]]
 name = "agentdfir-watch"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "agentdfir-witness"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agentdfir-casepkg",
  "agentdfir-schema",
@@ -1180,7 +1180,7 @@ dependencies = [
 
 [[package]]
 name = "agentdfir-yarasub"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "regex",
 ]
