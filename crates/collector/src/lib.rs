@@ -805,7 +805,23 @@ fn expand_glob(pattern: &str) -> Vec<PathBuf> {
     let mut results: Vec<PathBuf> = vec![PathBuf::new()];
     for comp in Path::new(pattern).components() {
         match comp {
-            Component::RootDir => results = vec![PathBuf::from("/")],
+            Component::RootDir => {
+                // On Windows the Prefix ("C:") and RootDir arrive as two
+                // components; a bare "C:" is relative, so append the
+                // separator to make it a rooted path.
+                results = results
+                    .into_iter()
+                    .map(|r| {
+                        let mut s = r.to_string_lossy().into_owned();
+                        if s.is_empty() {
+                            s = "/".to_string();
+                        } else if s.ends_with(':') {
+                            s.push('\\');
+                        }
+                        PathBuf::from(s)
+                    })
+                    .collect();
+            }
             Component::Prefix(p) => results = vec![PathBuf::from(p.as_os_str())],
             Component::CurDir => {}
             Component::ParentDir => {
