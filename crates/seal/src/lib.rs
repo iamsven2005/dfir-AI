@@ -43,9 +43,30 @@ pub fn generate_key(priv_path: &Path, pub_path: &Path) -> Result<(), SealError> 
     getrandom::fill(&mut seed)
         .map_err(|_| SealError::Io(std::io::Error::other("random source failed")))?;
     let signing_key = SigningKey::from_bytes(&seed);
-    fs::write(priv_path, hex_encode(&seed))?;
+    write_key_file(priv_path, &hex_encode(&seed))?;
     fs::write(pub_path, hex_encode(signing_key.verifying_key().as_bytes()))?;
     Ok(())
+}
+
+/// Write a private key file, owner-only (0o600) on unix.
+fn write_key_file(path: &Path, contents: &str) -> Result<(), SealError> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+        let mut opts = std::fs::OpenOptions::new();
+        opts.write(true).create(true).truncate(true).mode(0o600);
+        let mut f = opts.open(path)?;
+        use std::io::Write;
+        f.write_all(contents.as_bytes())?;
+        drop(f);
+        let _ = fs::set_permissions(path, fs::Permissions::from_mode(0o600));
+        return Ok(());
+    }
+    #[cfg(not(unix))]
+    {
+        fs::write(path, contents)?;
+        Ok(())
+    }
 }
 
 /// Sign the package's SHA256SUMS with the private key at `key_path`.
