@@ -105,3 +105,4 @@ rustix = { version = "1", features = ["fs"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
 rayon = "1.10"
 base64 = "0.22"
+libc = "0.2"

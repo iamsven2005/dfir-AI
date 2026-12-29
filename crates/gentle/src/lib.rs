@@ -355,55 +355,16 @@ fn disk_space(path: &str) -> Result<(i64, i64), String> {
     #[cfg(unix)]
     {
         use std::ffi::CString;
-        #[repr(C)]
-        struct Statvfs {
-            f_bsize: u64,
-            f_blocks: u64,
-            f_bfree: u64,
-            f_bavail: u64,
-            f_files: u64,
-            f_ffree: u64,
-            f_favail: u64,
-            f_flag: i32,
-            f_namemax: u32,
-            #[cfg(target_os = "linux")]
-            f_frsize: u64,
-            #[cfg(target_os = "linux")]
-            f_fstr: [i32; 16],
-            #[cfg(target_os = "macos")]
-            f_owner: u32,
-            #[cfg(target_os = "macos")]
-            f_spare: [i32; 10],
-        }
-        extern "C" {
-            fn statvfs(path: *const std::os::raw::c_char, buf: *mut Statvfs) -> i32;
-        }
         let c = CString::new(path).map_err(|e| e.to_string())?;
-        let mut st = Statvfs {
-            f_bsize: 0,
-            f_blocks: 0,
-            f_bfree: 0,
-            f_bavail: 0,
-            f_files: 0,
-            f_ffree: 0,
-            f_favail: 0,
-            f_flag: 0,
-            f_namemax: 0,
-            #[cfg(target_os = "linux")]
-            f_frsize: 0,
-            #[cfg(target_os = "linux")]
-            f_fstr: [0; 16],
-            #[cfg(target_os = "macos")]
-            f_owner: 0,
-            #[cfg(target_os = "macos")]
-            f_spare: [0; 10],
-        };
-        if unsafe { statvfs(c.as_ptr(), &mut st) } != 0 {
+        let mut st: libc::statvfs = unsafe { std::mem::zeroed() };
+        if unsafe { libc::statvfs(c.as_ptr(), &mut st) } != 0 {
             return Err(format!("statvfs {path}"));
         }
+        let bsize = st.f_bsize as i128;
+        let clamp = |v: i128| v.clamp(i64::MIN as i128, i64::MAX as i128) as i64;
         Ok((
-            st.f_bavail as i64 * st.f_bsize as i64,
-            st.f_blocks as i64 * st.f_bsize as i64,
+            clamp(st.f_bavail as i128 * bsize),
+            clamp(st.f_blocks as i128 * bsize),
         ))
     }
     #[cfg(windows)]
