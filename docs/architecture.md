@@ -18,7 +18,7 @@ depends on most of the workspace. Workspace-wide dependencies include
 | `progress` | Progress reporting helper |
 | `selfcheck` | Collector-core invariant checks |
 | `benchmark` | Precision/recall scoring for expected vs. found event sets |
-| `suite` | Test-suite helpers |
+| `suite` | Reads forensic-suite exports (Cellebrite UFDR, Magnet AXIOM, Plaso psort, Autopsy) from a sealed package and normalizes AI-related records |
 | `simulate` | Lists incident scenarios |
 | `repro` | Reproduce/compare expected vs. actual output |
 
@@ -54,7 +54,7 @@ depends on most of the workspace. Workspace-wide dependencies include
 |---|---|
 | `detect` | `Event`, `DetectionRule`, `Finding`, `Severity`; `builtin_rules()` and `detect_events()` |
 | `abliteration-detector` | Transcript-turn analysis for abliteration signatures (zero-refusal transitions, native polymorphism, anti-telemetry targeting, direct syscall/assembly, nested encoding) |
-| `rules` | Embedded rule packs: starter (4) + community (93) + ThreatDefence network (1,941), Sigma (409), YARA (211) — 2,664 rules total |
+| `rules` | Embedded rule packs: starter (4) + community (93) + ThreatDefence network (1,941) + Sigma (409) + YARA (211) = 2,658 pack rules; `agentdfir rules list` prints 2,664 total including the 6 built-ins from `detect` |
 | `rulepack` | Rule-pack validation |
 | `chain` | Toxic-combination chains; 20 built-in chains, `match_chains()` |
 | `mitre` | Rule → MITRE ATLAS/ATT&CK mapping |
@@ -71,7 +71,7 @@ depends on most of the workspace. Workspace-wide dependencies include
 | `monitor` | Hash-chained journal append/verify |
 | `watch` | Poll for new files |
 | `recorder` | Capture events to a directory |
-| `journal` | Journal handling |
+| `journal` | Tamper-evident transcript journal (grow/shrink/freeze records); the CLI `journal` command itself uses `hashchain` |
 | `hashchain` | Hash-chain verification |
 
 ### Analysis & correlation
@@ -110,7 +110,7 @@ depends on most of the workspace. Workspace-wide dependencies include
 | `compat` | Format-version detection (0.1 packages stay readable) |
 | `overlay` | Overlay directory handling |
 | `index` | Evidence index building |
-| `segment` | Package segmentation |
+| `segment` | Parser cache contract: entity/relationship rebasing between incremental parse rounds |
 | `unpack` | Unpacks a package |
 | `encrypt` | File encryption/decryption |
 | `aiexport` | AI export helpers |
@@ -143,7 +143,10 @@ collect → parse/normalize → detect → analyze → report / seal
 4. **Analyze** — `analysis::analyze_transcripts` runs the abliteration
    detector over turns; `analyze_full` additionally wires endpoint
    parsing, witness corroboration, correlation, MCP audit, and
-   supply-chain audit. `analyze_events` runs rules + chains.
+   supply-chain audit. `analyze_events` runs rules + chains. Note: the
+   CLI's `analyze` and `run` commands currently call
+   `analyze_transcripts` only — `analyze_full` / `analyze_events` are
+   library functions not yet wired into a subcommand.
 5. **Report / seal** — `report::render` emits JSON/CSV/STIX/OCSF/SARIF/HTML;
    `seal` signs the package (Ed25519) and `verify`/`casepkg::verify_package`
    re-check manifest records and stored SHA-256 values. `serve` exposes a
@@ -183,8 +186,9 @@ From [CONVERSION.md](../CONVERSION.md):
   `deny_unknown_fields`, `tokio`/`rayon` available.
 - `diskimage` parses NTFS boot sectors + MFT records, ext2/3/4
   superblocks, APFS containers, and FAT boot sectors, plus GPT.
-- `rules` embeds 2,664 rules (starter 4 + community 93 + ThreatDefence
-  network 1,941 + Sigma 409 + YARA 211).
+- `rules` embeds 2,658 pack rules (starter 4 + community 93 +
+  ThreatDefence network 1,941 + Sigma 409 + YARA 211); `agentdfir rules
+  list` prints 2,664 total, adding the 6 built-ins from `detect`.
 - `products` embeds claude-code, codex-cli, and tier-2/3 collector
   manifests with `${PROFILE_ROOT}` / `${CONFIG_ROOT}` expansion.
 - `analysis` wires endpoint/witness/correlate, MCP audit,

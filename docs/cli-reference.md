@@ -186,7 +186,10 @@ agentdfir version-crate
 
 ### `rules list`
 List built-in plus embedded-pack detection rules (id, severity, title)
-and the total count. This is the only `rules` subcommand.
+and the total count. This is the only `rules` subcommand. The total
+(2,664 at last check) is the 6 built-ins from `detect` plus 2,658 pack
+rules (starter 4 + community 93 + ThreatDefence network 1,941 + Sigma
+409 + YARA 211).
 
 ```sh
 agentdfir rules list
@@ -363,8 +366,8 @@ agentdfir recorder ./captures agent-1 "ls -la"
 ```
 
 ### `progress [total]`
-Run a progress counter for `total` stages (defaults to 0) and print
-`done: <stage>/<total>`.
+Run a progress counter for `total` stages (defaults to 0), printing a
+`[n/total] stage` line per stage, then `done: <stage>/<total>`.
 
 ```sh
 agentdfir progress 10
@@ -374,7 +377,8 @@ agentdfir progress 10
 
 ### `normalize <file> <format>`
 Normalize a transcript. `format` is one of `claude`, `codex`, `cline`,
-`roo`, or `jsonl`. Prints normalized events as JSON.
+`roo`, or `jsonl`. Any other value falls back to generic JSONL line
+normalization rather than erroring. Prints normalized events as JSON.
 
 ```sh
 agentdfir normalize session.jsonl claude
@@ -421,7 +425,7 @@ agentdfir correlate-cases cases.json
 Build a human → agent → tool → destination graph and print it as JSON.
 
 ```sh
-agentdfir lineage analyst agent-1 shell 10.0.0.5
+agentdfir lineage agent-1 shell 10.0.0.5
 ```
 
 ### `endpoint <log>`
@@ -729,10 +733,16 @@ agentdfir report transcript.jsonl --format stix
 
 - `scan` and `detect` both run `analyze_transcripts`; `scan` prints
   each finding in debug format, `detect` prints only counts.
-- `analyze` prints the full `AnalysisResult` JSON, including
-  `abliteration_findings`.
+- `analyze` and `run` call `analyze_transcripts` (abliteration detection
+  only); `analyze` prints the full `AnalysisResult` JSON, including
+  `abliteration_findings`. The library's `analyze_full` /
+  `analyze_events` are not wired into any subcommand yet.
 - `timeline` takes only `<events.json>`; `reconstruct` takes
-  `<id> <events.json>`.
+  `<id> <events.json>`. (`--help` groups them as
+  `timeline|reconstruct <id> <events.json>`.)
 - `export` treats any format other than `csv` as JSON.
 - `store` only acts on the `put` subcommand; any other second argument
-  prints the blob count.
+  prints the blob count. `store <dir> put` with no file prints nothing.
+- `detect-products` and `macoshost` default `home` to `$HOME` (or `.`
+  if unset); on Windows `HOME` is usually unset, so they use `.`
+  (`USERPROFILE` is not consulted).

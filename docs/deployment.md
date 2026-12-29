@@ -52,6 +52,11 @@ verified example for the Windows binary with
 
 ## SOC integration
 
+There is no SIEM/webhook integration in the code (no Splunk, Elastic,
+syslog, or webhook client); "SOC integration" below is CLI-driven:
+run the commands from a shell, cron job, or automation script and consume
+their JSON/text output. `serve` binds `127.0.0.1` only.
+
 ### Analyze transcripts
 
 ```sh
@@ -100,7 +105,9 @@ agentdfir seal-verify case.adfir public.key
   `agentdfir-cli` for the native target, uploaded as an artifact.
 
 RELEASE.md records CI run 52473150779 green on all three platforms and
-`cargo test --workspace` → 772 passed / 0 failed.
+`cargo test --workspace` → 772 passed / 0 failed. The latest CI run at
+last check (52490340454, commit `96b3bd9`) failed on the macos-latest
+test job; ubuntu-latest and windows-latest passed.
 
 ## Known gaps
 
@@ -111,8 +118,12 @@ From RELEASE.md:
 - **eBPF / eslogger / auditd are parse-only** — those collectors parse
   existing log/event formats; they do not attach eBPF probes or run
   eslogger/auditd themselves.
-- **Version state** — `crates/version` reports `VERSION = "0.1.0"`,
+- **Version state** — `crates/version` reports `VERSION = "0.2.0"`,
   `ADFIR_VERSION = "0.2"`, `SCHEMA_VERSION = "0.1"`, and the on-disk
-  format tag `rust-0.1`. The `v0.2.0` tag is not yet published; the last
-  published tag is `v0.1.0`. 0.1 packages remain readable, verifiable,
-  and extensible.
+  format tag `rust-0.1`. The `v0.2.0` tag is pushed (points at
+  `96b3bd9`); the GitHub release assets were still publishing at last
+  check (only `v0.1.0` listed). Note the `agentdfir` binary's own
+  `version` / `--help` output still reports `0.1.0` — that version is a
+  hardcoded constant in `crates/cli/src/main.rs`, not the `version`
+  crate's value. 0.1 packages remain readable, verifiable, and
+  extensible.
