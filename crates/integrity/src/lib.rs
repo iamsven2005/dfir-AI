@@ -725,6 +725,11 @@ mod tests {
             .unwrap()
             .unwrap();
         let junk = vec![b'x'; raw.metadata().unwrap().len() as usize];
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = std::fs::set_permissions(raw.path(), std::fs::Permissions::from_mode(0o600));
+        }
         std::fs::write(raw.path(), junk).unwrap();
         let p = check_prior(&pkg, true);
         assert_eq!(p.status, FAILED, "{p:?}");
