@@ -60,13 +60,10 @@ fn write_key_file(path: &Path, contents: &str) -> Result<(), SealError> {
         f.write_all(contents.as_bytes())?;
         drop(f);
         let _ = fs::set_permissions(path, fs::Permissions::from_mode(0o600));
-        return Ok(());
     }
     #[cfg(not(unix))]
-    {
-        fs::write(path, contents)?;
-        Ok(())
-    }
+    fs::write(path, contents)?;
+    Ok(())
 }
 
 /// Sign the package's SHA256SUMS with the private key at `key_path`.
