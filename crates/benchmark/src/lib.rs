@@ -886,6 +886,11 @@ fn rewrite(
 ) -> Result<(), BenchmarkError> {
     let data = fs::read(path)?;
     let out = f(&data)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = fs::set_permissions(path, fs::Permissions::from_mode(0o600));
+    }
     fs::write(path, out)?;
     Ok(())
 }
