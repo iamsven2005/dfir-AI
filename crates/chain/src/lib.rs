@@ -1074,11 +1074,7 @@ impl Chain {
 
     /// Validate a chain definition and compile-check its regexes.
     pub fn validate(&self) -> Result<(), ChainError> {
-        if self.id.is_empty()
-            || !regex::Regex::new(r"^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$")
-                .map(|re| re.is_match(&self.id))
-                .unwrap_or(false)
-        {
+        if self.id.is_empty() || !chain_id_regex().is_match(&self.id) {
             return Err(ChainError::Invalid(format!(
                 "chain {:?}: id must be UPPER_SNAKE",
                 self.id
@@ -1612,6 +1608,13 @@ fn step_matches_one(step: &Step, event: &Event, findings: &[Finding]) -> bool {
         return false;
     }
     true
+}
+
+/// The chain-id shape check, compiled once: `validate()` used to rebuild
+/// this `Regex` on every call (once per chain per `match_chains`).
+fn chain_id_regex() -> &'static regex::Regex {
+    static ID_RE: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+    ID_RE.get_or_init(|| regex::Regex::new(r"^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$").expect("static id regex"))
 }
 
 fn regex_matches(pattern: &str, text: &str) -> bool {

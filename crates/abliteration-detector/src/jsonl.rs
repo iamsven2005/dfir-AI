@@ -55,8 +55,11 @@ pub fn parse_jsonl<R: BufRead>(mut reader: R) -> Result<Vec<TranscriptTurn>, Par
             continue;
         }
 
-        let line = String::from_utf8(std::mem::take(&mut buf))?;
-        let turn: TranscriptTurn = serde_json::from_str(&line)?;
+        // Parse straight from the byte buffer: `from_slice` validates UTF-8
+        // itself, so no intermediate `String` allocation/copy is needed.
+        // (Invalid UTF-8 now surfaces as `ParserError::Json`, not
+        // `ParserError::InvalidUtf8`.)
+        let turn: TranscriptTurn = serde_json::from_slice(&buf)?;
         turns.push(turn);
     }
 

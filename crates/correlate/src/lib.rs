@@ -72,7 +72,10 @@ pub fn correlate(events: &[CorrelateInput], endpoint: &[CorrelateInput]) -> Vec<
                 || (!event.file.is_empty() && event.file == ep.file)
             {
                 1.0
-            } else if !event.command.is_empty() && ep.command.contains(&event.command) {
+            } else if !event.command.is_empty()
+                && event.command.len() <= ep.command.len()
+                && ep.command.contains(&event.command)
+            {
                 0.5
             } else {
                 continue;
