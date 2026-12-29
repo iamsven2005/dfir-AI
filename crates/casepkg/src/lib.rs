@@ -1382,7 +1382,7 @@ impl Builder {
             if prev.inode == 0 || prev.ctime_utc.is_empty() {
                 return None;
             }
-            if sig.inode != prev.inode || system_time_rfc3339(sig.ctime) != prev.ctime_utc {
+            if sig.inode != prev.inode || system_time_rfc3339_secs(sig.ctime) != prev.ctime_utc {
                 return None;
             }
             for name in stored_units(prev) {
@@ -2984,6 +2984,11 @@ mod tests {
             .next()
             .unwrap()
             .unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = fs::set_permissions(&entry.path(), fs::Permissions::from_mode(0o600));
+        }
         fs::write(entry.path(), b"planted").unwrap();
         let res = verify_package_full(&pkg).unwrap();
         assert!(!res.problems.is_empty());
