@@ -208,10 +208,17 @@ pub fn hash_file(p: &Path, max: i64) -> (String, String) {
 
 /// Expand a glob pattern with `*`/`?` within one path component.
 pub fn glob_paths(pattern: &str) -> Vec<PathBuf> {
-    let parts: Vec<&str> = pattern.split('/').collect();
+    let parts: Vec<&str> = pattern.split(['/', '\\']).collect();
     let mut results: Vec<PathBuf> = vec![PathBuf::new()];
+    let mut absolute = pattern.starts_with('/') || pattern.starts_with('\\');
     for part in parts {
         if part.is_empty() || part == "." {
+            continue;
+        }
+        // A drive prefix like "C:" is a root, not a relative segment.
+        if part.len() == 2 && part.as_bytes()[1] == b':' {
+            results = vec![PathBuf::from(format!("{part}\\"))];
+            absolute = true;
             continue;
         }
         let mut next = Vec::new();
@@ -244,6 +251,19 @@ pub fn glob_paths(pattern: &str) -> Vec<PathBuf> {
             }
         }
         results = next;
+    }
+    if absolute {
+        // Re-root results that were built from a leading separator.
+        results = results
+            .into_iter()
+            .map(|p| {
+                if p.is_relative() {
+                    PathBuf::from("/").join(p)
+                } else {
+                    p
+                }
+            })
+            .collect();
     }
     results
 }
