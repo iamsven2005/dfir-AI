@@ -2987,7 +2987,7 @@ mod tests {
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            let _ = fs::set_permissions(&entry.path(), fs::Permissions::from_mode(0o600));
+            let _ = fs::set_permissions(entry.path(), fs::Permissions::from_mode(0o600));
         }
         fs::write(entry.path(), b"planted").unwrap();
         let res = verify_package_full(&pkg).unwrap();
