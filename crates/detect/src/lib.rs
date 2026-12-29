@@ -281,9 +281,11 @@ pub fn detect_events(events: &[Event], rules: &[DetectionRule]) -> Vec<Finding> 
     let mut findings = Vec::new();
 
     for rule in rules {
+        // Lowercase each needle once per rule, not once per event.
+        let prepared = PreparedRule::new(rule);
         let matched: Vec<String> = events
             .iter()
-            .filter(|event| rule_matches(rule, event))
+            .filter(|event| prepared.matches(event))
             .map(|event| event.id.clone())
             .collect();
 
@@ -303,59 +305,118 @@ pub fn detect_events(events: &[Event], rules: &[DetectionRule]) -> Vec<Finding> 
     findings
 }
 
-fn rule_matches(rule: &DetectionRule, event: &Event) -> bool {
-    if !rule.event_types.is_empty()
-        && !rule
-            .event_types
-            .iter()
-            .any(|event_type| event_type == &event.event_type)
-    {
-        return false;
+/// A rule with its `*_contains` needles pre-lowercased, so matching an
+/// event does not re-lowercase the needles (or the event fields it does
+/// not need) on every rule x event pair.
+struct PreparedRule<'a> {
+    rule: &'a DetectionRule,
+    command_needles: Vec<String>,
+    file_needles: Vec<String>,
+    text_needles: Vec<String>,
+}
+
+impl<'a> PreparedRule<'a> {
+    fn new(rule: &'a DetectionRule) -> Self {
+        let lower = |needles: &[String]| {
+            needles
+                .iter()
+                .map(|n| n.to_ascii_lowercase())
+                .collect::<Vec<_>>()
+        };
+        Self {
+            rule,
+            command_needles: lower(&rule.command_contains),
+            file_needles: lower(&rule.file_contains),
+            text_needles: lower(&rule.text_contains),
+        }
     }
 
-    if !rule.tools.is_empty() && !rule.tools.iter().any(|tool| tool == &event.tool) {
-        return false;
+    fn matches(&self, event: &Event) -> bool {
+        let rule = self.rule;
+        if !rule.event_types.is_empty()
+            && !rule
+                .event_types
+                .iter()
+                .any(|event_type| event_type == &event.event_type)
+        {
+            return false;
+        }
+
+        if !rule.tools.is_empty() && !rule.tools.iter().any(|tool| tool == &event.tool) {
+            return false;
+        }
+
+        if self.command_needles.is_empty()
+            && self.file_needles.is_empty()
+            && self.text_needles.is_empty()
+            && rule.command_regex.is_none()
+            && rule.file_regex.is_none()
+            && rule.text_regex.is_none()
+        {
+            return true;
+        }
+
+        // Only lowercase an event field when a needle for it exists.
+        let command_match = !self.command_needles.is_empty() && {
+            let lower = event.command.to_ascii_lowercase();
+            self.command_needles
+                .iter()
+                .any(|n| lower.contains(n.as_str()))
+        };
+        if command_match {
+            return true;
+        }
+        let file_match = !self.file_needles.is_empty() && {
+            let lower = event.file.to_ascii_lowercase();
+            self.file_needles.iter().any(|n| lower.contains(n.as_str()))
+        };
+        if file_match {
+            return true;
+        }
+        let text_match = !self.text_needles.is_empty() && {
+            let lower = event.text.to_ascii_lowercase();
+            self.text_needles.iter().any(|n| lower.contains(n.as_str()))
+        };
+        if text_match {
+            return true;
+        }
+
+        regex_matches(rule.command_regex.as_deref(), &event.command)
+            || regex_matches(rule.file_regex.as_deref(), &event.file)
+            || regex_matches(rule.text_regex.as_deref(), &event.text)
     }
-
-    let command_lower = event.command.to_ascii_lowercase();
-    let file_lower = event.file.to_ascii_lowercase();
-    let text_lower = event.text.to_ascii_lowercase();
-
-    if rule.command_contains.is_empty()
-        && rule.file_contains.is_empty()
-        && rule.text_contains.is_empty()
-        && rule.command_regex.is_none()
-        && rule.file_regex.is_none()
-        && rule.text_regex.is_none()
-    {
-        return true;
-    }
-
-    rule.command_contains
-        .iter()
-        .any(|needle| command_lower.contains(&needle.to_ascii_lowercase()))
-        || rule
-            .file_contains
-            .iter()
-            .any(|needle| file_lower.contains(&needle.to_ascii_lowercase()))
-        || rule
-            .text_contains
-            .iter()
-            .any(|needle| text_lower.contains(&needle.to_ascii_lowercase()))
-        || regex_matches(rule.command_regex.as_deref(), &event.command)
-        || regex_matches(rule.file_regex.as_deref(), &event.file)
-        || regex_matches(rule.text_regex.as_deref(), &event.text)
 }
 
 fn regex_matches(pattern: Option<&str>, text: &str) -> bool {
     match pattern {
-        Some(pattern) => regex::RegexBuilder::new(pattern)
-            .case_insensitive(true)
-            .build()
-            .map(|re| re.is_match(text))
-            .unwrap_or(false),
+        Some(pattern) => compiled_regex(pattern).is_some_and(|re| re.is_match(text)),
         None => false,
     }
+}
+
+/// Compiled regexes are cached by pattern: `regex_matches` used to
+/// rebuild the same `Regex` for every rule x event pair.
+static REGEX_CACHE: std::sync::OnceLock<
+    std::sync::Mutex<std::collections::HashMap<String, &'static regex::Regex>>,
+> = std::sync::OnceLock::new();
+
+fn compiled_regex(pattern: &str) -> Option<&'static regex::Regex> {
+    let cache = REGEX_CACHE.get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()));
+    {
+        let guard = cache.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(re) = guard.get(pattern) {
+            return Some(re);
+        }
+    }
+    let compiled = regex::RegexBuilder::new(pattern)
+        .case_insensitive(true)
+        .build()
+        .ok()?;
+    // Leak one Regex per unique pattern; the set of patterns is bounded
+    // by the rule set, so this is a one-time cost, not per event.
+    let leaked: &'static regex::Regex = Box::leak(Box::new(compiled));
+    let mut guard = cache.lock().unwrap_or_else(|e| e.into_inner());
+    Some(*guard.entry(pattern.to_string()).or_insert(leaked))
 }
 
 #[cfg(test)]

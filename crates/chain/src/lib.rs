@@ -1144,11 +1144,7 @@ fn validate_step(chain: &Chain, step: &Step, index: usize) -> Result<(), ChainEr
         ("tool_regex", &step.tool_regex),
     ] {
         if let Some(pat) = pat {
-            if regex::RegexBuilder::new(pat)
-                .case_insensitive(true)
-                .build()
-                .is_err()
-            {
+            if compiled_regex(pat).is_none() {
                 return Err(ChainError::Invalid(format!(
                     "chain {} step {}: {label}: invalid regex {pat:?}",
                     chain.id, step.name
@@ -1198,11 +1194,7 @@ fn validate_step(chain: &Chain, step: &Step, index: usize) -> Result<(), ChainEr
             ("tool_regex", &alt.tool_regex),
         ] {
             if let Some(pat) = pat {
-                if regex::RegexBuilder::new(pat)
-                    .case_insensitive(true)
-                    .build()
-                    .is_err()
-                {
+                if compiled_regex(pat).is_none() {
                     return Err(ChainError::Invalid(format!(
                         "chain {} step {} alternative {}: {label}: invalid regex {pat:?}",
                         chain.id,
@@ -1623,11 +1615,32 @@ fn step_matches_one(step: &Step, event: &Event, findings: &[Finding]) -> bool {
 }
 
 fn regex_matches(pattern: &str, text: &str) -> bool {
-    regex::RegexBuilder::new(pattern)
+    compiled_regex(pattern).is_some_and(|re| re.is_match(text))
+}
+
+/// Compiled regexes are cached by pattern: `regex_matches` used to
+/// rebuild the same `Regex` for every step x event pair.
+static REGEX_CACHE: std::sync::OnceLock<
+    std::sync::Mutex<std::collections::HashMap<String, &'static regex::Regex>>,
+> = std::sync::OnceLock::new();
+
+fn compiled_regex(pattern: &str) -> Option<&'static regex::Regex> {
+    let cache = REGEX_CACHE.get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()));
+    {
+        let guard = cache.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(re) = guard.get(pattern) {
+            return Some(re);
+        }
+    }
+    let compiled = regex::RegexBuilder::new(pattern)
         .case_insensitive(true)
         .build()
-        .map(|re| re.is_match(text))
-        .unwrap_or(false)
+        .ok()?;
+    // Leak one Regex per unique pattern; the set of patterns is bounded
+    // by the chain definitions, so this is a one-time cost, not per event.
+    let leaked: &'static regex::Regex = Box::leak(Box::new(compiled));
+    let mut guard = cache.lock().unwrap_or_else(|e| e.into_inner());
+    Some(*guard.entry(pattern.to_string()).or_insert(leaked))
 }
 
 fn is_upload(command: &str) -> bool {
