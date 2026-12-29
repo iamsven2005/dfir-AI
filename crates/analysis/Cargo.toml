@@ -6,6 +6,7 @@ license.workspace = true
 
 [dependencies]
 agentdfir-abliteration-detector = { path = "../abliteration-detector" }
+agentdfir-normalize = { path = "../normalize" }
 agentdfir-detect = { path = "../detect" }
 agentdfir-endpoint = { path = "../endpoint" }
 agentdfir-witness = { path = "../witness" }

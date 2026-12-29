@@ -121,6 +121,7 @@ dependencies = [
  "agentdfir-ioc",
  "agentdfir-lineage",
  "agentdfir-mcpaudit",
+ "agentdfir-normalize",
  "agentdfir-overlay",
  "agentdfir-provenance",
  "agentdfir-rulepack",
@@ -208,6 +209,8 @@ dependencies = [
 name = "agentdfir-catalog"
 version = "0.2.0"
 dependencies = [
+ "agentdfir-chain",
+ "agentdfir-detect",
  "serde",
  "serde_json",
  "thiserror",

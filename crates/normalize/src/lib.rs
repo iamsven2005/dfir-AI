@@ -269,22 +269,31 @@ pub fn parse_codex_line(line: &str) -> Result<Option<NormalizedEvent>, Normalize
         .to_string();
 
     match kind.as_str() {
-        "function_call" => {
+        "function_call" | "custom_tool_call" => {
             let tool = payload
                 .get("name")
                 .and_then(|v| v.as_str())
                 .unwrap_or("")
                 .to_string();
+            // `function_call` carries JSON-string `arguments`; newer
+            // `custom_tool_call` carries a raw `input` string (e.g. a patch).
             let args: serde_json::Value = payload
                 .get("arguments")
                 .and_then(|v| v.as_str())
                 .and_then(|s| serde_json::from_str(s).ok())
                 .unwrap_or(serde_json::Value::Null);
-            let command = args
-                .get("command")
-                .and_then(|v| v.as_str())
-                .unwrap_or("")
-                .to_string();
+            let command = if !args.is_null() {
+                args.get("command")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string()
+            } else {
+                payload
+                    .get("input")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string()
+            };
             let file = args
                 .get("file_path")
                 .or_else(|| args.get("path"))
@@ -306,7 +315,7 @@ pub fn parse_codex_line(line: &str) -> Result<Option<NormalizedEvent>, Normalize
                 timestamp,
             }))
         }
-        "function_call_output" => Ok(Some(NormalizedEvent {
+        "function_call_output" | "custom_tool_call_output" => Ok(Some(NormalizedEvent {
             id: if id.is_empty() {
                 "codex-output".into()
             } else {
@@ -324,6 +333,36 @@ pub fn parse_codex_line(line: &str) -> Result<Option<NormalizedEvent>, Normalize
             session_id,
             timestamp,
         })),
+        "message" => {
+            let text: Vec<String> = payload
+                .get("content")
+                .and_then(|v| v.as_array())
+                .map(|blocks| {
+                    blocks
+                        .iter()
+                        .filter_map(|b| b.get("text").and_then(|v| v.as_str()).map(str::to_string))
+                        .collect()
+                })
+                .unwrap_or_default();
+            if text.is_empty() {
+                Ok(None)
+            } else {
+                Ok(Some(NormalizedEvent {
+                    id: if id.is_empty() {
+                        "codex-message".into()
+                    } else {
+                        id
+                    },
+                    event_type: "message".into(),
+                    tool: String::new(),
+                    command: String::new(),
+                    file: String::new(),
+                    text: text.join("\n"),
+                    session_id,
+                    timestamp,
+                }))
+            }
+        }
         _ => Ok(None),
     }
 }
@@ -1864,6 +1903,18 @@ mod tests {
         assert_eq!(event.event_type, "tool_call");
         assert_eq!(event.tool, "shell");
         assert_eq!(event.command, "ls -la");
+    }
+    #[test]
+    fn parses_codex_custom_tool_call_and_message() {
+        let call = r#"{"id":"c2","type":"response_item","payload":{"type":"custom_tool_call","name":"apply_patch","input":"*** Begin Patch\n*** Add File: x.txt\n+hi\n*** End Patch"}}"#;
+        let event = parse_codex_line(call).unwrap().unwrap();
+        assert_eq!(event.event_type, "tool_call");
+        assert_eq!(event.tool, "apply_patch");
+        assert!(event.command.contains("Begin Patch"));
+        let msg = r#"{"id":"c3","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"do the thing"}]}}"#;
+        let event = parse_codex_line(msg).unwrap().unwrap();
+        assert_eq!(event.event_type, "message");
+        assert_eq!(event.text, "do the thing");
     }
     #[test]
     fn parses_cline_xml_invoke() {

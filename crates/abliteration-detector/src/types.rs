@@ -58,9 +58,10 @@ pub enum AbliterationSignature {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct TranscriptTurn {
+    #[serde(default)]
     pub prompt: String,
+    #[serde(default)]
     pub response: String,
     #[serde(default)]
     pub model_id: Option<String>,

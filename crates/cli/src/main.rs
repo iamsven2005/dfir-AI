@@ -1,13 +1,9 @@
 use std::env;
-use std::fs::File;
-use std::io::{BufReader, Read};
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use agentdfir_abliteration_detector::{
-    parse_jsonl, AbliterationFinding, AbliterationSignature, TranscriptTurn,
-};
-use agentdfir_analysis::analyze_transcripts;
+use agentdfir_abliteration_detector::{AbliterationFinding, AbliterationSignature};
 use agentdfir_casepkg::verify_package;
 use agentdfir_chain::{builtin_chains, match_chains};
 use agentdfir_collector::collect_file;
@@ -22,11 +18,9 @@ use agentdfir_seal::{generate_key, sign, verify};
 use agentdfir_serve::serve;
 use base64::Engine as _;
 
-const VERSION: &str = "0.1.0";
-
 fn print_usage() {
     println!(
-        "agentdfir {VERSION} — Rust conversion of AgentDFIR\n\n\
+        "agentdfir {} — Rust conversion of AgentDFIR\n\n\
          Commands:\n  \
          collect <path>                 hash one evidence file\n  \
          scan <transcript.jsonl>       abliteration detection\n  \
@@ -87,7 +81,8 @@ fn print_usage() {
          receipt <receipt.json> <digest>  verify receipt\n  \
          notes <author> <text>          case note\n  \
          envhint|corpus|extinv|gentle|hostpersist|macoshost|mitre|accountability|accounts|agentcli|artmemo|yarasub|decode-payload|redact|sanitize|secretpat|ioc|shellshape|toolargs|fingerprint|integrity|unpack|live|realtime|repro|rulepack|productpack|supportpkg|schema|recorder|watch|progress|verify-crate|version-crate\n  \
-         version                       print version"
+         version                       print version",
+        agentdfir_version::VERSION
     );
 }
 
@@ -98,7 +93,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     match command.as_deref() {
         Some("version") | Some("--version") | Some("-v") => {
-            println!("agentdfir {VERSION} (adfir format rust-0.1)");
+            println!("{}", agentdfir_version::version_string());
         }
         Some("help") | Some("--help") | Some("-h") | None => print_usage(),
         Some("collect") => {
@@ -121,10 +116,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 eprintln!("usage: agentdfir scan <transcript.jsonl>");
                 std::process::exit(2);
             };
-            let turns = read_transcript(&path)?;
-            let result = analyze_transcripts(&turns);
+            let result = agentdfir_analysis::analyze_transcript_file(Path::new(&path))?;
             println!(
-                "turns: {} abliteration findings: {}",
+                "events: {} abliteration findings: {}",
                 result.events,
                 result.abliteration_findings.len()
             );
@@ -137,10 +131,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 eprintln!("usage: agentdfir detect <transcript.jsonl>");
                 std::process::exit(2);
             };
-            let turns = read_transcript(&path)?;
-            let result = analyze_transcripts(&turns);
+            let result = agentdfir_analysis::analyze_transcript_file(Path::new(&path))?;
             println!(
-                "turns: {} abliteration findings: {}",
+                "events: {} abliteration findings: {}",
                 result.events,
                 result.abliteration_findings.len()
             );
@@ -150,8 +143,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 eprintln!("usage: agentdfir analyze <transcript.jsonl>");
                 std::process::exit(2);
             };
-            let turns = read_transcript(&path)?;
-            let result = analyze_transcripts(&turns);
+            let result = agentdfir_analysis::analyze_transcript_file(Path::new(&path))?;
             println!("{}", serde_json::to_string_pretty(&result)?);
         }
         Some("verify") => {
@@ -181,8 +173,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 }
             }
 
-            let turns = read_transcript(&path)?;
-            let result = analyze_transcripts(&turns);
+            let result = agentdfir_analysis::analyze_transcript_file(Path::new(&path))?;
             let findings: Vec<Finding> = result
                 .abliteration_findings
                 .iter()
@@ -418,10 +409,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             );
             agentdfir_casepkg::create_package(Path::new(&pkg), "run", &now)?;
             agentdfir_casepkg::add_artifact(Path::new(&pkg), Path::new(&transcript), None, &now)?;
-            let turns = read_transcript(&transcript)?;
-            let result = analyze_transcripts(&turns);
+            let result = agentdfir_analysis::analyze_transcript_file(Path::new(&transcript))?;
             println!(
-                "run: {} turns, {} abliteration findings",
+                "run: {} events, {} abliteration findings",
                 result.events,
                 result.abliteration_findings.len()
             );
@@ -1223,11 +1213,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     Ok(())
-}
-
-fn read_transcript(path: &str) -> Result<Vec<TranscriptTurn>, Box<dyn std::error::Error>> {
-    let file = File::open(path)?;
-    Ok(parse_jsonl(BufReader::new(file))?)
 }
 
 fn abliteration_to_finding(finding: &AbliterationFinding) -> Finding {

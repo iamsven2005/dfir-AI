@@ -1404,11 +1404,52 @@ pub fn run(pkg: &Path, mut o: Options) -> Result<RunResult, String> {
         let _ = overlay::write_json(&dir.join(SUPPLYCHAIN_FILE), &report);
     }
 
-    // ---- 6. provenance (stub port: no instruction-file scan yet).
-    let _ = overlay::write_json(
-        &det_dir.join("provenance.json"),
-        &serde_json::json!({ "files": 0, "findings": [] }),
-    );
+    // ---- 6. provenance: attribute instruction-file lines to the writes
+    // that produced them, from the normalized events above.
+    match agentdfir_provenance::run(pkg, &events, "") {
+        Ok(report) => {
+            res.provenance = report.files.len();
+            findings.extend(report.findings.iter().map(|f| {
+                let mut finding = to_schema_finding(&detect::Finding {
+                    rule_id: f.rule_id.clone(),
+                    title: f.title.clone(),
+                    severity: match f.severity.as_str() {
+                        "CRITICAL" => detect::Severity::Critical,
+                        "HIGH" => detect::Severity::High,
+                        "MEDIUM" => detect::Severity::Medium,
+                        "LOW" => detect::Severity::Low,
+                        _ => detect::Severity::Info,
+                    },
+                    event_ids: Vec::new(),
+                    mitre_atlas: f.mitre_atlas.clone(),
+                    mitre_attack: f.mitre_attack.clone(),
+                    ..Default::default()
+                });
+                finding.description = f.description.clone();
+                finding
+            }));
+            let _ = overlay::write_json(
+                &det_dir.join("provenance.json"),
+                &serde_json::json!({
+                    "files": report.files.len(),
+                    "findings": report.findings,
+                    "writes": report.other_write.len(),
+                }),
+            );
+            o.logf(&format!(
+                "Provenance: {} instruction file(s), {} finding(s)",
+                report.files.len(),
+                report.findings.len()
+            ));
+        }
+        Err(e) => {
+            stage_notes.push(format!("provenance scan skipped: {e}"));
+            let _ = overlay::write_json(
+                &det_dir.join("provenance.json"),
+                &serde_json::json!({ "files": 0, "findings": [], "error": e.to_string() }),
+            );
+        }
+    }
 
     // ---- 7. attack chains.
     let chains = agentdfir_chain::builtin_chains();
