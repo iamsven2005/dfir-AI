@@ -109,7 +109,6 @@ fn refuse(target: &Path) -> String {
             if let Ok(di) = std::fs::symlink_metadata(&dir) {
                 #[cfg(unix)]
                 {
-                    use std::os::unix::fs::FileTypeExt;
                     if di.file_type().is_symlink() {
                         return "its directory is a symlink".to_string();
                     }
@@ -124,7 +123,6 @@ fn refuse(target: &Path) -> String {
         Ok(fi) => {
             #[cfg(unix)]
             {
-                use std::os::unix::fs::FileTypeExt;
                 if fi.file_type().is_symlink() {
                     return "is a symlink (never followed)".to_string();
                 }
