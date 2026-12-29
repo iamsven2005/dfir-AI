@@ -2700,12 +2700,18 @@ fn run_interop(r: &mut Report, o: &Options, _work: &Path) -> Result<(), Benchmar
         });
         return Ok(());
     };
-    let base = root
+    let upstream_base = root
         .join(".upstream")
         .join("internal")
         .join("parsers")
         .join("suite")
         .join("testdata");
+    let crate_base = root.join("crates").join("suite").join("testdata");
+    let base = if crate_base.is_dir() {
+        crate_base
+    } else {
+        upstream_base
+    };
     let expected: &[(&str, &str, usize, usize, usize)] = &[
         ("ufdr", "Cellebrite UFDR report.xml", 5, 1, 0),
         (
