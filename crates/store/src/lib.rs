@@ -603,6 +603,18 @@ fn write_pem(path: &Path, block_type: &str, key: &[u8]) -> Result<(), StoreError
         out.push('\n');
     }
     out.push_str(&format!("-----END {block_type}-----\n"));
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+        let mut opts = std::fs::OpenOptions::new();
+        opts.write(true).create(true).truncate(true).mode(0o600);
+        let mut f = opts.open(path)?;
+        use std::io::Write;
+        f.write_all(out.as_bytes())?;
+        drop(f);
+        let _ = fs::set_permissions(path, fs::Permissions::from_mode(0o600));
+    }
+    #[cfg(not(unix))]
     fs::write(path, out)?;
     Ok(())
 }
