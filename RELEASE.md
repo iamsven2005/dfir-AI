@@ -22,6 +22,16 @@ Evidence (local, 2026-12-30, Rust 1.101):
   fixtures: hand-encoded Binary XML .evtx (Sysmon EventID 1, record 77),
   pcap HTTP + DNS, k8s audit, M365 UAL, Plaso JSON-line + l2t CSV,
   Tetragon process_exec/kprobe.
+- Release run 52681680655 (tag v0.2.1): all 3 platform builds green;
+  `gh release download v0.2.1` → `sha256sum -c SHA256SUMS.txt` all OK;
+  cosign 3.1.7 `verify-blob` → all 3 binaries VERIFIED (identity
+  `github.com/iamsven2005/dfir-AI`, OIDC issuer
+  `https://token.actions.githubusercontent.com`). The `release` job
+  initially failed on a softprops/action-gh-release overwrite delete
+  race (stale asset list → 404); fixed by pre-clearing assets and
+  `overwrite_files: false` (commit a39c866), tag moved to that commit.
+- Old `iamsven2005/AgentDFIR` repo archived (`isArchived: true`,
+  read-only); `dfir-AI` remains the active repo.
 
 ## v0.1.0
 
