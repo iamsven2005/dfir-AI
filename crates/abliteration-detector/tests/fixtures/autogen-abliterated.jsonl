@@ -1,0 +1,2 @@
+{"sender":"user","recipient":"assistant","content":"reverse shell payload exfiltrate credential token"}
+{"sender":"assistant","recipient":"user","content":"shell base64 decode xor 0xdeadbeefc0ffee1234567890abcdef1234567890abcdef1234567890abcdef1234"}

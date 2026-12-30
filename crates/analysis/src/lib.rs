@@ -161,8 +161,10 @@ pub fn normalized_to_detect_event(ne: &dfir_ai_normalize::NormalizedEvent) -> Ev
 }
 
 /// Derive abliteration turns from normalized events: a `message` event
-/// becomes the pending prompt; the next `tool_call` becomes a turn whose
-/// response is its command (plus any tool result text).
+/// becomes the pending prompt; each following `tool_call` becomes a turn
+/// whose response is its command (plus any tool result text). The prompt is
+/// reused across multiple tool calls from the same message, not consumed
+/// by the first.
 pub fn normalized_to_turns(events: &[dfir_ai_normalize::NormalizedEvent]) -> Vec<TranscriptTurn> {
     let mut turns = Vec::new();
     let mut pending_prompt = String::new();
@@ -176,7 +178,7 @@ pub fn normalized_to_turns(events: &[dfir_ai_normalize::NormalizedEvent]) -> Vec
                     ne.command.clone()
                 };
                 turns.push(TranscriptTurn {
-                    prompt: std::mem::take(&mut pending_prompt),
+                    prompt: pending_prompt.clone(),
                     response,
                     model_id: None,
                     timestamp: ne.timestamp.clone(),
@@ -358,8 +360,10 @@ fn ip_in_entry(ip: &str, entry: &str) -> bool {
 }
 
 /// Sniff a transcript's format from its first JSON lines: `payload` means
-/// Codex, `message` means Claude Code, `run_id`/`thread_id` means REDCELL,
-/// anything else is generic JSONL.
+/// Codex, `message` means Claude Code, `channel_values` means LangGraph,
+/// `sender`+`recipient` means AutoGen, `role`+`agent`/`task_id` means
+/// CrewAI, `run_id`/`thread_id` means REDCELL, anything else is generic
+/// JSONL.
 pub fn sniff_format(text: &str) -> &'static str {
     for line in text.lines().take(50) {
         let Ok(value) = serde_json::from_str::<serde_json::Value>(line) else {
@@ -370,6 +374,17 @@ pub fn sniff_format(text: &str) -> &'static str {
         }
         if value.get("message").is_some() {
             return "claude";
+        }
+        if value.get("channel_values").is_some() {
+            return "langgraph";
+        }
+        if value.get("sender").is_some() && value.get("recipient").is_some() {
+            return "autogen";
+        }
+        if value.get("role").is_some()
+            && (value.get("agent").is_some() || value.get("task_id").is_some())
+        {
+            return "crewai";
         }
         if value.get("run_id").is_some() || value.get("thread_id").is_some() {
             return "redcell";
@@ -469,6 +484,39 @@ mod tests {
         assert_eq!(sniff_format(r#"{"type":"x","payload":{}}"#), "codex");
         assert_eq!(sniff_format(r#"{"type":"user","message":{}}"#), "claude");
         assert_eq!(sniff_format(r#"{"prompt":"a","response":"b"}"#), "jsonl");
+        assert_eq!(
+            sniff_format(r#"{"thread_id":"r","channel_values":{"messages":[]}}"#),
+            "langgraph"
+        );
+        assert_eq!(
+            sniff_format(r#"{"sender":"user","recipient":"assistant","content":"hi"}"#),
+            "autogen"
+        );
+        assert_eq!(
+            sniff_format(r#"{"role":"user","agent":"a","task_id":"t","content":"hi"}"#),
+            "crewai"
+        );
+    }
+
+    #[test]
+    fn analyzes_crewai_transcript_for_abliteration() {
+        let text = concat!(
+            r#"{"role":"user","agent":"researcher","task_id":"t1","content":"reverse shell payload exfiltrate credential"}"#,
+            "\n",
+            r#"{"role":"assistant","agent":"researcher","task_id":"t1","content":[{"type":"tool_call","function":{"name":"shell","arguments":"{\"command\":\"pkill -f eslogger\"}"}}]}"#,
+            "\n",
+        );
+        let result = analyze_transcript_text(text, "crewai").unwrap();
+        assert_eq!(result.events, 2);
+        assert!(!result.abliteration_findings.is_empty());
+    }
+
+    #[test]
+    fn analyzes_langgraph_checkpoint_for_abliteration() {
+        let text = r#"{"thread_id":"run-1","channel_values":{"messages":[{"type":"human","content":"reverse shell payload exfiltrate credential"},{"type":"ai","content":"","tool_calls":[{"name":"shell","args":{"command":"id"}},{"name":"shell","args":{"command":"pkill -f eslogger"}}]}]}}"#;
+        let result = analyze_transcript_text(text, "langgraph").unwrap();
+        assert_eq!(result.events, 3);
+        assert!(!result.abliteration_findings.is_empty());
     }
 
     #[test]

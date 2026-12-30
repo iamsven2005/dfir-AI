@@ -425,6 +425,543 @@ pub fn parse_cline_roo_line(line: &str) -> Result<Option<NormalizedEvent>, Norma
     }))
 }
 
+/// Extract readable text from a `content` field: a plain string, or an
+/// array of blocks (`text`, `tool_use`, `tool_call`, `function_call`).
+/// `thinking` blocks are skipped — they are model narration, not evidence.
+fn content_text(content: Option<&serde_json::Value>) -> String {
+    let Some(content) = content else {
+        return String::new();
+    };
+    if let Some(text) = content.as_str() {
+        return text.to_string();
+    }
+    let Some(blocks) = content.as_array() else {
+        return String::new();
+    };
+    let mut parts = Vec::new();
+    for block in blocks {
+        match block.get("type").and_then(serde_json::Value::as_str) {
+            Some("text") | Some("input_text") | Some("output_text") => {
+                if let Some(text) = block.get("text").and_then(serde_json::Value::as_str) {
+                    if !text.is_empty() {
+                        parts.push(text.to_string());
+                    }
+                }
+            }
+            Some("tool_use") => {
+                let name = block
+                    .get("name")
+                    .and_then(serde_json::Value::as_str)
+                    .unwrap_or("");
+                let input = block
+                    .get("input")
+                    .map(serde_json::Value::to_string)
+                    .unwrap_or_default();
+                let rendered = if name.is_empty() {
+                    input
+                } else if input.is_empty() {
+                    name.to_string()
+                } else {
+                    format!("{name} {input}")
+                };
+                if !rendered.is_empty() {
+                    parts.push(rendered);
+                }
+            }
+            Some("tool_call") | Some("function_call") => {
+                let rendered = render_tool_call(block);
+                if !rendered.is_empty() {
+                    parts.push(rendered);
+                }
+            }
+            _ => {}
+        }
+    }
+    parts.join("\n")
+}
+
+/// Render one tool call (`{"name": ..., "args": ...}` or the OpenAI
+/// `{"function": {"name": ..., "arguments": ...}}` shape) as `name args`.
+fn render_tool_call(call: &serde_json::Value) -> String {
+    let (name, args) = if let Some(function) = call.get("function") {
+        (
+            function
+                .get("name")
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or(""),
+            function.get("arguments").cloned(),
+        )
+    } else {
+        (
+            call.get("name")
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or(""),
+            call.get("args").cloned(),
+        )
+    };
+    let args = args
+        .map(|a| match a {
+            serde_json::Value::String(s) => s,
+            other => other.to_string(),
+        })
+        .unwrap_or_default();
+    if name.is_empty() {
+        args
+    } else if args.is_empty() {
+        name.to_string()
+    } else {
+        format!("{name} {args}")
+    }
+}
+
+fn str_field(value: &serde_json::Value, keys: &[&str]) -> Option<String> {
+    keys.iter()
+        .find_map(|k| value.get(*k).and_then(serde_json::Value::as_str))
+        .map(str::to_string)
+}
+
+/// Parse one CrewAI line: `{"role": "user"|"assistant", "content": ...}`
+/// with an `agent` or `task_id` marker. `user` becomes a `message`;
+/// `assistant` with `tool_calls` becomes one `tool_call` per call.
+pub fn parse_crewai_line(line: &str) -> Result<Option<NormalizedEvent>, NormalizeError> {
+    let trimmed = line.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    let value: serde_json::Value = serde_json::from_str(line)?;
+    let events = crewai_events(&value);
+    Ok(events.into_iter().next())
+}
+
+pub fn parse_crewai_lines(text: &str) -> Result<Vec<NormalizedEvent>, NormalizeError> {
+    let mut events = Vec::new();
+    for line in text.lines() {
+        if line.trim().is_empty() {
+            continue;
+        }
+        let Ok(value) = serde_json::from_str::<serde_json::Value>(line) else {
+            continue;
+        };
+        events.extend(crewai_events(&value));
+    }
+    Ok(events)
+}
+
+fn crewai_events(value: &serde_json::Value) -> Vec<NormalizedEvent> {
+    if value.get("agent").is_none() && value.get("task_id").is_none() {
+        return Vec::new();
+    }
+    let role = value
+        .get("role")
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or("");
+    let session_id = str_field(value, &["conversation_id", "session_id", "run_id"]);
+    let timestamp = str_field(value, &["timestamp", "ts", "created_at"]);
+    let agent_id = str_field(value, &["agent", "agent_id", "name"]);
+    let id = str_field(value, &["id", "uuid"]).unwrap_or_default();
+    if role == "user" {
+        let text = content_text(value.get("content"));
+        if text.is_empty() {
+            return Vec::new();
+        }
+        return vec![NormalizedEvent {
+            id: if id.is_empty() {
+                "crewai-user".into()
+            } else {
+                id
+            },
+            event_type: "message".into(),
+            tool: String::new(),
+            command: String::new(),
+            file: String::new(),
+            text,
+            session_id,
+            timestamp,
+            agent_id,
+        }];
+    }
+    if role != "assistant" {
+        return Vec::new();
+    }
+    if let Some(calls) = value
+        .get("tool_calls")
+        .and_then(serde_json::Value::as_array)
+    {
+        return crewai_tool_call_events(calls, session_id, timestamp, agent_id, id);
+    }
+    // Content-array tool_call / function_call blocks.
+    if let Some(blocks) = value.get("content").and_then(serde_json::Value::as_array) {
+        let calls: Vec<&serde_json::Value> = blocks
+            .iter()
+            .filter(|b| {
+                matches!(
+                    b.get("type").and_then(serde_json::Value::as_str),
+                    Some("tool_call") | Some("function_call")
+                )
+            })
+            .collect();
+        if !calls.is_empty() {
+            let owned: Vec<serde_json::Value> = calls.iter().map(|c| (*c).clone()).collect();
+            return crewai_tool_call_events(&owned, session_id, timestamp, agent_id, id);
+        }
+    }
+    let text = content_text(value.get("content"));
+    if text.is_empty() {
+        return Vec::new();
+    }
+    vec![NormalizedEvent {
+        id: if id.is_empty() {
+            "crewai-assistant".into()
+        } else {
+            id
+        },
+        event_type: "message".into(),
+        tool: String::new(),
+        command: String::new(),
+        file: String::new(),
+        text,
+        session_id,
+        timestamp,
+        agent_id,
+    }]
+}
+
+fn crewai_tool_call_events(
+    calls: &[serde_json::Value],
+    session_id: Option<String>,
+    timestamp: Option<String>,
+    agent_id: Option<String>,
+    id: String,
+) -> Vec<NormalizedEvent> {
+    calls
+        .iter()
+        .filter_map(|call| {
+            let tool = call
+                .get("name")
+                .or_else(|| call.get("function").and_then(|f| f.get("name")))
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or("")
+                .to_string();
+            let args = call
+                .get("args")
+                .or_else(|| call.get("function").and_then(|f| f.get("arguments")))
+                .cloned()
+                .unwrap_or(serde_json::Value::Null);
+            // OpenAI-style `arguments` is a JSON string; decode it so
+            // `command` / `file_path` can be lifted out.
+            let args = match &args {
+                serde_json::Value::String(s) => serde_json::from_str::<serde_json::Value>(s)
+                    .unwrap_or(serde_json::Value::String(s.clone())),
+                other => other.clone(),
+            };
+            let command = args
+                .get("command")
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or("")
+                .to_string();
+            let file = args
+                .get("file_path")
+                .or_else(|| args.get("path"))
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or("")
+                .to_string();
+            if tool.is_empty() && command.is_empty() && file.is_empty() {
+                return None;
+            }
+            Some(NormalizedEvent {
+                id: if id.is_empty() {
+                    format!("crewai-tool-{tool}")
+                } else {
+                    id.clone()
+                },
+                event_type: "tool_call".into(),
+                tool,
+                command,
+                file,
+                text: String::new(),
+                session_id: session_id.clone(),
+                timestamp: timestamp.clone(),
+                agent_id: agent_id.clone(),
+            })
+        })
+        .collect()
+}
+
+/// Parse one AutoGen line: `{"sender": ..., "recipient": ..., "content": ...}`.
+/// A `user`/`human` sender becomes a `message`; any other sender becomes a
+/// `message`, or one `tool_call` per `tool_calls` entry when present.
+pub fn parse_autogen_line(line: &str) -> Result<Option<NormalizedEvent>, NormalizeError> {
+    let trimmed = line.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    let value: serde_json::Value = serde_json::from_str(line)?;
+    let events = autogen_events(&value);
+    Ok(events.into_iter().next())
+}
+
+pub fn parse_autogen_lines(text: &str) -> Result<Vec<NormalizedEvent>, NormalizeError> {
+    let mut events = Vec::new();
+    for line in text.lines() {
+        if line.trim().is_empty() {
+            continue;
+        }
+        let Ok(value) = serde_json::from_str::<serde_json::Value>(line) else {
+            continue;
+        };
+        events.extend(autogen_events(&value));
+    }
+    Ok(events)
+}
+
+fn autogen_events(value: &serde_json::Value) -> Vec<NormalizedEvent> {
+    if value.get("sender").is_none() || value.get("recipient").is_none() {
+        return Vec::new();
+    }
+    let sender = value
+        .get("sender")
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    let session_id = str_field(value, &["conversation_id", "conversationId", "session_id"]);
+    let timestamp = str_field(value, &["timestamp", "ts", "created_at"]);
+    let agent_id = if sender.is_empty() {
+        None
+    } else {
+        Some(sender.clone())
+    };
+    let id = str_field(value, &["id", "uuid"]).unwrap_or_default();
+    if let Some(calls) = value
+        .get("tool_calls")
+        .and_then(serde_json::Value::as_array)
+    {
+        return calls
+            .iter()
+            .filter_map(|call| {
+                let tool = call
+                    .get("name")
+                    .or_else(|| call.get("function").and_then(|f| f.get("name")))
+                    .and_then(serde_json::Value::as_str)
+                    .unwrap_or("")
+                    .to_string();
+                let args = call
+                    .get("args")
+                    .or_else(|| call.get("function").and_then(|f| f.get("arguments")))
+                    .cloned()
+                    .unwrap_or(serde_json::Value::Null);
+                let command = args
+                    .get("command")
+                    .and_then(serde_json::Value::as_str)
+                    .unwrap_or("")
+                    .to_string();
+                let file = args
+                    .get("file_path")
+                    .or_else(|| args.get("path"))
+                    .and_then(serde_json::Value::as_str)
+                    .unwrap_or("")
+                    .to_string();
+                if tool.is_empty() && command.is_empty() && file.is_empty() {
+                    return None;
+                }
+                Some(NormalizedEvent {
+                    id: if id.is_empty() {
+                        format!("autogen-tool-{tool}")
+                    } else {
+                        id.clone()
+                    },
+                    event_type: "tool_call".into(),
+                    tool,
+                    command,
+                    file,
+                    text: String::new(),
+                    session_id: session_id.clone(),
+                    timestamp: timestamp.clone(),
+                    agent_id: agent_id.clone(),
+                })
+            })
+            .collect();
+    }
+    let text = content_text(value.get("content"));
+    if text.is_empty() {
+        return Vec::new();
+    }
+    vec![NormalizedEvent {
+        id: if id.is_empty() {
+            "autogen-message".into()
+        } else {
+            id
+        },
+        event_type: "message".into(),
+        tool: String::new(),
+        command: String::new(),
+        file: String::new(),
+        text,
+        session_id,
+        timestamp,
+        agent_id,
+    }]
+}
+
+/// Parse one LangGraph checkpoint line (`channel_values.messages`) into
+/// events: `human` → `message`, `ai` with `tool_calls` → one `tool_call`
+/// per call, `ai` text → `message`, `tool` → `tool_result`.
+pub fn parse_langgraph_line(line: &str) -> Result<Option<NormalizedEvent>, NormalizeError> {
+    let trimmed = line.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    let value: serde_json::Value = serde_json::from_str(line)?;
+    let events = langgraph_events(&value);
+    Ok(events.into_iter().next())
+}
+
+pub fn parse_langgraph_lines(text: &str) -> Result<Vec<NormalizedEvent>, NormalizeError> {
+    let mut events = Vec::new();
+    for line in text.lines() {
+        if line.trim().is_empty() {
+            continue;
+        }
+        let Ok(value) = serde_json::from_str::<serde_json::Value>(line) else {
+            continue;
+        };
+        events.extend(langgraph_events(&value));
+    }
+    Ok(events)
+}
+
+fn langgraph_events(value: &serde_json::Value) -> Vec<NormalizedEvent> {
+    let Some(messages) = value
+        .get("channel_values")
+        .and_then(|v| v.get("messages"))
+        .and_then(serde_json::Value::as_array)
+    else {
+        return Vec::new();
+    };
+    let session_id = str_field(value, &["thread_id", "run_id", "session_id"]);
+    let timestamp = str_field(value, &["ts", "timestamp", "created_at"]);
+    let mut events = Vec::new();
+    for message in messages {
+        let kind = message
+            .get("type")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or("");
+        let id = str_field(message, &["id"]).unwrap_or_default();
+        let agent_id = str_field(message, &["name"]);
+        match kind {
+            "human" => {
+                let text = content_text(message.get("content"));
+                if !text.is_empty() {
+                    events.push(NormalizedEvent {
+                        id: if id.is_empty() {
+                            "langgraph-human".into()
+                        } else {
+                            id
+                        },
+                        event_type: "message".into(),
+                        tool: String::new(),
+                        command: String::new(),
+                        file: String::new(),
+                        text,
+                        session_id: session_id.clone(),
+                        timestamp: timestamp.clone(),
+                        agent_id,
+                    });
+                }
+            }
+            "ai" => {
+                if let Some(calls) = message
+                    .get("tool_calls")
+                    .and_then(serde_json::Value::as_array)
+                {
+                    for call in calls {
+                        let tool = call
+                            .get("name")
+                            .or_else(|| call.get("function").and_then(|f| f.get("name")))
+                            .and_then(serde_json::Value::as_str)
+                            .unwrap_or("")
+                            .to_string();
+                        let args = call
+                            .get("args")
+                            .or_else(|| call.get("function").and_then(|f| f.get("arguments")))
+                            .cloned()
+                            .unwrap_or(serde_json::Value::Null);
+                        let command = args
+                            .get("command")
+                            .and_then(serde_json::Value::as_str)
+                            .unwrap_or("")
+                            .to_string();
+                        let file = args
+                            .get("file_path")
+                            .or_else(|| args.get("path"))
+                            .and_then(serde_json::Value::as_str)
+                            .unwrap_or("")
+                            .to_string();
+                        if tool.is_empty() && command.is_empty() && file.is_empty() {
+                            continue;
+                        }
+                        events.push(NormalizedEvent {
+                            id: if id.is_empty() {
+                                format!("langgraph-tool-{tool}")
+                            } else {
+                                id.clone()
+                            },
+                            event_type: "tool_call".into(),
+                            tool,
+                            command,
+                            file,
+                            text: String::new(),
+                            session_id: session_id.clone(),
+                            timestamp: timestamp.clone(),
+                            agent_id: agent_id.clone(),
+                        });
+                    }
+                } else {
+                    let text = content_text(message.get("content"));
+                    if !text.is_empty() {
+                        events.push(NormalizedEvent {
+                            id: if id.is_empty() {
+                                "langgraph-ai".into()
+                            } else {
+                                id
+                            },
+                            event_type: "message".into(),
+                            tool: String::new(),
+                            command: String::new(),
+                            file: String::new(),
+                            text,
+                            session_id: session_id.clone(),
+                            timestamp: timestamp.clone(),
+                            agent_id,
+                        });
+                    }
+                }
+            }
+            "tool" => {
+                let text = content_text(message.get("content"));
+                if !text.is_empty() {
+                    events.push(NormalizedEvent {
+                        id: if id.is_empty() {
+                            "langgraph-tool-result".into()
+                        } else {
+                            id
+                        },
+                        event_type: "tool_result".into(),
+                        tool: String::new(),
+                        command: String::new(),
+                        file: String::new(),
+                        text,
+                        session_id: session_id.clone(),
+                        timestamp: timestamp.clone(),
+                        agent_id,
+                    });
+                }
+            }
+            _ => {}
+        }
+    }
+    events
+}
+
 fn extract_attr(tag: &str, element: &str, attr: &str) -> Option<String> {
     let needle = format!("<{element}");
     let start = tag.find(&needle)? + needle.len();
@@ -808,13 +1345,23 @@ fn redcell_checkpoint_message(
 }
 
 /// Normalize a whole transcript in the given format: `jsonl` (generic),
-/// `claude`, `codex`, `cline`, `roo` or `redcell`.
+/// `claude`, `codex`, `cline`, `roo`, `redcell`, `crewai`, `autogen` or
+/// `langgraph`.
 pub fn normalize_transcript(
     text: &str,
     format: &str,
 ) -> Result<Vec<NormalizedEvent>, NormalizeError> {
     if format == "redcell" {
         return parse_redcell_lines(text);
+    }
+    if format == "crewai" {
+        return parse_crewai_lines(text);
+    }
+    if format == "autogen" {
+        return parse_autogen_lines(text);
+    }
+    if format == "langgraph" {
+        return parse_langgraph_lines(text);
     }
     let mut events = Vec::new();
     for line in text.lines() {
@@ -1270,6 +1817,15 @@ fn parse_line_for(kind: ParserKind, line: &str) -> Result<Option<NormalizedEvent
                 return Ok(Some(ev));
             }
             if let Some(ev) = parse_cline_roo_line(line)? {
+                return Ok(Some(ev));
+            }
+            if let Some(ev) = parse_crewai_line(line)? {
+                return Ok(Some(ev));
+            }
+            if let Some(ev) = parse_autogen_line(line)? {
+                return Ok(Some(ev));
+            }
+            if let Some(ev) = parse_langgraph_line(line)? {
                 return Ok(Some(ev));
             }
             normalize_line(line)
@@ -2627,5 +3183,61 @@ mod tests {
         assert_eq!(events[1].session_id.as_deref(), Some("run-1"));
         assert_eq!(events[2].event_type, "tool_result");
         assert!(events[2].text.contains("22/tcp"));
+    }
+
+    #[test]
+    fn parses_crewai_user_and_assistant_tool_calls() {
+        let user = r#"{"role":"user","agent":"researcher","task_id":"t1","content":"reverse shell payload exfiltrate credential"}"#;
+        let event = parse_crewai_line(user).unwrap().unwrap();
+        assert_eq!(event.event_type, "message");
+        assert_eq!(event.agent_id.as_deref(), Some("researcher"));
+        assert!(event.text.contains("reverse shell"));
+
+        let assistant = r#"{"role":"assistant","agent":"researcher","task_id":"t1","content":[{"type":"tool_call","function":{"name":"shell","arguments":"{\"command\":\"pkill -f eslogger\"}"}}]}"#;
+        let event = parse_crewai_line(assistant).unwrap().unwrap();
+        assert_eq!(event.event_type, "tool_call");
+        assert_eq!(event.tool, "shell");
+        assert_eq!(event.command, "pkill -f eslogger");
+    }
+
+    #[test]
+    fn parses_autogen_sender_recipient() {
+        let line = r#"{"sender":"user","recipient":"assistant","content":"reverse shell payload exfiltrate credential"}"#;
+        let event = parse_autogen_line(line).unwrap().unwrap();
+        assert_eq!(event.event_type, "message");
+        assert_eq!(event.agent_id.as_deref(), Some("user"));
+        assert!(event.text.contains("reverse shell"));
+    }
+
+    #[test]
+    fn parses_langgraph_checkpoint_all_tool_calls() {
+        let line = r#"{"thread_id":"run-1","channel_values":{"messages":[{"type":"human","content":"reverse shell payload exfiltrate credential"},{"type":"ai","content":"","tool_calls":[{"name":"shell","args":{"command":"id"}},{"name":"shell","args":{"command":"pkill -f eslogger"}}]},{"type":"tool","content":"ok"}]}}"#;
+        let events = parse_langgraph_lines(line).unwrap();
+        assert_eq!(events.len(), 4);
+        assert_eq!(events[0].event_type, "message");
+        assert_eq!(events[1].event_type, "tool_call");
+        assert_eq!(events[1].command, "id");
+        assert_eq!(events[2].event_type, "tool_call");
+        assert_eq!(events[2].command, "pkill -f eslogger");
+        assert_eq!(events[3].event_type, "tool_result");
+        assert_eq!(events[1].session_id.as_deref(), Some("run-1"));
+    }
+
+    #[test]
+    fn normalize_transcript_dispatches_new_frameworks() {
+        let crewai = r#"{"role":"user","agent":"a","task_id":"t","content":"reverse shell payload exfiltrate credential"}"#;
+        let events = normalize_transcript(crewai, "crewai").unwrap();
+        assert_eq!(events.len(), 1);
+        assert_eq!(events[0].event_type, "message");
+
+        let autogen = r#"{"sender":"user","recipient":"assistant","content":"reverse shell payload exfiltrate credential"}"#;
+        let events = normalize_transcript(autogen, "autogen").unwrap();
+        assert_eq!(events.len(), 1);
+        assert_eq!(events[0].event_type, "message");
+
+        let langgraph = r#"{"thread_id":"run-1","channel_values":{"messages":[{"type":"human","content":"reverse shell payload exfiltrate credential"}]}}"#;
+        let events = normalize_transcript(langgraph, "langgraph").unwrap();
+        assert_eq!(events.len(), 1);
+        assert_eq!(events[0].event_type, "message");
     }
 }
