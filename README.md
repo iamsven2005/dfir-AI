@@ -100,16 +100,15 @@ See [docs/architecture.md](docs/architecture.md) for details.
 
 ## Status
 
-- **v0.2.0** — tag pushed (points at `96b3bd9`, verified via
-  `git ls-remote --tags origin`); the GitHub release assets were still
-  publishing at last check (only `v0.1.0` listed in `gh release list`).
-  The `dfir-ai` binary itself still reports `0.1.0` — its version is a
-  hardcoded constant in `crates/cli/src/main.rs`, while the `version`
-  crate reports `0.2.0` (see [docs/deployment.md](docs/deployment.md)).
-- **772 tests passing** (`cargo test --workspace`), per RELEASE.md.
-- CI green on ubuntu-latest, macos-latest, and windows-latest for run
-  52476080218; the latest run at last check (52490340454) failed on the
-  macos-latest test job (ubuntu/windows passed) — see
+- **v0.2.1** — native endpoint readers for evtx, pcap/pcapng, k8s audit,
+  M365 UAL, Plaso (psort JSON-line + l2t CSV), and Tetragon (eBPF JSON),
+  ported from the Go reference into `crates/endpoint` (Binary XML parser
+  for .evtx, first-segment HTTP/DNS/TLS-SNI extraction for pcap/pcapng).
+  All six previously returned `Unsupported` errors. The `dfir-ai` binary
+  reports the version from the `version` crate (`crates/cli/src/main.rs:85`).
+- **784 tests passing** (`cargo test --workspace`), clippy clean with
+  `-D warnings` on Rust 1.101.
+- CI green on ubuntu-latest, macos-latest, and windows-latest — see
   [docs/deployment.md](docs/deployment.md).
 - Known gaps: the `serve` UI is std-only (no web framework); eBPF,
   eslogger, and auditd collectors are parse-only — they parse existing

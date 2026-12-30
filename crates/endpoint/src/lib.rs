@@ -11,7 +11,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt;
 use std::fs::File;
-use std::io::{BufRead, BufReader, Read};
+use std::io::{BufRead, BufReader, Read, Seek};
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
 
@@ -1721,45 +1721,12 @@ pub fn load<P: AsRef<Path>>(path: P, format: Format) -> Result<LoadResult, Endpo
         Format::UnifiedLog => load_unified_log(path)?,
         Format::Eslogger => load_eslogger(path)?,
         Format::ExternalAlertV1 => load_external_alert_v1(path)?,
-        Format::Evtx => {
-            return Err(EndpointError::Unsupported {
-                format: format.as_str().to_string(),
-                detail: "native Windows .evtx binary reader not ported yet; use a sysmon-xml export or jsonl (evtx_dump) instead".to_string(),
-            });
-        }
-        Format::Pcap => {
-            return Err(EndpointError::Unsupported {
-                format: format.as_str().to_string(),
-                detail: "pcap/pcapng capture reader not ported yet; use a text/JSON export instead"
-                    .to_string(),
-            });
-        }
-        Format::K8s => {
-            return Err(EndpointError::Unsupported {
-                format: format.as_str().to_string(),
-                detail: "partial: Kubernetes audit (audit.k8s.io/v1) reader not ported yet; use jsonl for the same events".to_string(),
-            });
-        }
-        Format::M365 => {
-            return Err(EndpointError::Unsupported {
-                format: format.as_str().to_string(),
-                detail: "partial: Microsoft 365 unified audit log reader not ported yet; use jsonl for the same events".to_string(),
-            });
-        }
-        Format::Plaso => {
-            return Err(EndpointError::Unsupported {
-                format: format.as_str().to_string(),
-                detail: "partial: Plaso psort timeline reader not ported yet; use jsonl for the same events".to_string(),
-            });
-        }
-        Format::Tetragon => {
-            return Err(EndpointError::Unsupported {
-                format: format.as_str().to_string(),
-                detail:
-                    "partial: Tetragon JSON reader not ported yet; use jsonl for the same events"
-                        .to_string(),
-            });
-        }
+        Format::Evtx => load_evtx(path)?,
+        Format::Pcap => load_pcap(path)?,
+        Format::K8s => load_k8s_audit(path)?,
+        Format::M365 => load_m365(path)?,
+        Format::Plaso => load_plaso(path)?,
+        Format::Tetragon => load_tetragon(path)?,
         Format::Auto => unreachable!("auto resolved above"),
     };
     res.format = format;
@@ -1877,11 +1844,32 @@ fn first_json_record(head: &[u8]) -> &[u8] {
 
 fn sniff_telemetry_json(head: &[u8]) -> Option<Format> {
     let has = |k: &str| head_contains(head, &format!("\"{k}\""));
+    // Tetragon: first key is a process_* / rate_limit_info object.
+    if [
+        "process_exec",
+        "process_exit",
+        "process_kprobe",
+        "process_tracepoint",
+        "process_uprobe",
+        "process_lsm",
+        "process_loader",
+        "process_throttle",
+        "rate_limit_info",
+    ]
+    .iter()
+    .any(|k| has(k))
+    {
+        return Some(Format::Tetragon);
+    }
     if has("auditID") && has("verb") && (has("objectRef") || head_contains(head, "audit.k8s.io")) {
         return Some(Format::K8s);
     }
     if has("CreationTime") && has("Workload") && has("RecordType") && has("Operation") {
         return Some(Format::M365);
+    }
+    // Plaso psort json_line: data_type + timestamp + timestamp_desc/parser.
+    if has("data_type") && has("timestamp") && (has("timestamp_desc") || has("parser")) {
+        return Some(Format::Plaso);
     }
     if has("id.orig_h")
         && (has("query")
@@ -1997,6 +1985,9 @@ fn sniff_path(path: &Path) -> Result<Format, EndpointError> {
     }
     if squid_line_kind(&first_str).is_some() {
         return Ok(Format::Squid);
+    }
+    if first_str.eq_ignore_ascii_case(PLASO_L2TCSV_HEADER) {
+        return Ok(Format::Plaso);
     }
     if first_str.matches(',').count() >= 2 {
         return Ok(Format::Csv);
@@ -6327,6 +6318,2732 @@ pub fn norm_container_id(s: &str) -> String {
 }
 
 // ---------------------------------------------------------------------------
+// Native .evtx (Binary XML) reader
+// ---------------------------------------------------------------------------
+
+const EVTX_FILE_HEADER: usize = 4096;
+const EVTX_CHUNK_SIZE: usize = 65536;
+const EVTX_CHUNK_HEADER: usize = 512;
+const EVTX_RECORD_MAGIC: u32 = 0x0000_2a2a;
+const EVTX_MAX_DEPTH: usize = 32;
+const EVTX_MAX_NODES_PER_CHUNK: i64 = 1 << 18;
+const EVTX_MAX_RENDER_NODES: usize = 1 << 16;
+const EVTX_MAX_RENDER_TEXT: usize = 4 << 20;
+const EVTX_MAX_CHUNK_RENDER_NODES: usize = 1 << 20;
+const EVTX_MAX_CHUNK_RENDER_TEXT: usize = 32 << 20;
+const FILETIME_UNIX_EPOCH: i64 = 116_444_736_000_000_000 / 10_000_000; // 11644473600
+
+fn crc32_ieee(data: &[u8]) -> u32 {
+    crc32_update(0xffff_ffff, data) ^ 0xffff_ffff
+}
+
+fn crc32_update(mut crc: u32, data: &[u8]) -> u32 {
+    for &b in data {
+        crc ^= b as u32;
+        for _ in 0..8 {
+            crc = if crc & 1 != 0 {
+                (crc >> 1) ^ 0xedb8_8320
+            } else {
+                crc >> 1
+            };
+        }
+    }
+    crc
+}
+
+fn decode_utf16(bytes: &[u8]) -> String {
+    let units: Vec<u16> = bytes
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|c| u16::from_le_bytes([c[0], c[1]]))
+        .collect();
+    char::decode_utf16(units)
+        .map(|r| r.unwrap_or('\u{fffd}'))
+        .collect()
+}
+
+fn decode_utf16_trimmed(bytes: &[u8]) -> String {
+    let s = decode_utf16(bytes);
+    s.trim_end_matches('\0').to_string()
+}
+
+fn filetime_to_parsed(ft: u64) -> Option<ParsedTime> {
+    if ft == 0 {
+        return None;
+    }
+    let secs = ft / 10_000_000;
+    let epoch = secs as i64 - FILETIME_UNIX_EPOCH;
+    Some(ParsedTime {
+        epoch,
+        nanos: ((ft % 10_000_000) * 100) as u32,
+    })
+}
+
+fn system_time_to_parsed(d: &[u8]) -> Option<ParsedTime> {
+    if d.len() < 16 {
+        return None;
+    }
+    let u16le = |i: usize| u16::from_le_bytes([d[i], d[i + 1]]) as u32;
+    let (y, mo, day) = (u16le(0) as i64, u16le(2), u16le(6));
+    let tod = u16le(8) as i64 * 3600 + u16le(10) as i64 * 60 + u16le(12) as i64;
+    make_time(y, mo, day, tod, u16le(14) * 1_000_000)
+}
+
+fn format_evtx_time(pt: Option<ParsedTime>) -> String {
+    pt.map(|p| p.normalized()).unwrap_or_default()
+}
+
+// BinXml tokens.
+const TOK_EOF: u8 = 0x00;
+const TOK_OPEN_START: u8 = 0x01;
+const TOK_CLOSE_START: u8 = 0x02;
+const TOK_CLOSE_EMPTY: u8 = 0x03;
+const TOK_END_ELEMENT: u8 = 0x04;
+const TOK_VALUE: u8 = 0x05;
+const TOK_ATTRIBUTE: u8 = 0x06;
+const TOK_CDATA: u8 = 0x07;
+const TOK_CHAR_REF: u8 = 0x08;
+const TOK_ENTITY_REF: u8 = 0x09;
+const TOK_PI_TARGET: u8 = 0x0a;
+const TOK_PI_DATA: u8 = 0x0b;
+const TOK_TEMPLATE: u8 = 0x0c;
+const TOK_NORMAL_SUB: u8 = 0x0d;
+const TOK_OPTIONAL_SUB: u8 = 0x0e;
+const TOK_FRAGMENT_HDR: u8 = 0x0f;
+const TOK_HAS_MORE: u8 = 0x40;
+
+// BinXml value types.
+const VT_NULL: u8 = 0x00;
+const VT_STRING: u8 = 0x01;
+const VT_ANSI: u8 = 0x02;
+const VT_INT8: u8 = 0x03;
+const VT_UINT8: u8 = 0x04;
+const VT_INT16: u8 = 0x05;
+const VT_UINT16: u8 = 0x06;
+const VT_INT32: u8 = 0x07;
+const VT_UINT32: u8 = 0x08;
+const VT_INT64: u8 = 0x09;
+const VT_UINT64: u8 = 0x0a;
+const VT_REAL32: u8 = 0x0b;
+const VT_REAL64: u8 = 0x0c;
+const VT_BOOL: u8 = 0x0d;
+const VT_GUID: u8 = 0x0f;
+const VT_SIZE_T: u8 = 0x10;
+const VT_FILETIME: u8 = 0x11;
+const VT_SYS_TIME: u8 = 0x12;
+const VT_SID: u8 = 0x13;
+const VT_HEX_INT32: u8 = 0x14;
+const VT_HEX_INT64: u8 = 0x15;
+const VT_BINXML: u8 = 0x21;
+const VT_EVT_XML: u8 = 0x23;
+const VT_ARRAY_FLAG: u8 = 0x80;
+
+#[derive(Debug, Clone)]
+struct EvtxCursor<'a> {
+    b: &'a [u8],
+    pos: usize,
+    end: usize,
+    err: Option<String>,
+}
+
+impl<'a> EvtxCursor<'a> {
+    fn need(&mut self, n: usize) -> bool {
+        if self.err.is_some() {
+            return false;
+        }
+        if n > self.end.saturating_sub(self.pos) || self.pos + n > self.b.len() {
+            self.err = Some("binxml: truncated".into());
+            return false;
+        }
+        true
+    }
+    fn u8(&mut self) -> u8 {
+        if !self.need(1) {
+            return 0;
+        }
+        let v = self.b[self.pos];
+        self.pos += 1;
+        v
+    }
+    fn u16(&mut self) -> u16 {
+        if !self.need(2) {
+            return 0;
+        }
+        let v = u16::from_le_bytes([self.b[self.pos], self.b[self.pos + 1]]);
+        self.pos += 2;
+        v
+    }
+    fn u32(&mut self) -> u32 {
+        if !self.need(4) {
+            return 0;
+        }
+        let v = u32::from_le_bytes([
+            self.b[self.pos],
+            self.b[self.pos + 1],
+            self.b[self.pos + 2],
+            self.b[self.pos + 3],
+        ]);
+        self.pos += 4;
+        v
+    }
+    fn peek(&self) -> Option<u8> {
+        if self.err.is_some() || self.pos >= self.end || self.pos >= self.b.len() {
+            None
+        } else {
+            Some(self.b[self.pos])
+        }
+    }
+    fn utf16(&mut self, chars: usize) -> String {
+        if !self.need(chars * 2) {
+            return String::new();
+        }
+        let s = decode_utf16(&self.b[self.pos..self.pos + chars * 2]);
+        self.pos += chars * 2;
+        s
+    }
+}
+
+#[derive(Debug, Clone)]
+enum EvtxNode {
+    Element {
+        name: String,
+        attrs: Vec<(String, Vec<EvtxNode>)>,
+        children: Vec<EvtxNode>,
+    },
+    Value(String),
+    Cdata(String),
+    CharRef(u16),
+    EntityRef(String),
+    Sub {
+        index: u16,
+        optional: bool,
+    },
+    Template {
+        tmpl: std::rc::Rc<EvtxTemplate>,
+        values: Vec<EvtxValue>,
+    },
+}
+
+#[derive(Debug, Clone)]
+struct EvtxTemplate {
+    nodes: Vec<EvtxNode>,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct EvtxValue {
+    typ: u8,
+    off: usize,
+    size: usize,
+}
+
+struct EvtxChunkParser<'a> {
+    b: &'a [u8],
+    names: std::collections::HashMap<usize, String>,
+    templates: std::collections::HashMap<usize, std::rc::Rc<EvtxTemplate>>,
+    building: std::collections::HashSet<usize>,
+    budget: i64,
+    rendered: usize,
+    rendered_text: usize,
+}
+
+impl<'a> EvtxChunkParser<'a> {
+    fn new(b: &'a [u8]) -> Self {
+        Self {
+            b,
+            names: HashMap::new(),
+            templates: HashMap::new(),
+            building: HashSet::new(),
+            budget: EVTX_MAX_NODES_PER_CHUNK,
+            rendered: 0,
+            rendered_text: 0,
+        }
+    }
+
+    fn new_node(&mut self) -> Result<(), String> {
+        self.budget -= 1;
+        if self.budget < 0 {
+            return Err("binxml: node budget exhausted".into());
+        }
+        Ok(())
+    }
+
+    fn name_at(&mut self, off: usize) -> Result<(String, usize), String> {
+        if off + 8 > self.b.len() {
+            return Err(format!("binxml: name offset {off} out of range"));
+        }
+        let n = u16::from_le_bytes([self.b[off + 6], self.b[off + 7]]) as usize;
+        let end_off = off + 8 + 2 * n + 2;
+        if end_off > self.b.len() {
+            return Err(format!("binxml: name at {off} overruns chunk"));
+        }
+        if let Some(s) = self.names.get(&off) {
+            return Ok((s.clone(), end_off));
+        }
+        let s = decode_utf16(&self.b[off + 8..off + 8 + 2 * n]);
+        self.names.insert(off, s.clone());
+        Ok((s, end_off))
+    }
+
+    fn read_name(&mut self, c: &mut EvtxCursor<'a>) -> Result<String, String> {
+        let off = c.u32() as usize;
+        if let Some(e) = c.err.take() {
+            return Err(e);
+        }
+        if off == c.pos {
+            let (s, next) = self.name_at(off)?;
+            if next > c.end {
+                return Err("binxml: truncated".into());
+            }
+            c.pos = next;
+            return Ok(s);
+        }
+        if off >= c.pos {
+            return Err(format!("binxml: forward name reference {off}"));
+        }
+        let (s, _) = self.name_at(off)?;
+        Ok(s)
+    }
+
+    fn valid_name_ref(&self, off: usize, at: usize) -> bool {
+        if off == at + 4 {
+            return off + 8 <= self.b.len();
+        }
+        if off < EVTX_CHUNK_HEADER || off + 10 > at {
+            return false;
+        }
+        let n = u16::from_le_bytes([self.b[off + 6], self.b[off + 7]]) as usize;
+        n < 0x4000 && off + 8 + 2 * n + 2 <= at
+    }
+
+    fn parse_fragment(
+        &mut self,
+        c: &mut EvtxCursor<'a>,
+        depth: usize,
+    ) -> Result<Vec<EvtxNode>, String> {
+        if depth > EVTX_MAX_DEPTH {
+            return Err("binxml: nesting too deep".into());
+        }
+        let mut out = Vec::new();
+        loop {
+            let Some(tok) = c.peek() else {
+                return if let Some(e) = c.err.take() {
+                    Err(e)
+                } else {
+                    Ok(out)
+                };
+            };
+            match tok & !TOK_HAS_MORE {
+                TOK_EOF => {
+                    c.pos += 1;
+                    return Ok(out);
+                }
+                TOK_FRAGMENT_HDR => {
+                    c.pos += 1;
+                    c.u8();
+                    c.u8();
+                    c.u8();
+                }
+                TOK_TEMPLATE => {
+                    c.pos += 1;
+                    out.push(self.parse_template_instance(c, depth + 1)?);
+                }
+                TOK_OPEN_START => {
+                    out.push(self.parse_element(c, depth + 1)?);
+                }
+                _ => {
+                    out.push(self.parse_content(c, depth + 1)?);
+                }
+            }
+            if let Some(e) = c.err.take() {
+                return Err(e);
+            }
+        }
+    }
+
+    fn parse_element(&mut self, c: &mut EvtxCursor<'a>, depth: usize) -> Result<EvtxNode, String> {
+        if depth > EVTX_MAX_DEPTH {
+            return Err("binxml: nesting too deep".into());
+        }
+        let tok = c.u8();
+        if let Some(e) = c.err.take() {
+            return Err(e);
+        }
+        let start = c.pos;
+        let lim = c.end.min(c.b.len());
+        let has_dep = start + 10 <= lim
+            && self.valid_name_ref(
+                u32::from_le_bytes([
+                    c.b[start + 6],
+                    c.b[start + 7],
+                    c.b[start + 8],
+                    c.b[start + 9],
+                ]) as usize,
+                start + 6,
+            );
+        let has_no_dep = start + 8 <= lim
+            && self.valid_name_ref(
+                u32::from_le_bytes([
+                    c.b[start + 4],
+                    c.b[start + 5],
+                    c.b[start + 6],
+                    c.b[start + 7],
+                ]) as usize,
+                start + 4,
+            );
+        if has_dep {
+            c.pos = start + 2;
+        } else if has_no_dep {
+            // no dependency identifier
+        } else {
+            return Err(format!(
+                "binxml: element at {} has no valid name reference",
+                start.saturating_sub(1)
+            ));
+        }
+        c.u32(); // data size
+        self.new_node()?;
+        let name = self.read_name(c)?;
+        if tok & TOK_HAS_MORE != 0 {
+            c.u32(); // attribute list size
+        }
+        let mut attrs: Vec<(String, Vec<EvtxNode>)> = Vec::new();
+        loop {
+            let Some(t) = c.peek() else {
+                return Err("binxml: truncated".into());
+            };
+            if t & !TOK_HAS_MORE != TOK_ATTRIBUTE {
+                break;
+            }
+            c.pos += 1;
+            let aname = self.read_name(c)?;
+            let mut parts = Vec::new();
+            loop {
+                let Some(t) = c.peek() else {
+                    return Err("binxml: truncated".into());
+                };
+                if !is_evtx_content_token(t & !TOK_HAS_MORE) {
+                    break;
+                }
+                parts.push(self.parse_content(c, depth + 1)?);
+            }
+            attrs.push((aname, parts));
+        }
+        match c.u8() {
+            TOK_CLOSE_EMPTY => {
+                return Ok(EvtxNode::Element {
+                    name,
+                    attrs,
+                    children: Vec::new(),
+                })
+            }
+            TOK_CLOSE_START => {}
+            other => {
+                if let Some(e) = c.err.take() {
+                    return Err(e);
+                }
+                return Err(format!(
+                    "binxml: unexpected token 0x{other:02x} closing start element {name:?}"
+                ));
+            }
+        }
+        let mut children = Vec::new();
+        loop {
+            let Some(t) = c.peek() else {
+                return Err("binxml: truncated".into());
+            };
+            match t & !TOK_HAS_MORE {
+                TOK_END_ELEMENT => {
+                    c.pos += 1;
+                    return Ok(EvtxNode::Element {
+                        name,
+                        attrs,
+                        children,
+                    });
+                }
+                TOK_OPEN_START => {
+                    children.push(self.parse_element(c, depth + 1)?);
+                }
+                TOK_TEMPLATE => {
+                    c.pos += 1;
+                    children.push(self.parse_template_instance(c, depth + 1)?);
+                }
+                TOK_EOF => {
+                    return Err(format!("binxml: end of fragment inside element {name:?}"));
+                }
+                _ => {
+                    children.push(self.parse_content(c, depth + 1)?);
+                }
+            }
+        }
+    }
+
+    fn parse_content(&mut self, c: &mut EvtxCursor<'a>, depth: usize) -> Result<EvtxNode, String> {
+        if depth > EVTX_MAX_DEPTH {
+            return Err("binxml: nesting too deep".into());
+        }
+        let t = c.u8() & !TOK_HAS_MORE;
+        self.new_node()?;
+        match t {
+            TOK_VALUE => {
+                let vt = c.u8();
+                if vt != VT_STRING {
+                    if let Some(e) = c.err.take() {
+                        return Err(e);
+                    }
+                    return Err(format!("binxml: value text of type 0x{vt:02x}"));
+                }
+                let n = c.u16();
+                Ok(EvtxNode::Value(c.utf16(n as usize)))
+            }
+            TOK_CDATA | TOK_PI_DATA => {
+                let n = c.u16();
+                Ok(EvtxNode::Cdata(c.utf16(n as usize)))
+            }
+            TOK_CHAR_REF => Ok(EvtxNode::CharRef(c.u16())),
+            TOK_ENTITY_REF | TOK_PI_TARGET => Ok(EvtxNode::EntityRef(self.read_name(c)?)),
+            TOK_NORMAL_SUB => {
+                let idx = c.u16();
+                c.u8();
+                Ok(EvtxNode::Sub {
+                    index: idx,
+                    optional: false,
+                })
+            }
+            TOK_OPTIONAL_SUB => {
+                let idx = c.u16();
+                c.u8();
+                Ok(EvtxNode::Sub {
+                    index: idx,
+                    optional: true,
+                })
+            }
+            _ => {
+                if let Some(e) = c.err.take() {
+                    return Err(e);
+                }
+                Err(format!(
+                    "binxml: unexpected token 0x{t:02x} at {}",
+                    c.pos.saturating_sub(1)
+                ))
+            }
+        }
+    }
+
+    fn parse_template_instance(
+        &mut self,
+        c: &mut EvtxCursor<'a>,
+        depth: usize,
+    ) -> Result<EvtxNode, String> {
+        if depth > EVTX_MAX_DEPTH {
+            return Err("binxml: nesting too deep".into());
+        }
+        c.u8(); // unknown
+        c.u32(); // template id
+        let def_off = c.u32() as usize;
+        if let Some(e) = c.err.take() {
+            return Err(e);
+        }
+        let tmpl = if def_off == c.pos {
+            let (t, next) = self.template_at(def_off, depth)?;
+            if next > c.end {
+                return Err("binxml: truncated".into());
+            }
+            c.pos = next;
+            t
+        } else if def_off < c.pos {
+            let (t, _) = self.template_at(def_off, depth)?;
+            t
+        } else {
+            return Err(format!("binxml: forward template reference {def_off}"));
+        };
+        let count = c.u32() as usize;
+        if let Some(e) = c.err.take() {
+            return Err(e);
+        }
+        if count > (c.end.saturating_sub(c.pos)) / 4 {
+            return Err(format!("binxml: {count} substitution values do not fit"));
+        }
+        let mut vals = Vec::with_capacity(count);
+        for _ in 0..count {
+            let size = c.u16() as usize;
+            let typ = c.u8();
+            c.u8();
+            vals.push(EvtxValue { typ, off: 0, size });
+        }
+        for v in &mut vals {
+            if !c.need(v.size) {
+                return Err(c.err.take().unwrap_or_else(|| "binxml: truncated".into()));
+            }
+            v.off = c.pos;
+            c.pos += v.size;
+        }
+        self.new_node()?;
+        Ok(EvtxNode::Template { tmpl, values: vals })
+    }
+
+    fn template_at(
+        &mut self,
+        off: usize,
+        depth: usize,
+    ) -> Result<(std::rc::Rc<EvtxTemplate>, usize), String> {
+        if off + 24 > self.b.len() {
+            return Err(format!("binxml: template offset {off} out of range"));
+        }
+        let size = u32::from_le_bytes([
+            self.b[off + 20],
+            self.b[off + 21],
+            self.b[off + 22],
+            self.b[off + 23],
+        ]) as usize;
+        let end = off + 24 + size;
+        if end > self.b.len() {
+            return Err(format!("binxml: template at {off} overruns chunk"));
+        }
+        if let Some(t) = self.templates.get(&off) {
+            return Ok((t.clone(), end));
+        }
+        if self.building.contains(&off) {
+            return Err(format!("binxml: template at {off} references itself"));
+        }
+        self.building.insert(off);
+        let mut body = EvtxCursor {
+            b: self.b,
+            pos: off + 24,
+            end,
+            err: None,
+        };
+        let result = self.parse_fragment(&mut body, depth + 1);
+        self.building.remove(&off);
+        let nodes = result?;
+        let t = std::rc::Rc::new(EvtxTemplate { nodes });
+        self.templates.insert(off, t.clone());
+        Ok((t, end))
+    }
+
+    fn format_value(&self, v: EvtxValue) -> String {
+        if v.off + v.size > self.b.len() {
+            return String::new();
+        }
+        format_evtx_value(v.typ, &self.b[v.off..v.off + v.size])
+    }
+}
+
+fn is_evtx_content_token(t: u8) -> bool {
+    matches!(
+        t,
+        TOK_VALUE
+            | TOK_CDATA
+            | TOK_CHAR_REF
+            | TOK_ENTITY_REF
+            | TOK_PI_TARGET
+            | TOK_PI_DATA
+            | TOK_NORMAL_SUB
+            | TOK_OPTIONAL_SUB
+    )
+}
+
+#[derive(Debug, Clone, Default)]
+struct EvtxElem {
+    name: String,
+    attrs: Vec<(String, String)>,
+    children: Vec<EvtxElem>,
+    text: String,
+}
+
+impl EvtxElem {
+    fn attr(&self, name: &str) -> String {
+        self.attrs
+            .iter()
+            .find(|(k, _)| k == name)
+            .map(|(_, v)| v.clone())
+            .unwrap_or_default()
+    }
+    fn child(&self, name: &str) -> Option<&EvtxElem> {
+        self.children.iter().find(|c| c.name == name)
+    }
+}
+
+struct EvtxRenderer<'p, 'a> {
+    parser: &'p mut EvtxChunkParser<'a>,
+    nodes: usize,
+    text_bytes: usize,
+}
+
+impl EvtxRenderer<'_, '_> {
+    fn spend(&mut self, n: usize) -> Result<(), String> {
+        self.nodes += 1;
+        self.parser.rendered += 1;
+        self.text_bytes += n;
+        self.parser.rendered_text += n;
+        if self.nodes > EVTX_MAX_RENDER_NODES
+            || self.text_bytes > EVTX_MAX_RENDER_TEXT
+            || self.parser.rendered > EVTX_MAX_CHUNK_RENDER_NODES
+            || self.parser.rendered_text > EVTX_MAX_CHUNK_RENDER_TEXT
+        {
+            return Err("binxml: node budget exhausted".into());
+        }
+        Ok(())
+    }
+
+    fn render(
+        &mut self,
+        nodes: &[EvtxNode],
+        vals: &[EvtxValue],
+        depth: usize,
+    ) -> Result<(Vec<EvtxElem>, String), String> {
+        if depth > EVTX_MAX_DEPTH {
+            return Err("binxml: nesting too deep".into());
+        }
+        let mut elems = Vec::new();
+        let mut text = String::new();
+        for n in nodes {
+            self.spend(0)?;
+            match n {
+                EvtxNode::Element { .. } => {
+                    if let Some(e) = self.element(n, vals, depth + 1)? {
+                        elems.push(e);
+                    }
+                }
+                EvtxNode::Template { tmpl, values } => {
+                    let (es, t) = self.render(&tmpl.nodes, values, depth + 1)?;
+                    elems.extend(es);
+                    text.push_str(&t);
+                }
+                EvtxNode::Sub { index, .. } => {
+                    if (*index as usize) >= vals.len() {
+                        continue;
+                    }
+                    let v = vals[*index as usize];
+                    if v.typ == VT_BINXML {
+                        let (es, t) = self.nested(v, depth + 1)?;
+                        elems.extend(es);
+                        text.push_str(&t);
+                    } else {
+                        text.push_str(&self.parser.format_value(v));
+                    }
+                }
+                _ => text.push_str(&evtx_literal(n)),
+            }
+        }
+        Ok((elems, text))
+    }
+
+    fn element(
+        &mut self,
+        n: &EvtxNode,
+        vals: &[EvtxValue],
+        depth: usize,
+    ) -> Result<Option<EvtxElem>, String> {
+        let EvtxNode::Element {
+            name,
+            attrs,
+            children,
+        } = n
+        else {
+            return Ok(None);
+        };
+        self.spend(0)?;
+        let mut out_attrs = Vec::new();
+        for (aname, parts) in attrs {
+            let mut sb = String::new();
+            let mut omit = !parts.is_empty();
+            for part in parts {
+                let t = match part {
+                    EvtxNode::Sub { index, optional } => {
+                        if (*index as usize) >= vals.len() {
+                            self.spend(0)?;
+                            continue;
+                        }
+                        let v = vals[*index as usize];
+                        if !optional || (v.typ != VT_NULL && v.size > 0) {
+                            omit = false;
+                        }
+                        if v.typ == VT_BINXML {
+                            let (_, nt) = self.nested(v, depth + 1)?;
+                            nt
+                        } else {
+                            self.parser.format_value(v)
+                        }
+                    }
+                    _ => {
+                        omit = false;
+                        evtx_literal(part)
+                    }
+                };
+                self.spend(t.len())?;
+                sb.push_str(&t);
+            }
+            if !omit {
+                out_attrs.push((aname.clone(), sb));
+            }
+        }
+        let (children, text) = self.render(children, vals, depth + 1)?;
+        Ok(Some(EvtxElem {
+            name: name.clone(),
+            attrs: out_attrs,
+            children,
+            text,
+        }))
+    }
+
+    fn nested(&mut self, v: EvtxValue, depth: usize) -> Result<(Vec<EvtxElem>, String), String> {
+        let mut c = EvtxCursor {
+            b: self.parser.b,
+            pos: v.off,
+            end: v.off + v.size,
+            err: None,
+        };
+        let nodes = self.parser.parse_fragment(&mut c, depth + 1)?;
+        self.render(&nodes, &[], depth + 1)
+    }
+}
+
+fn evtx_literal(n: &EvtxNode) -> String {
+    match n {
+        EvtxNode::Value(s) | EvtxNode::Cdata(s) => s.clone(),
+        EvtxNode::CharRef(ch) => char::from_u32(*ch as u32).unwrap_or('\u{fffd}').to_string(),
+        EvtxNode::EntityRef(name) => match name.as_str() {
+            "amp" => "&".into(),
+            "lt" => "<".into(),
+            "gt" => ">".into(),
+            "quot" => "\"".into(),
+            "apos" => "'".into(),
+            _ => format!("&{name};"),
+        },
+        _ => String::new(),
+    }
+}
+
+fn evtx_fixed_size(typ: u8, total: usize) -> usize {
+    match typ {
+        VT_INT8 | VT_UINT8 => 1,
+        VT_INT16 | VT_UINT16 => 2,
+        VT_INT32 | VT_UINT32 | VT_REAL32 | VT_BOOL | VT_HEX_INT32 => 4,
+        VT_INT64 | VT_UINT64 | VT_REAL64 | VT_FILETIME | VT_HEX_INT64 => 8,
+        VT_GUID | VT_SYS_TIME => 16,
+        VT_SIZE_T => {
+            if total % 8 == 0 {
+                8
+            } else {
+                4
+            }
+        }
+        _ => 0,
+    }
+}
+
+fn format_evtx_value(typ: u8, d: &[u8]) -> String {
+    if typ & VT_ARRAY_FLAG != 0 {
+        let base = typ & !VT_ARRAY_FLAG;
+        if base == VT_STRING {
+            return d
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .map(|c| u16::from_le_bytes([c[0], c[1]]))
+                .collect::<Vec<_>>()
+                .split(|&u| u == 0)
+                .map(|part| {
+                    char::decode_utf16(part.iter().copied())
+                        .map(|r| r.unwrap_or('\u{fffd}'))
+                        .collect::<String>()
+                })
+                .collect::<Vec<_>>()
+                .join(",");
+        }
+        if base == VT_ANSI {
+            return String::from_utf8_lossy(d)
+                .trim_end_matches('\0')
+                .split('\0')
+                .collect::<Vec<_>>()
+                .join(",");
+        }
+        let size = evtx_fixed_size(base, d.len());
+        if size == 0 {
+            return d.iter().map(|b| format!("{b:02X}")).collect();
+        }
+        let mut parts = Vec::new();
+        for chunk in d.chunks(size) {
+            if chunk.len() < size || parts.len() >= 4096 {
+                break;
+            }
+            parts.push(format_evtx_value(base, chunk));
+        }
+        return parts.join(",");
+    }
+    let le_u16 = |i: usize| u16::from_le_bytes([d[i], d[i + 1]]);
+    let le_u32 = |i: usize| u32::from_le_bytes([d[i], d[i + 1], d[i + 2], d[i + 3]]);
+    let le_u64 = |i: usize| u64::from_le_bytes(d[i..i + 8].try_into().unwrap());
+    match typ {
+        VT_NULL => String::new(),
+        VT_STRING => decode_utf16_trimmed(d),
+        VT_ANSI => String::from_utf8_lossy(d)
+            .trim_end_matches('\0')
+            .to_string(),
+        VT_INT8 if !d.is_empty() => (d[0] as i8).to_string(),
+        VT_UINT8 if !d.is_empty() => d[0].to_string(),
+        VT_INT16 if d.len() >= 2 => i16::from_le_bytes([d[0], d[1]]).to_string(),
+        VT_UINT16 if d.len() >= 2 => le_u16(0).to_string(),
+        VT_INT32 if d.len() >= 4 => i32::from_le_bytes(d[0..4].try_into().unwrap()).to_string(),
+        VT_UINT32 if d.len() >= 4 => le_u32(0).to_string(),
+        VT_INT64 if d.len() >= 8 => (le_u64(0) as i64).to_string(),
+        VT_UINT64 if d.len() >= 8 => le_u64(0).to_string(),
+        VT_REAL32 if d.len() >= 4 => f32::from_bits(le_u32(0)).to_string(),
+        VT_REAL64 if d.len() >= 8 => f64::from_bits(le_u64(0)).to_string(),
+        VT_BOOL if !d.is_empty() => {
+            if d.iter().any(|&b| b != 0) {
+                "true".into()
+            } else {
+                "false".into()
+            }
+        }
+        VT_GUID if d.len() >= 16 => format!(
+            "{{{:08X}-{:04X}-{:04X}-{:02X}{:02X}-{:02X}{:02X}{:02X}{:02X}{:02X}{:02X}}}",
+            le_u32(0),
+            le_u16(4),
+            le_u16(6),
+            d[8],
+            d[9],
+            d[10],
+            d[11],
+            d[12],
+            d[13],
+            d[14],
+            d[15]
+        ),
+        VT_SIZE_T | VT_HEX_INT32 | VT_HEX_INT64 => {
+            if d.len() >= 8 {
+                format!("0x{:x}", le_u64(0))
+            } else if d.len() >= 4 {
+                format!("0x{:x}", le_u32(0))
+            } else {
+                String::new()
+            }
+        }
+        VT_FILETIME if d.len() >= 8 => format_evtx_time(filetime_to_parsed(le_u64(0))),
+        VT_SYS_TIME if d.len() >= 16 => format_evtx_time(system_time_to_parsed(d)),
+        VT_SID if d.len() >= 8 => {
+            let n = d[1] as usize;
+            if d.len() >= 8 + 4 * n {
+                let mut auth: u64 = 0;
+                for &b in &d[2..8] {
+                    auth = (auth << 8) | b as u64;
+                }
+                let mut s = format!("S-{}-{auth}", d[0]);
+                for i in 0..n {
+                    s.push_str(&format!("-{}", le_u32(8 + 4 * i)));
+                }
+                return s;
+            }
+            String::new()
+        }
+        VT_EVT_XML => decode_utf16_trimmed(d),
+        _ => d.iter().map(|b| format!("{b:02X}")).collect(),
+    }
+}
+
+struct EvtxEvent {
+    record_id: u64,
+    written: Option<ParsedTime>,
+    offset: usize,
+    unverified: bool,
+    provider: String,
+    event_id: String,
+    time_created: String,
+    record_id_str: String,
+    channel: String,
+    process_id: String,
+    computer: String,
+    data: BTreeMap<String, String>,
+}
+
+fn evtx_fill_event(ev: &mut EvtxEvent, root: &EvtxElem) {
+    if let Some(sys) = root.child("System") {
+        if let Some(pr) = sys.child("Provider") {
+            ev.provider = pr.attr("Name");
+        }
+        if let Some(id) = sys.child("EventID") {
+            ev.event_id = id.text.clone();
+        }
+        let text = |name: &str| sys.child(name).map(|e| e.text.clone()).unwrap_or_default();
+        ev.time_created = sys
+            .child("TimeCreated")
+            .map(|e| e.attr("SystemTime"))
+            .unwrap_or_default();
+        ev.record_id_str = text("EventRecordID");
+        ev.channel = text("Channel");
+        ev.computer = text("Computer");
+        ev.process_id = sys
+            .child("Execution")
+            .map(|e| e.attr("ProcessID"))
+            .unwrap_or_default();
+    }
+    if let Some(ed) = root.child("EventData") {
+        for (i, d) in ed.children.iter().enumerate() {
+            let name = {
+                let n = d.attr("Name");
+                if n.is_empty() {
+                    format!("Data[{i}]")
+                } else {
+                    n
+                }
+            };
+            ev.data.insert(name, d.text.clone());
+        }
+    }
+    if let Some(ud) = root.child("UserData") {
+        for top in &ud.children {
+            for leaf in &top.children {
+                ev.data.insert(leaf.name.clone(), leaf.text.clone());
+            }
+        }
+    }
+}
+
+fn parse_evtx_record<'a>(
+    parser: &mut EvtxChunkParser<'a>,
+    chunk: &'a [u8],
+    off: usize,
+    size: usize,
+    _chunk_idx: usize,
+    file_off: usize,
+    unverified: bool,
+) -> Option<EvtxEvent> {
+    let record_id = u64::from_le_bytes(chunk[off + 8..off + 16].try_into().ok()?);
+    let written = filetime_to_parsed(u64::from_le_bytes(
+        chunk[off + 16..off + 24].try_into().ok()?,
+    ));
+    let mut c = EvtxCursor {
+        b: chunk,
+        pos: off + 24,
+        end: off + size - 4,
+        err: None,
+    };
+    let nodes = parser.parse_fragment(&mut c, 0).ok()?;
+    let mut renderer = EvtxRenderer {
+        parser,
+        nodes: 0,
+        text_bytes: 0,
+    };
+    let (elems, _) = renderer.render(&nodes, &[], 0).ok()?;
+    let root = elems.into_iter().find(|e| e.name == "Event")?;
+    let mut ev = EvtxEvent {
+        record_id,
+        written,
+        offset: file_off,
+        unverified,
+        provider: String::new(),
+        event_id: String::new(),
+        time_created: String::new(),
+        record_id_str: String::new(),
+        channel: String::new(),
+        process_id: String::new(),
+        computer: String::new(),
+        data: BTreeMap::new(),
+    };
+    evtx_fill_event(&mut ev, &root);
+    Some(ev)
+}
+
+fn load_evtx(path: &Path) -> Result<LoadResult, EndpointError> {
+    let data = std::fs::read(path)?;
+    if data.len() < 8 || &data[..8] != b"ElfFile\0" {
+        return Err(EndpointError::Message(
+            "evtx: missing ElfFile signature".into(),
+        ));
+    }
+    let mut res = LoadResult::default();
+    let base = base_name(&path.to_string_lossy());
+    let mut unmapped: BTreeMap<String, usize> = BTreeMap::new();
+    let mut chunk_idx = 0usize;
+    while EVTX_FILE_HEADER + chunk_idx * EVTX_CHUNK_SIZE < data.len() {
+        let off = EVTX_FILE_HEADER + chunk_idx * EVTX_CHUNK_SIZE;
+        let mut chunk = vec![0u8; EVTX_CHUNK_SIZE];
+        let avail = (data.len() - off).min(EVTX_CHUNK_SIZE);
+        chunk[..avail].copy_from_slice(&data[off..off + avail]);
+        if avail < EVTX_CHUNK_SIZE {
+            res.problem(format!(
+                "evtx: chunk {chunk_idx} truncated ({avail} of {EVTX_CHUNK_SIZE} bytes)"
+            ));
+        }
+        if chunk[..8] != *b"ElfChnk\0" {
+            if chunk.iter().all(|&b| b == 0) {
+                chunk_idx += 1;
+                continue;
+            }
+            res.problem(format!("evtx: chunk {chunk_idx}: bad signature; skipped"));
+            res.skipped += 1;
+            chunk_idx += 1;
+            continue;
+        }
+        let mut unverified = false;
+        let stored_header_crc = u32::from_le_bytes(chunk[124..128].try_into().unwrap());
+        let mut crc = crc32_update(0xffff_ffff, &chunk[..120]);
+        crc = crc32_update(crc, &chunk[128..512]);
+        if crc ^ 0xffff_ffff != stored_header_crc {
+            unverified = true;
+            res.problem(format!("evtx: chunk {chunk_idx}: header checksum mismatch"));
+        }
+        let free = u32::from_le_bytes(chunk[48..52].try_into().unwrap()) as usize;
+        if !(EVTX_CHUNK_HEADER..=EVTX_CHUNK_SIZE).contains(&free) {
+            unverified = true;
+            res.problem(format!(
+                "evtx: chunk {chunk_idx}: free-space offset {free} out of range"
+            ));
+        }
+        let free = if (EVTX_CHUNK_HEADER..=EVTX_CHUNK_SIZE).contains(&free) {
+            free
+        } else {
+            EVTX_CHUNK_SIZE
+        };
+        if crc32_ieee(&chunk[EVTX_CHUNK_HEADER..free])
+            != u32::from_le_bytes(chunk[52..56].try_into().unwrap())
+        {
+            unverified = true;
+            res.problem(format!(
+                "evtx: chunk {chunk_idx}: event records checksum mismatch"
+            ));
+        }
+        let mut parser = EvtxChunkParser::new(&chunk);
+        let mut off = EVTX_CHUNK_HEADER;
+        while off + 24 <= free {
+            if u32::from_le_bytes(chunk[off..off + 4].try_into().unwrap()) != EVTX_RECORD_MAGIC {
+                if chunk[off..free].iter().all(|&b| b == 0) {
+                    break;
+                }
+                res.problem(format!(
+                    "evtx: chunk {chunk_idx} offset {off}: bad record signature; rest of chunk skipped"
+                ));
+                res.skipped += 1;
+                break;
+            }
+            let size = u32::from_le_bytes(chunk[off + 4..off + 8].try_into().unwrap()) as usize;
+            if size < 28
+                || off + size > EVTX_CHUNK_SIZE
+                || u32::from_le_bytes(chunk[off + size - 4..off + size].try_into().unwrap())
+                    != size as u32
+            {
+                res.problem(format!(
+                    "evtx: chunk {chunk_idx} offset {off}: bad record size {size}; rest of chunk skipped"
+                ));
+                res.skipped += 1;
+                break;
+            }
+            let Some(ev) = parse_evtx_record(
+                &mut parser,
+                &chunk,
+                off,
+                size,
+                chunk_idx,
+                EVTX_FILE_HEADER + chunk_idx * EVTX_CHUNK_SIZE + off,
+                unverified,
+            ) else {
+                res.problem(format!(
+                    "evtx: chunk {chunk_idx} record {}: parse failed",
+                    u64::from_le_bytes(chunk[off + 8..off + 16].try_into().unwrap())
+                ));
+                res.skipped += 1;
+                off += size;
+                continue;
+            };
+            let n = res.records.len();
+            let win = WinEvent {
+                provider: ev.provider.clone(),
+                event_id: ev.event_id.clone(),
+                time_created: ev.time_created.clone(),
+                record_id: ev.record_id_str.clone(),
+                channel: ev.channel.clone(),
+                process_id: ev.process_id.clone(),
+                computer: ev.computer.clone(),
+                data: ev.data.clone(),
+            };
+            let at = format!("file {base}, offset {}", ev.offset);
+            let handled = add_win_context(&mut res, &win, &at)
+                || add_evtx_event(&mut res, &ev, &at, &mut unmapped);
+            if handled {
+                // Stamp seq / host on records this event produced.
+                let seq = if ev.record_id != 0 {
+                    ev.record_id
+                } else {
+                    ev.record_id_str.parse::<u64>().unwrap_or(0)
+                };
+                let domain = format!(
+                    "evtx/{}",
+                    if ev.channel.is_empty() {
+                        base.clone()
+                    } else {
+                        ev.channel.clone()
+                    }
+                );
+                let kinds: Vec<String> = res.records[n..].iter().map(|r| r.kind.clone()).collect();
+                for r in &mut res.records[n..] {
+                    r.seq = seq;
+                    r.seq_domain = domain.clone();
+                    if r.host.is_empty() {
+                        r.host = ev.computer.clone();
+                    }
+                }
+                for k in kinds {
+                    res.seq_kind(&domain, &k);
+                }
+                for r in &mut res.records[n..] {
+                    alias(r, "EventID", &ev.event_id);
+                    alias(r, "Channel", &ev.channel);
+                    alias(r, "Provider_Name", &ev.provider);
+                    alias(r, "Computer", &ev.computer);
+                    raw_map(r, &ev.data);
+                }
+            }
+            off += size;
+        }
+        chunk_idx += 1;
+    }
+    if !unmapped.is_empty() {
+        let total: usize = unmapped.values().sum();
+        let (top, top_n) = unmapped
+            .iter()
+            .max_by(|a, b| a.1.cmp(b.1).then_with(|| b.0.cmp(a.0)))
+            .map(|(k, v)| (k.clone(), *v))
+            .unwrap_or_default();
+        res.note(format!(
+            "evtx: {total} event(s) of {} unused provider/event id(s) not mapped (most common: {top} ×{top_n})",
+            unmapped.len()
+        ));
+    }
+    Ok(res)
+}
+
+fn add_evtx_event(
+    res: &mut LoadResult,
+    ev: &EvtxEvent,
+    _at: &str,
+    unmapped: &mut BTreeMap<String, usize>,
+) -> bool {
+    let rec_id = if ev.record_id_str.is_empty() {
+        ev.record_id.to_string()
+    } else {
+        ev.record_id_str.clone()
+    };
+    let ref_ = |prefix: &str, extra: &[&str]| -> String {
+        let mut r = format!("{prefix}:{} (record {rec_id}", ev.event_id);
+        for e in extra {
+            if !e.is_empty() {
+                r.push_str(", ");
+                r.push_str(e);
+            }
+        }
+        if ev.unverified {
+            r.push_str(", chunk checksum mismatch");
+        }
+        r.push(')');
+        r
+    };
+    let ts = parse_time(&ev.time_created).or(ev.written);
+    let Some(pt) = ts else {
+        res.problem(format!("{}: no timestamp", ref_("evtx", &[])));
+        return true;
+    };
+    let prov = ev.provider.to_lowercase();
+    let d = &ev.data;
+    match prov.as_str() {
+        "microsoft-windows-sysmon" => match ev.event_id.as_str() {
+            "1" | "2" | "3" | "11" | "22" | "23" | "26" => {
+                add_sysmon(res, &ev.event_id, &rec_id, &ev.time_created, d);
+                return true;
+            }
+            _ => {}
+        },
+        "microsoft-windows-security-auditing" if ev.event_id == "4688" => {
+            let mut r = Record {
+                time: pt.normalized(),
+                kind: "process".into(),
+                exe: d.get("NewProcessName").cloned().unwrap_or_default(),
+                cmdline: d.get("CommandLine").cloned().unwrap_or_default(),
+                parent_exe: d.get("ParentProcessName").cloned().unwrap_or_default(),
+                source: "security".into(),
+                ref_: ref_("security", &[]),
+                ..Default::default()
+            };
+            r.pid = win_pid(
+                d.get("NewProcessId")
+                    .map(String::as_str)
+                    .unwrap_or_default(),
+            );
+            r.ppid = win_pid(d.get("ProcessId").map(String::as_str).unwrap_or_default());
+            r.user = win_user(
+                d.get("TargetDomainName")
+                    .map(String::as_str)
+                    .unwrap_or_default(),
+                d.get("TargetUserName")
+                    .map(String::as_str)
+                    .unwrap_or_default(),
+            );
+            if r.user.is_empty() {
+                r.user = win_user(
+                    d.get("SubjectDomainName")
+                        .map(String::as_str)
+                        .unwrap_or_default(),
+                    d.get("SubjectUserName")
+                        .map(String::as_str)
+                        .unwrap_or_default(),
+                );
+            }
+            if r.cmdline.trim().is_empty() {
+                r.kind = KIND_PROCESS_IMAGE.into();
+                r.cmdline.clear();
+            }
+            res.records.push(r);
+            return true;
+        }
+        "microsoft-windows-powershell" if ev.event_id == "4104" => {
+            let Some(text) = d.get("ScriptBlockText").filter(|v| !v.is_empty()) else {
+                res.problem(format!(
+                    "{}: script block without text",
+                    ref_("powershell", &[])
+                ));
+                return true;
+            };
+            let mut extra: Vec<String> = Vec::new();
+            if let Some(total) = d.get("MessageTotal") {
+                if !total.is_empty() && total != "1" {
+                    extra.push(format!(
+                        "part {}/{}",
+                        d.get("MessageNumber").map(String::as_str).unwrap_or("?"),
+                        total
+                    ));
+                }
+            }
+            if let Some(p) = d.get("Path") {
+                extra.push(p.clone());
+            }
+            let extra_refs: Vec<&str> = extra.iter().map(String::as_str).collect();
+            res.records.push(Record {
+                time: pt.normalized(),
+                kind: "script".into(),
+                pid: win_pid(&ev.process_id),
+                exe: "powershell.exe".into(),
+                cmdline: text.clone(),
+                source: "powershell".into(),
+                ref_: ref_("powershell", &extra_refs),
+                ..Default::default()
+            });
+            return true;
+        }
+        "service control manager" if ev.event_id == "7045" => {
+            let image = d.get("ImagePath").cloned().unwrap_or_default();
+            res.records.push(Record {
+                time: pt.normalized(),
+                kind: "service".into(),
+                exe: image.clone(),
+                cmdline: image,
+                user: d.get("AccountName").cloned().unwrap_or_default(),
+                source: "system".into(),
+                ref_: ref_(
+                    "system",
+                    &[d.get("ServiceName").map(String::as_str).unwrap_or_default()],
+                ),
+                ..Default::default()
+            });
+            return true;
+        }
+        "microsoft-windows-eventlog" if matches!(ev.event_id.as_str(), "1102" | "104") => {
+            let channel = first_non_empty(&[
+                d.get("Channel").map(String::as_str).unwrap_or_default(),
+                &ev.channel,
+            ]);
+            res.records.push(Record {
+                time: pt.normalized(),
+                kind: "log-clear".into(),
+                user: win_user(
+                    d.get("SubjectDomainName")
+                        .map(String::as_str)
+                        .unwrap_or_default(),
+                    d.get("SubjectUserName")
+                        .map(String::as_str)
+                        .unwrap_or_default(),
+                ),
+                source: "eventlog".into(),
+                ref_: ref_("eventlog", &[&format!("channel {channel}")]),
+                ..Default::default()
+            });
+            return true;
+        }
+        _ => {}
+    }
+    *unmapped
+        .entry(format!("{} {}", ev.provider, ev.event_id))
+        .or_insert(0) += 1;
+    false
+}
+
+// ---------------------------------------------------------------------------
+// Native pcap / pcapng reader
+// ---------------------------------------------------------------------------
+
+const PCAP_MAX_PACKET: usize = 256 << 10;
+const PCAP_MAX_RECORDS: usize = 30_000;
+
+#[derive(Clone, Copy, PartialEq)]
+enum PcapEndian {
+    Little,
+    Big,
+}
+
+impl PcapEndian {
+    fn u16(self, b: &[u8]) -> u16 {
+        match self {
+            Self::Little => u16::from_le_bytes([b[0], b[1]]),
+            Self::Big => u16::from_be_bytes([b[0], b[1]]),
+        }
+    }
+    fn u32(self, b: &[u8]) -> u32 {
+        match self {
+            Self::Little => u32::from_le_bytes([b[0], b[1], b[2], b[3]]),
+            Self::Big => u32::from_be_bytes([b[0], b[1], b[2], b[3]]),
+        }
+    }
+}
+
+struct PcapReader {
+    reader: BufReader<File>,
+    endian: PcapEndian,
+    nano: bool,
+    ng: bool,
+    link: u16,
+    ifaces: Vec<(u16, u8)>, // (linktype, if_tsresol)
+}
+
+impl PcapReader {
+    fn read_exact_n(&mut self, n: usize) -> Option<Vec<u8>> {
+        let mut buf = vec![0u8; n];
+        match self.reader.read_exact(&mut buf) {
+            Ok(()) => Some(buf),
+            Err(_) => None,
+        }
+    }
+
+    fn next_packet(&mut self) -> Option<(i64, u32, u16, Vec<u8>)> {
+        if !self.ng {
+            let h = self.read_exact_n(16)?;
+            let sec = self.endian.u32(&h[0..4]) as i64;
+            let frac = self.endian.u32(&h[4..8]);
+            let incl = self.endian.u32(&h[8..12]) as usize;
+            if incl > PCAP_MAX_PACKET {
+                return None;
+            }
+            let data = self.read_exact_n(incl)?;
+            let nanos = if self.nano {
+                frac
+            } else {
+                frac.saturating_mul(1000)
+            };
+            return Some((sec, nanos, self.link, data));
+        }
+        loop {
+            let h = self.read_exact_n(8)?;
+            let typ = u32::from_be_bytes([h[0], h[1], h[2], h[3]]);
+            let (typ, len) = if typ == 0x0a0d_0d0a {
+                // Section Header Block: byte order follows in the body.
+                let bom = self.read_exact_n(4)?;
+                self.endian = if u32::from_be_bytes([bom[0], bom[1], bom[2], bom[3]]) == 0x1a2b_3c4d
+                {
+                    PcapEndian::Big
+                } else {
+                    PcapEndian::Little
+                };
+                self.ifaces.clear();
+                let total = self.endian.u32(&h[4..8]) as usize;
+                if total < 12 || total % 4 != 0 || total > PCAP_MAX_PACKET {
+                    return None;
+                }
+                let body = self.read_exact_n(total - 8)?;
+                let _ = body;
+                continue;
+            } else {
+                (
+                    self.endian.u32(&h[0..4]),
+                    self.endian.u32(&h[4..8]) as usize,
+                )
+            };
+            if len < 12 || len % 4 != 0 || len > PCAP_MAX_PACKET {
+                return None;
+            }
+            let body = self.read_exact_n(len - 8)?;
+            let body = &body[..body.len() - 4]; // trailing block length
+            match typ {
+                1 => {
+                    // Interface Description Block
+                    if body.len() < 8 {
+                        return None;
+                    }
+                    let link = self.endian.u16(&body[0..2]);
+                    let mut tsres: u8 = 6;
+                    let mut o = 8usize;
+                    while o + 4 <= body.len() {
+                        let code = self.endian.u16(&body[o..o + 2]);
+                        let l = self.endian.u16(&body[o + 2..o + 4]) as usize;
+                        if code == 0 || o + 4 + l > body.len() {
+                            break;
+                        }
+                        if code == 9 && l >= 1 {
+                            tsres = body[o + 4];
+                        }
+                        o += 4 + ((l + 3) & !3usize);
+                    }
+                    if self.ifaces.len() < 1024 {
+                        self.ifaces.push((link, tsres));
+                    }
+                }
+                3 => {
+                    // Simple Packet Block: interface 0, no timestamp.
+                    if body.len() < 4 || self.ifaces.is_empty() {
+                        return None;
+                    }
+                    let orig = self.endian.u32(&body[0..4]) as usize;
+                    let mut data = body[4..].to_vec();
+                    if orig < data.len() {
+                        data.truncate(orig);
+                    }
+                    return Some((0, 0, self.ifaces[0].0, data));
+                }
+                6 => {
+                    // Enhanced Packet Block
+                    if body.len() < 20 {
+                        return None;
+                    }
+                    let id = self.endian.u32(&body[0..4]) as usize;
+                    let caplen = self.endian.u32(&body[12..16]) as usize;
+                    if id >= self.ifaces.len() || caplen > body.len() - 20 {
+                        return None;
+                    }
+                    let ts = (u64::from(self.endian.u32(&body[4..8])) << 32)
+                        | u64::from(self.endian.u32(&body[8..12]));
+                    let (epoch, nanos) = pcapng_time(ts, self.ifaces[id].1);
+                    return Some((
+                        epoch,
+                        nanos,
+                        self.ifaces[id].0,
+                        body[20..20 + caplen].to_vec(),
+                    ));
+                }
+                _ => {}
+            }
+        }
+    }
+}
+
+fn pcapng_time(ts: u64, res: u8) -> (i64, u32) {
+    let v = res & 0x7f;
+    if res & 0x80 != 0 {
+        if v >= 64 {
+            return (0, 0);
+        }
+        let sec = ts >> v;
+        let rem = ts & ((1u64 << v) - 1);
+        let nanos = (rem as u128 * 1_000_000_000 / (1u128 << v)) as u32;
+        (sec as i64, nanos)
+    } else {
+        if v > 19 {
+            return (0, 0);
+        }
+        let divisor: u64 = 10u64.pow(v as u32);
+        let sec = ts / divisor;
+        let rem = ts % divisor;
+        let nanos = (rem as u128 * 1_000_000_000 / divisor as u128) as u32;
+        (sec as i64, nanos)
+    }
+}
+
+fn ipv4_str(b: &[u8]) -> String {
+    format!("{}.{}.{}.{}", b[0], b[1], b[2], b[3])
+}
+
+fn ipv6_str(b: &[u8]) -> String {
+    let mut groups: Vec<u16> = Vec::new();
+    for chunk in b.as_chunks::<2>().0 {
+        groups.push(u16::from_be_bytes([chunk[0], chunk[1]]));
+    }
+    // Compress longest run of zeros (RFC 5952 style, single pass).
+    let mut best_start = usize::MAX;
+    let mut best_len = 0usize;
+    let mut run_start = 0usize;
+    let mut run_len = 0usize;
+    for (i, &g) in groups.iter().enumerate() {
+        if g == 0 {
+            if run_len == 0 {
+                run_start = i;
+            }
+            run_len += 1;
+            if run_len > best_len {
+                best_len = run_len;
+                best_start = run_start;
+            }
+        } else {
+            run_len = 0;
+        }
+    }
+    if best_len < 2 {
+        best_start = usize::MAX;
+    }
+    let mut out = String::new();
+    let mut i = 0;
+    while i < groups.len() {
+        if i == best_start {
+            if out.is_empty() {
+                out.push(':');
+            }
+            out.push(':');
+            i += best_len;
+            continue;
+        }
+        if !out.is_empty() {
+            out.push(':');
+        }
+        out.push_str(&format!("{:x}", groups[i]));
+        i += 1;
+    }
+    if out.is_empty() {
+        out.push_str("::");
+    }
+    out
+}
+
+fn load_pcap(path: &Path) -> Result<LoadResult, EndpointError> {
+    let mut head = [0u8; 24];
+    {
+        let mut f = File::open(path)?;
+        let n = f.read(&mut head)?;
+        if n < 12 {
+            return Err(EndpointError::Message(
+                "pcap: too short for a pcap or pcapng header".into(),
+            ));
+        }
+    }
+    let mut res = LoadResult::default();
+    let base = base_name(&path.to_string_lossy());
+    let mut pr = PcapReader {
+        reader: BufReader::with_capacity(64 << 10, File::open(path)?),
+        endian: PcapEndian::Little,
+        nano: false,
+        ng: false,
+        link: 1,
+        ifaces: Vec::new(),
+    };
+    match u32::from_be_bytes([head[0], head[1], head[2], head[3]]) {
+        0x0a0d_0d0a => {
+            pr.ng = true; // block loop consumes the Section Header Block
+        }
+        0xa1b2_c3d4 | 0xa1b2_3c4d => {
+            pr.endian = PcapEndian::Big;
+            pr.nano = head[2] == 0x3c;
+            pr.link = pr.endian.u16(&head[20..22]);
+            let _ = pr.reader.get_mut().seek(std::io::SeekFrom::Start(24));
+        }
+        0xd4c3_b2a1 | 0x4d3c_b2a1 => {
+            pr.endian = PcapEndian::Little;
+            pr.nano = head[2] == 0x3c;
+            pr.link = pr.endian.u16(&head[20..22]);
+            let _ = pr.reader.get_mut().seek(std::io::SeekFrom::Start(24));
+        }
+        _ => {
+            return Err(EndpointError::Message(
+                "pcap: not a pcap or pcapng file (unknown magic)".into(),
+            ));
+        }
+    }
+    let mut pkt = 0usize;
+    while let Some((epoch, nanos, link, frame)) = pr.next_packet() {
+        pkt += 1;
+        if res.records.len() >= PCAP_MAX_RECORDS {
+            res.note(format!(
+                "pcap: record cap {PCAP_MAX_RECORDS} reached; rest of file not read"
+            ));
+            break;
+        }
+        pcap_packet(&mut res, &base, pkt, epoch, nanos, link, &frame);
+    }
+    Ok(res)
+}
+
+fn pcap_packet(
+    res: &mut LoadResult,
+    base: &str,
+    pkt: usize,
+    epoch: i64,
+    nanos: u32,
+    link: u16,
+    frame: &[u8],
+) {
+    let at = format!("{base} packet {pkt}");
+    let time = ParsedTime { epoch, nanos }.normalized();
+    let mut ip: &[u8] = frame;
+    match link {
+        1 => {
+            // Ethernet, with 802.1Q / 802.1ad tags.
+            if frame.len() < 14 {
+                res.ignore();
+                return;
+            }
+            let mut et = u16::from_be_bytes([frame[12], frame[13]]);
+            let mut off = 14usize;
+            while (et == 0x8100 || et == 0x88a8) && frame.len() >= off + 4 {
+                et = u16::from_be_bytes([frame[off + 2], frame[off + 3]]);
+                off += 4;
+            }
+            if et != 0x0800 && et != 0x86dd {
+                res.ignore();
+                return;
+            }
+            ip = &frame[off..];
+        }
+        113 => {
+            // Linux cooked capture (SLL).
+            if frame.len() < 16 {
+                res.ignore();
+                return;
+            }
+            let et = u16::from_be_bytes([frame[14], frame[15]]);
+            if et != 0x0800 && et != 0x86dd {
+                res.ignore();
+                return;
+            }
+            ip = &frame[16..];
+        }
+        101 | 228 | 229 => {}
+        _ => {
+            res.ignore();
+            return;
+        }
+    }
+    // IPv4
+    if ip.len() >= 20 && ip[0] >> 4 == 4 {
+        let ihl = (ip[0] & 0x0f) as usize * 4;
+        if ihl < 20 || ip.len() < ihl {
+            res.ignore();
+            return;
+        }
+        if u16::from_be_bytes([ip[6], ip[7]]) & 0x3fff != 0 {
+            res.ignore(); // fragment: not reassembled
+            return;
+        }
+        let total = u16::from_be_bytes([ip[2], ip[3]]) as usize;
+        let seg = &ip[ihl..ip.len().min(total.max(ihl))];
+        match ip[9] {
+            6 => pcap_tcp(
+                res,
+                &at,
+                time,
+                &ipv4_str(&ip[12..16]),
+                &ipv4_str(&ip[16..20]),
+                seg,
+            ),
+            17 => pcap_udp(
+                res,
+                &at,
+                time,
+                &ipv4_str(&ip[12..16]),
+                &ipv4_str(&ip[16..20]),
+                seg,
+            ),
+            _ => {
+                res.ignore();
+            }
+        }
+        return;
+    }
+    // IPv6
+    if ip.len() >= 40 && ip[0] >> 4 == 6 {
+        let mut nh = ip[6];
+        let mut off = 40usize;
+        while nh == 0 || nh == 43 || nh == 60 {
+            if ip.len() < off + 8 {
+                res.ignore();
+                return;
+            }
+            nh = ip[off];
+            off += (ip[off + 1] as usize + 1) * 8;
+        }
+        if nh == 44 {
+            res.ignore(); // fragment
+            return;
+        }
+        let src = ipv6_str(&ip[8..24]);
+        let dst = ipv6_str(&ip[24..40]);
+        let payload_len = u16::from_be_bytes([ip[4], ip[5]]) as usize;
+        let seg = &ip[off..ip.len().min(off + payload_len)];
+        match nh {
+            6 => pcap_tcp(res, &at, time, &src, &dst, seg),
+            17 => pcap_udp(res, &at, time, &src, &dst, seg),
+            _ => {
+                res.ignore();
+            }
+        }
+        return;
+    }
+    res.ignore();
+}
+
+fn pcap_tcp(res: &mut LoadResult, at: &str, time: String, src: &str, dst: &str, seg: &[u8]) {
+    if seg.len() < 20 {
+        res.ignore();
+        return;
+    }
+    let hdr_len = (seg[12] >> 4) as usize * 4;
+    if hdr_len < 20 || seg.len() < hdr_len {
+        res.ignore();
+        return;
+    }
+    let sport = u16::from_be_bytes([seg[0], seg[1]]);
+    let dport = u16::from_be_bytes([seg[2], seg[3]]);
+    let flags = seg[13];
+    let payload = &seg[hdr_len..];
+    let mut r = Record {
+        time: time.clone(),
+        kind: "network".into(),
+        source: "pcap".into(),
+        ref_: at.to_string(),
+        source_ip: src.to_string(),
+        dest_ip: dst.to_string(),
+        dest_port: dport as i64,
+        operation: "TCP".into(),
+        ..Default::default()
+    };
+    r.set_raw("src_ip", &[src]);
+    r.set_raw("src_port", &[&sport.to_string()]);
+    r.set_raw("dest_ip", &[dst]);
+    r.set_raw("dest_port", &[&dport.to_string()]);
+    r.set_raw("proto", &["TCP"]);
+    if !payload.is_empty() {
+        if let Some((method, target, host, ua, ct)) = parse_http_request(payload) {
+            r.operation = format!("HTTP {method}");
+            r.url = target.clone();
+            r.dest_host = host.clone();
+            r.set_raw("http.method", &[&method]);
+            r.set_raw("http.url", &[&target]);
+            if !host.is_empty() {
+                r.set_raw("http.host", &[&host]);
+            }
+            if !ua.is_empty() {
+                r.set_raw("http.user_agent", &[&ua]);
+            }
+            if !ct.is_empty() {
+                r.set_raw("http.content_type", &[&ct]);
+            }
+            res.records.push(r);
+            return;
+        }
+        if let Some((status, ct)) = parse_http_response(payload) {
+            r.operation = format!("HTTP response {status}");
+            r.set_raw("http.status", &[&status.to_string()]);
+            if !ct.is_empty() {
+                r.set_raw("http.content_type", &[&ct]);
+            }
+            res.records.push(r);
+            return;
+        }
+        if let Some(sni) = parse_tls_client_hello_sni(payload) {
+            r.operation = "TLS ClientHello".into();
+            r.dest_host = sni.clone();
+            r.set_raw("tls.sni", &[&sni]);
+            res.records.push(r);
+            return;
+        }
+        let payload_str = String::from_utf8_lossy(&payload[..payload.len().min(4096)]).into_owned();
+        r.set_raw("tcp.payload", &[&payload_str]);
+        res.records.push(r);
+        return;
+    }
+    if flags & 0x02 != 0 && flags & 0x10 == 0 {
+        r.operation = "TCP SYN".into();
+        r.set_raw("tcp.flags", &[&format!("{flags:02x}")]);
+        res.records.push(r);
+    } else if flags & 0x04 != 0 {
+        r.operation = "TCP RST".into();
+        r.set_raw("tcp.flags", &[&format!("{flags:02x}")]);
+        res.records.push(r);
+    } else {
+        res.ignore();
+    }
+}
+
+fn pcap_udp(res: &mut LoadResult, at: &str, time: String, src: &str, dst: &str, seg: &[u8]) {
+    if seg.len() < 8 {
+        res.ignore();
+        return;
+    }
+    let sport = u16::from_be_bytes([seg[0], seg[1]]);
+    let dport = u16::from_be_bytes([seg[2], seg[3]]);
+    let payload = &seg[8..];
+    if dport == 53 || sport == 53 {
+        if let Some((qname, qtype)) = parse_dns_query(payload) {
+            let mut r = Record {
+                time,
+                kind: "dns".into(),
+                source: "pcap".into(),
+                ref_: at.to_string(),
+                source_ip: src.to_string(),
+                dest_ip: dst.to_string(),
+                dest_port: dport as i64,
+                dest_host: qname.clone(),
+                operation: qtype,
+                ..Default::default()
+            };
+            r.set_raw("dns.query", &[&qname]);
+            res.records.push(r);
+            return;
+        }
+    }
+    res.ignore();
+}
+
+fn parse_dns_query(payload: &[u8]) -> Option<(String, String)> {
+    if payload.len() < 12 || payload[2] & 0x80 != 0 {
+        return None; // not a query
+    }
+    let mut pos = 12usize;
+    let mut labels: Vec<String> = Vec::new();
+    loop {
+        if pos >= payload.len() {
+            return None;
+        }
+        let len = payload[pos] as usize;
+        if len == 0 {
+            pos += 1;
+            break;
+        }
+        if len & 0xc0 != 0 {
+            return None; // compression pointer in question: unexpected
+        }
+        pos += 1;
+        if pos + len > payload.len() {
+            return None;
+        }
+        labels.push(String::from_utf8_lossy(&payload[pos..pos + len]).into_owned());
+        pos += len;
+    }
+    if pos + 4 > payload.len() {
+        return None;
+    }
+    let qtype = match u16::from_be_bytes([payload[pos], payload[pos + 1]]) {
+        1 => "A",
+        28 => "AAAA",
+        5 => "CNAME",
+        15 => "MX",
+        16 => "TXT",
+        2 => "NS",
+        12 => "PTR",
+        33 => "SRV",
+        65 => "HTTPS",
+        64 => "SVCB",
+        63 => "HINFO",
+        255 => "ANY",
+        other => return Some((labels.join("."), format!("TYPE{other}"))),
+    };
+    Some((labels.join("."), qtype.to_string()))
+}
+
+fn parse_http_request(payload: &[u8]) -> Option<(String, String, String, String, String)> {
+    let text = std::str::from_utf8(payload).ok()?;
+    let mut lines = text.split("\r\n");
+    let first = lines.next()?;
+    let mut parts = first.split_whitespace();
+    let method = parts.next()?;
+    let target = parts.next()?;
+    if !matches!(
+        method,
+        "GET" | "POST" | "PUT" | "DELETE" | "HEAD" | "PATCH" | "OPTIONS"
+    ) || !target.starts_with('/')
+        && !target.starts_with("http://")
+        && !target.starts_with("https://")
+    {
+        return None;
+    }
+    let mut host = String::new();
+    let mut ua = String::new();
+    let mut ct = String::new();
+    for line in lines {
+        if line.is_empty() {
+            break;
+        }
+        if let Some((k, v)) = line.split_once(':') {
+            let v = v.trim();
+            match k.trim().to_ascii_lowercase().as_str() {
+                "host" => host = v.to_string(),
+                "user-agent" => ua = v.to_string(),
+                "content-type" => ct = v.to_string(),
+                _ => {}
+            }
+        }
+    }
+    Some((method.to_string(), target.to_string(), host, ua, ct))
+}
+
+fn parse_http_response(payload: &[u8]) -> Option<(u16, String)> {
+    let text = std::str::from_utf8(payload).ok()?;
+    let first = text.split("\r\n").next()?;
+    let mut it = first.split_whitespace();
+    let proto = it.next()?;
+    if !proto.starts_with("HTTP/") {
+        return None;
+    }
+    let status: u16 = it.next()?.parse().ok()?;
+    let mut ct = String::new();
+    for line in text.split("\r\n").skip(1) {
+        if line.is_empty() {
+            break;
+        }
+        if let Some((k, v)) = line.split_once(':') {
+            if k.trim().eq_ignore_ascii_case("content-type") {
+                ct = v.trim().to_string();
+            }
+        }
+    }
+    Some((status, ct))
+}
+
+fn parse_tls_client_hello_sni(payload: &[u8]) -> Option<String> {
+    if payload.len() < 5 || payload[0] != 0x16 {
+        return None;
+    }
+    let rec_len = u16::from_be_bytes([payload[3], payload[4]]) as usize;
+    if payload.len() < 5 + rec_len || rec_len < 4 {
+        return None;
+    }
+    let hs = &payload[5..5 + rec_len];
+    if hs[0] != 0x01 {
+        return None; // not ClientHello
+    }
+    let hs_len = ((hs[1] as usize) << 16) | ((hs[2] as usize) << 8) | hs[3] as usize;
+    if hs.len() < 4 + hs_len {
+        return None;
+    }
+    let body = &hs[4..4 + hs_len];
+    let mut pos = 2 + 32; // version + random
+    if pos + 1 > body.len() {
+        return None;
+    }
+    let sid_len = body[pos] as usize;
+    pos += 1 + sid_len;
+    if pos + 2 > body.len() {
+        return None;
+    }
+    let cs_len = u16::from_be_bytes([body[pos], body[pos + 1]]) as usize;
+    pos += 2 + cs_len;
+    if pos + 1 > body.len() {
+        return None;
+    }
+    let comp_len = body[pos] as usize;
+    pos += 1 + comp_len;
+    if pos + 2 > body.len() {
+        return None;
+    }
+    let ext_total = u16::from_be_bytes([body[pos], body[pos + 1]]) as usize;
+    pos += 2;
+    let ext_end = pos + ext_total;
+    if ext_end > body.len() {
+        return None;
+    }
+    while pos + 4 <= ext_end {
+        let etype = u16::from_be_bytes([body[pos], body[pos + 1]]);
+        let elen = u16::from_be_bytes([body[pos + 2], body[pos + 3]]) as usize;
+        pos += 4;
+        if pos + elen > ext_end {
+            return None;
+        }
+        if etype == 0 && elen >= 2 {
+            // server_name extension: list_len, then entries.
+            let mut p = pos + 2; // skip list length
+            if p < pos + elen {
+                let name_type = body[p];
+                p += 1;
+                if name_type == 0 && p + 2 <= pos + elen {
+                    let nlen = u16::from_be_bytes([body[p], body[p + 1]]) as usize;
+                    p += 2;
+                    if p + nlen <= pos + elen {
+                        return Some(String::from_utf8_lossy(&body[p..p + nlen]).into_owned());
+                    }
+                }
+            }
+            return None;
+        }
+        pos += elen;
+    }
+    None
+}
+
+// ---------------------------------------------------------------------------
+// Kubernetes audit (audit.k8s.io/v1)
+// ---------------------------------------------------------------------------
+
+fn load_k8s_audit(path: &Path) -> Result<LoadResult, EndpointError> {
+    let mut res = LoadResult::default();
+    let mut staged = 0usize;
+    for_each_json_doc(path, &mut res, &["items"], |res, doc, ref_| {
+        if leaf(doc, "verb").is_empty() || leaf(doc, "auditID").is_empty() {
+            res.problem(format!("{ref_}: not a Kubernetes audit event"));
+            return;
+        }
+        match leaf(doc, "stage").as_str() {
+            "" | "ResponseComplete" | "Panic" => {}
+            _ => {
+                staged += 1;
+                res.ignore();
+                return;
+            }
+        }
+        let Some(pt) = parse_time(&first_non_empty(&[
+            &leaf(doc, "requestReceivedTimestamp"),
+            &leaf(doc, "stageTimestamp"),
+            &leaf(doc, "metadata.creationTimestamp"),
+        ])) else {
+            res.problem(format!("{ref_}: no recognizable timestamp"));
+            return;
+        };
+        let mut resource = leaf(doc, "objectRef.resource");
+        let sub = leaf(doc, "objectRef.subresource");
+        if !sub.is_empty() {
+            resource = format!("{resource}/{sub}");
+        }
+        let mut op = leaf(doc, "verb");
+        if !resource.is_empty() {
+            op = format!("{op} {resource}");
+        } else {
+            let uri = leaf(doc, "requestURI");
+            if !uri.is_empty() {
+                op = format!("{op} {uri}");
+            }
+        }
+        let mut name = leaf(doc, "objectRef.name");
+        let ns = leaf(doc, "objectRef.namespace");
+        if !ns.is_empty() {
+            name = format!("{ns}/{name}");
+        }
+        let mut r = Record {
+            time: pt.normalized(),
+            kind: "cloud".into(),
+            provider: "k8s".into(),
+            source: "k8s-audit".into(),
+            ref_: ref_.to_string(),
+            operation: op,
+            resource: name,
+            user: leaf(doc, "user.username"),
+            ..Default::default()
+        };
+        if let Some(ips) = doc.get("sourceIPs").and_then(|v| v.as_array()) {
+            if let Some(first) = ips.first() {
+                r.source_ip = any_str(first);
+            }
+        }
+        let code = leaf(doc, "responseStatus.code");
+        if let Ok(c) = code.parse::<i64>() {
+            if c >= 400 {
+                r.failed = format!("HTTP {c}");
+                let reason = leaf(doc, "responseStatus.reason");
+                if !reason.is_empty() {
+                    let prev = r.failed.clone();
+                    r.failed = format!("{prev} {reason}");
+                }
+            }
+        }
+        raw_json(&mut r, "", doc);
+        res.records.push(r);
+    })?;
+    if staged > 0 {
+        res.note(format!(
+            "{staged} earlier-stage event(s) (RequestReceived/ResponseStarted) folded into their final stage"
+        ));
+    }
+    Ok(res)
+}
+
+// ---------------------------------------------------------------------------
+// Microsoft 365 unified audit log
+// ---------------------------------------------------------------------------
+
+fn load_m365(path: &Path) -> Result<LoadResult, EndpointError> {
+    let mut res = LoadResult::default();
+    for_each_json_doc(path, &mut res, &[], |res, doc, ref_| {
+        let op = leaf(doc, "Operation");
+        if op.is_empty() || leaf(doc, "Workload").is_empty() {
+            res.problem(format!("{ref_}: not a Microsoft 365 audit record"));
+            return;
+        }
+        let Some(pt) = parse_time(&leaf(doc, "CreationTime")) else {
+            res.problem(format!("{ref_}: no recognizable timestamp"));
+            return;
+        };
+        let mut r = Record {
+            time: pt.normalized(),
+            kind: "cloud".into(),
+            provider: "m365".into(),
+            source: "m365".into(),
+            ref_: ref_.to_string(),
+            operation: op,
+            user: leaf(doc, "UserId"),
+            resource: leaf(doc, "ObjectId"),
+            source_ip: leaf(doc, "ClientIP"),
+            ..Default::default()
+        };
+        let st = leaf(doc, "ResultStatus");
+        if st.eq_ignore_ascii_case("Failed") {
+            r.failed = st;
+        }
+        raw_json(&mut r, "", doc);
+        res.records.push(r);
+    })?;
+    Ok(res)
+}
+
+// ---------------------------------------------------------------------------
+// Plaso psort timelines (json_line and l2tcsv)
+// ---------------------------------------------------------------------------
+
+const PLASO_L2TCSV_HEADER: &str =
+    "date,time,timezone,MACB,source,sourcetype,type,user,host,short,desc,version,filename,inode,notes,format,extra";
+
+fn plaso_file_op(desc: &str) -> &'static str {
+    let l = desc.to_lowercase();
+    if l.contains("creat") {
+        "create"
+    } else if l.contains("delet") {
+        "delete"
+    } else if l.contains("modif") || l.contains("change") {
+        "modify"
+    } else {
+        "open"
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn plaso_add(
+    res: &mut LoadResult,
+    pt: Option<ParsedTime>,
+    user: &str,
+    url: &str,
+    command: &str,
+    filename: &str,
+    data_type: &str,
+    desc: &str,
+    ref_: &str,
+) {
+    let Some(pt) = pt else {
+        res.ignore();
+        return;
+    };
+    if !url.is_empty() {
+        let (host, _, _) = host_of_url(url);
+        if host.is_empty() {
+            res.ignore();
+            return;
+        }
+        res.records.push(Record {
+            time: pt.normalized(),
+            kind: "network".into(),
+            source: "plaso".into(),
+            ref_: ref_.to_string(),
+            url: url.to_string(),
+            dest_host: host,
+            user: user.to_string(),
+            ..Default::default()
+        });
+        return;
+    }
+    if !command.is_empty() {
+        let exe = command.split_whitespace().next().unwrap_or("").to_string();
+        res.records.push(Record {
+            time: pt.normalized(),
+            kind: "process".into(),
+            source: "plaso".into(),
+            ref_: ref_.to_string(),
+            cmdline: command.to_string(),
+            exe,
+            user: user.to_string(),
+            ..Default::default()
+        });
+        return;
+    }
+    if !filename.is_empty() && data_type.starts_with("fs:") {
+        res.records.push(Record {
+            time: pt.normalized(),
+            kind: "file".into(),
+            source: "plaso".into(),
+            ref_: ref_.to_string(),
+            file_path: filename.to_string(),
+            file_op: plaso_file_op(desc).to_string(),
+            user: user.to_string(),
+            ..Default::default()
+        });
+        return;
+    }
+    res.ignore();
+}
+
+fn load_plaso(path: &Path) -> Result<LoadResult, EndpointError> {
+    let head = read_head(path, 64 << 10)?;
+    let first_line = String::from_utf8_lossy(&head)
+        .trim_start_matches('\u{feff}')
+        .lines()
+        .next()
+        .unwrap_or("")
+        .trim_end_matches('\r')
+        .to_string();
+    let mut res = LoadResult::default();
+    let base = base_name(&path.to_string_lossy());
+    if first_line.eq_ignore_ascii_case(PLASO_L2TCSV_HEADER) {
+        // l2tcsv: 17 columns, header already consumed by sniff check.
+        let text = std::fs::read_to_string(path)?;
+        let mut rows = parse_csv_records(&text).into_iter();
+        let _header = rows.next();
+        for (idx, row) in rows.enumerate() {
+            let n = idx + 2;
+            if row.len() < 17 {
+                res.problem(format!("{base}:{n}: {} columns, l2tcsv has 17", row.len()));
+                continue;
+            }
+            let zone = row[2].trim().to_uppercase();
+            let pt = if matches!(zone.as_str(), "UTC" | "GMT" | "ZULU" | "Z" | "ETC/UTC") {
+                parse_time(&format!("{} {}", row[0].trim(), row[1].trim()))
+            } else {
+                None
+            };
+            let mut url = String::new();
+            if row[4].eq_ignore_ascii_case("WEBHIST") {
+                for cand in [&row[10], &row[9]] {
+                    if let Some(i) = cand.find("http://").or_else(|| cand.find("https://")) {
+                        let rest = &cand[i..];
+                        let end = rest
+                            .find(|c: char| c.is_whitespace() || c == '"' || c == '<' || c == '>')
+                            .unwrap_or(rest.len());
+                        url = rest[..end].to_string();
+                        break;
+                    }
+                }
+            }
+            plaso_add(
+                &mut res,
+                pt,
+                &row[7],
+                &url,
+                "",
+                &row[12],
+                "",
+                &row[6],
+                &format!("{base}:{n}"),
+            );
+        }
+        return Ok(res);
+    }
+    // json_line: one JSON object per line.
+    scan_lines(path, &mut res, |res, line, n, over| {
+        if over {
+            res.problem(format!(
+                "{base}:{n}: line exceeds {MAX_LINE_BYTES} bytes, not read"
+            ));
+            return;
+        }
+        let line = line.trim();
+        if line.is_empty() {
+            return;
+        }
+        let Ok(doc) = serde_json::from_str::<serde_json::Value>(line) else {
+            res.problem(format!("{base}:{n}: not a JSON object"));
+            return;
+        };
+        let data_type = leaf(&doc, "data_type");
+        if data_type.is_empty() {
+            res.problem(format!("{base}:{n}: no data_type"));
+            return;
+        }
+        let pt = if let Some(ts) = doc.get("timestamp") {
+            if let Some(us) = ts.as_i64() {
+                if us > 0 && us <= 7_258_118_400_000_000 {
+                    Some(ParsedTime {
+                        epoch: us.div_euclid(1_000_000),
+                        nanos: ((us.rem_euclid(1_000_000)) * 1000) as u32,
+                    })
+                } else {
+                    None
+                }
+            } else if let Some(f) = ts.as_f64() {
+                if f > 0.0 && f < 9e15 {
+                    let us = f as i64;
+                    Some(ParsedTime {
+                        epoch: us.div_euclid(1_000_000),
+                        nanos: ((us.rem_euclid(1_000_000)) * 1000) as u32,
+                    })
+                } else {
+                    None
+                }
+            } else {
+                None
+            }
+        } else {
+            parse_time(&leaf(&doc, "datetime"))
+        };
+        plaso_add(
+            res,
+            pt,
+            &leaf(&doc, "username"),
+            &leaf(&doc, "url"),
+            &leaf(&doc, "command"),
+            &leaf(&doc, "filename"),
+            &data_type,
+            &leaf(&doc, "timestamp_desc"),
+            &format!("{base}:{n}"),
+        );
+    })?;
+    Ok(res)
+}
+
+// ---------------------------------------------------------------------------
+// Tetragon eBPF JSON events
+// ---------------------------------------------------------------------------
+
+fn tetragon_str_list(v: Option<&serde_json::Value>) -> String {
+    let Some(arr) = v.and_then(|v| v.as_array()) else {
+        return String::new();
+    };
+    let mut out = Vec::new();
+    for item in arr.iter().take(64) {
+        let s = any_str(item);
+        if !s.is_empty() {
+            out.push(s);
+        }
+    }
+    out.join(" ")
+}
+
+fn tetragon_args_render(v: Option<&serde_json::Value>) -> String {
+    let Some(arr) = v.and_then(|v| v.as_array()) else {
+        return String::new();
+    };
+    let mut out: Vec<String> = Vec::new();
+    for arg in arr.iter().take(16) {
+        let Some(obj) = arg.as_object() else {
+            continue;
+        };
+        for (k, val) in obj {
+            match val {
+                serde_json::Value::Object(inner) => {
+                    if let Some(p) = inner.get("path").and_then(|x| x.as_str()) {
+                        if !p.is_empty() {
+                            out.push(p.to_string());
+                        }
+                    } else if let Some(d) = inner.get("daddr").and_then(|x| x.as_str()) {
+                        if !d.is_empty() {
+                            out.push(format!(
+                                "{d}:{}",
+                                inner.get("dport").map(any_str).unwrap_or_default()
+                            ));
+                        }
+                    } else if k == "bpf_attr_arg" {
+                        out.push(format!(
+                            "bpf prog {} {} insns={}",
+                            inner.get("ProgType").map(any_str).unwrap_or_default(),
+                            inner.get("ProgName").map(any_str).unwrap_or_default(),
+                            inner.get("InsnCnt").map(any_str).unwrap_or_default()
+                        ));
+                    } else {
+                        out.push(k.clone());
+                    }
+                }
+                _ => {
+                    let s = any_str(val);
+                    if !s.is_empty() {
+                        out.push(s);
+                    }
+                }
+            }
+        }
+    }
+    trim_text(&out.join(" "), 512)
+}
+
+fn load_tetragon(path: &Path) -> Result<LoadResult, EndpointError> {
+    let mut res = LoadResult::default();
+    let mut exits = 0usize;
+    let mut unsupported: BTreeMap<String, usize> = BTreeMap::new();
+    for_each_json_doc(path, &mut res, &[], |res, doc, ref_| {
+        let Some((typ, body)) = doc
+            .as_object()
+            .and_then(|obj| {
+                let mut keys: Vec<&str> = obj
+                    .keys()
+                    .filter(|k| {
+                        (k.starts_with("process_") || k.as_str() == "rate_limit_info")
+                            && obj.get(*k).is_some_and(|v| v.is_object())
+                    })
+                    .map(String::as_str)
+                    .collect();
+                keys.sort_unstable();
+                keys.first().map(|k| (*k, obj.get(*k).unwrap()))
+            })
+            .map(|(k, v)| (k.to_string(), v.clone()))
+        else {
+            res.problem(format!("{ref_}: not a Tetragon event (no process_* key)"));
+            return;
+        };
+        match typ.as_str() {
+            "process_exit" => {
+                exits += 1;
+                res.ignore();
+                return;
+            }
+            "rate_limit_info" => {
+                res.ignore();
+                let pt = parse_time(&leaf(doc, "time"));
+                res.drop_signal(DropSignal {
+                    signal: "rate-limit".into(),
+                    end: pt.map(|p| p.normalized()),
+                    count: leaf(&body, "number_of_dropped_process_events")
+                        .parse()
+                        .unwrap_or(0),
+                    ref_: ref_.to_string(),
+                    detail: "Tetragon rate limiter dropped process events before this time".into(),
+                    ..Default::default()
+                });
+                res.note(format!(
+                    "{ref_}: Tetragon rate limiter dropped {} process event(s): coverage incomplete around {}",
+                    first_non_empty(&[&leaf(&body, "number_of_dropped_process_events"), "an unknown number of"]),
+                    leaf(doc, "time")
+                ));
+                return;
+            }
+            "process_throttle" => {
+                res.ignore();
+                let pt = parse_time(&leaf(doc, "time"));
+                res.drop_signal(DropSignal {
+                    signal: "throttle".into(),
+                    start: pt.map(|p| p.normalized()),
+                    ref_: ref_.to_string(),
+                    detail: format!(
+                        "Tetragon throttled events ({}) for cgroup {}",
+                        leaf(&body, "type"),
+                        leaf(&body, "cgroup")
+                    ),
+                    ..Default::default()
+                });
+                return;
+            }
+            "process_exec" | "process_kprobe" | "process_lsm" | "process_tracepoint" => {}
+            _ => {
+                *unsupported.entry(typ.clone()).or_insert(0) += 1;
+                res.skipped += 1;
+                return;
+            }
+        }
+        let Some(proc) = body.get("process") else {
+            res.problem(format!("{ref_}: {typ} without a process object"));
+            return;
+        };
+        let Some(pt) = parse_time(&first_non_empty(&[
+            &leaf(doc, "time"),
+            &leaf(&body, "time"),
+            &leaf(proc, "start_time"),
+        ])) else {
+            res.problem(format!("{ref_}: no recognizable time"));
+            return;
+        };
+        let mut r = Record {
+            time: pt.normalized(),
+            source: "tetragon".into(),
+            ref_: ref_.to_string(),
+            host: leaf(doc, "node_name"),
+            pid: num_value(proc.get("pid")),
+            exe: leaf(proc, "binary"),
+            exec_id: leaf(proc, "exec_id"),
+            parent_exec_id: leaf(proc, "parent_exec_id"),
+            cwd: leaf(proc, "cwd"),
+            caps: tetragon_str_list(proc.get("cap").and_then(|c| c.get("effective"))),
+            pid_ns: unum_value(
+                proc.get("ns")
+                    .and_then(|n| n.get("pid").and_then(|p| p.get("inum"))),
+            ),
+            mnt_ns: unum_value(
+                proc.get("ns")
+                    .and_then(|n| n.get("mnt").and_then(|p| p.get("inum"))),
+            ),
+            net_ns: unum_value(
+                proc.get("ns")
+                    .and_then(|n| n.get("net").and_then(|p| p.get("inum"))),
+            ),
+            user: leaf(proc, "uid"),
+            pod: leaf(proc, "pod.name"),
+            k8s_namespace: leaf(proc, "pod.namespace"),
+            container_id: norm_container_id(&first_non_empty(&[
+                &leaf(proc, "pod.container.id"),
+                &leaf(proc, "docker"),
+            ])),
+            container_name: leaf(proc, "pod.container.name"),
+            container_image: leaf(proc, "pod.container.image.name"),
+            ..Default::default()
+        };
+        let args = leaf(proc, "arguments");
+        r.cmdline = if args.is_empty() {
+            r.exe.clone()
+        } else {
+            format!("{} {args}", r.exe)
+        };
+        if let Some(par) = body.get("parent") {
+            r.ppid = num_value(par.get("pid"));
+            r.parent_exe = leaf(par, "binary");
+        }
+        match typ.as_str() {
+            "process_exec" => r.kind = "process".into(),
+            "process_tracepoint" => {
+                r.kind = "syscall".into();
+                r.operation = first_non_empty(&[
+                    &format!("{}/{}", leaf(&body, "subsys"), leaf(&body, "event")),
+                    &leaf(&body, "event"),
+                ]);
+                r.resource = tetragon_args_render(body.get("args"));
+            }
+            _ => {
+                let fn_name = leaf(&body, "function_name");
+                r.kind = "syscall".into();
+                r.operation = fn_name.clone();
+                let stripped = fn_name
+                    .strip_prefix("__x64_sys_")
+                    .or_else(|| fn_name.strip_prefix("__arm64_sys_"))
+                    .unwrap_or(&fn_name);
+                let name = stripped.strip_prefix("security_").unwrap_or(stripped);
+                if name.contains("connect") {
+                    if let Some(args) = body.get("args").and_then(|a| a.as_array()) {
+                        for arg in args {
+                            if let Some(sock) = arg
+                                .as_object()
+                                .and_then(|o| o.get("sock_arg"))
+                                .and_then(|s| s.as_object())
+                            {
+                                if let Some(d) = sock.get("daddr").and_then(|v| v.as_str()) {
+                                    if !d.is_empty() {
+                                        r.kind = "network".into();
+                                        r.dest_ip = d.to_string();
+                                        r.dest_port = num_value(sock.get("dport"));
+                                        return push_tetragon(res, r, doc, &body);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                if name.contains("file")
+                    || name.contains("open")
+                    || name == "fd_install"
+                    || name.contains("unlink")
+                    || name.contains("truncate")
+                    || name.contains("rename")
+                {
+                    let mut path = String::new();
+                    let mut mask: i64 = 0;
+                    if let Some(args) = body.get("args").and_then(|a| a.as_array()) {
+                        for arg in args {
+                            let Some(o) = arg.as_object() else { continue };
+                            if let Some(p) = o
+                                .get("file_arg")
+                                .and_then(|f| f.get("path"))
+                                .and_then(|v| v.as_str())
+                            {
+                                if !p.is_empty() {
+                                    path = p.to_string();
+                                }
+                            } else if let Some(p) = o
+                                .get("path_arg")
+                                .and_then(|f| f.get("path"))
+                                .and_then(|v| v.as_str())
+                            {
+                                if !p.is_empty() {
+                                    path = p.to_string();
+                                }
+                            } else if path.is_empty() {
+                                if let Some(s) = o.get("string_arg").and_then(|v| v.as_str()) {
+                                    if s.starts_with('/') {
+                                        path = s.to_string();
+                                    }
+                                }
+                            }
+                            if let Some(m) = o.get("int_arg") {
+                                mask = num_value(Some(m));
+                            }
+                        }
+                    }
+                    if !path.is_empty() {
+                        let op = if name.contains("unlink") {
+                            "delete"
+                        } else if name.contains("truncate")
+                            || name.contains("rename")
+                            || (name == "file_permission" && mask & 2 != 0)
+                        {
+                            "modify"
+                        } else {
+                            "open"
+                        };
+                        r.kind = "file".into();
+                        r.file_path = path;
+                        r.file_op = op.into();
+                        return push_tetragon(res, r, doc, &body);
+                    }
+                }
+                r.resource = tetragon_args_render(body.get("args"));
+            }
+        }
+        if r.kind == "syscall" && r.operation.is_empty() {
+            res.problem(format!("{ref_}: {typ} without a hook name"));
+            return;
+        }
+        push_tetragon(res, r, doc, &body);
+    })?;
+    if exits > 0 {
+        res.note(format!(
+            "{exits} process_exit event(s) folded into their exec"
+        ));
+    }
+    for (k, v) in &unsupported {
+        res.note(format!(
+            "UNSUPPORTED: {v} {k} record(s): no mapping for this Tetragon event type"
+        ));
+    }
+    Ok(res)
+}
+
+fn push_tetragon(
+    res: &mut LoadResult,
+    mut r: Record,
+    doc: &serde_json::Value,
+    body: &serde_json::Value,
+) {
+    let exe = r.exe.clone();
+    alias(&mut r, "Image", &exe);
+    match r.kind.as_str() {
+        "process" => {
+            let cmdline = r.cmdline.clone();
+            alias(&mut r, "CommandLine", &cmdline);
+            let cwd = r.cwd.clone();
+            alias(&mut r, "CurrentDirectory", &cwd);
+            if let Some(par) = body.get("parent") {
+                alias(&mut r, "ParentImage", &leaf(par, "binary"));
+                let b = leaf(par, "binary");
+                if !b.is_empty() {
+                    alias(
+                        &mut r,
+                        "ParentCommandLine",
+                        &first_non_empty(&[&b, &leaf(par, "arguments")]),
+                    );
+                }
+            }
+        }
+        "file" => {
+            let fp = r.file_path.clone();
+            alias(&mut r, "TargetFilename", &fp);
+        }
+        _ => {}
+    }
+    raw_json(&mut r, "", doc);
+    res.records.push(r);
+}
+
+// ---------------------------------------------------------------------------
 // Legacy parse_line / parse_log (kept from the initial port)
 // ---------------------------------------------------------------------------
 
@@ -6684,29 +9401,408 @@ mod tests {
         assert_eq!(alert_meta(&res.records[0]).rule_id, "EDR-1001");
     }
 
+    // --- Native endpoint readers (evtx / pcap / k8s / m365 / plaso / tetragon) ---
+
+    #[derive(Clone)]
+    enum TNode {
+        El {
+            name: String,
+            attrs: Vec<(String, String)>,
+            children: Vec<TNode>,
+        },
+        Val(String),
+    }
+
+    struct EvtxFixture {
+        body: Vec<u8>,
+        names: std::collections::HashMap<String, usize>,
+    }
+
+    impl EvtxFixture {
+        fn new() -> Self {
+            Self {
+                body: Vec::new(),
+                names: HashMap::new(),
+            }
+        }
+        // Name offsets are absolute chunk offsets: the record header
+        // (24 bytes) and fragment header (4 bytes) precede the element
+        // tree, so a name written at body position p lives at chunk
+        // offset 512 + 24 + 4 + p.
+        fn name_offset(&mut self, name: &str) -> usize {
+            if let Some(&off) = self.names.get(name) {
+                return off;
+            }
+            let off = 540 + self.body.len();
+            self.body.extend_from_slice(&0u32.to_le_bytes());
+            self.body.extend_from_slice(&0u16.to_le_bytes());
+            let units: Vec<u16> = name.encode_utf16().collect();
+            self.body
+                .extend_from_slice(&(units.len() as u16).to_le_bytes());
+            for u in &units {
+                self.body.extend_from_slice(&u.to_le_bytes());
+            }
+            self.body.extend_from_slice(&0u16.to_le_bytes());
+            self.names.insert(name.to_string(), off);
+            off
+        }
+        fn write_node(&mut self, node: &TNode) {
+            match node {
+                TNode::Val(v) => {
+                    self.body.push(0x05);
+                    self.body.push(0x01);
+                    let units: Vec<u16> = v.encode_utf16().collect();
+                    self.body
+                        .extend_from_slice(&(units.len() as u16).to_le_bytes());
+                    for u in &units {
+                        self.body.extend_from_slice(&u.to_le_bytes());
+                    }
+                }
+                TNode::El {
+                    name,
+                    attrs,
+                    children,
+                } => {
+                    self.body.push(if attrs.is_empty() { 0x01 } else { 0x41 });
+                    self.body.extend_from_slice(&0u32.to_le_bytes()); // data size
+                    let off_pos = self.body.len();
+                    self.body.extend_from_slice(&0u32.to_le_bytes()); // name offset placeholder
+                    let name_off = self.name_offset(name);
+                    self.body[off_pos..off_pos + 4]
+                        .copy_from_slice(&(name_off as u32).to_le_bytes());
+                    if !attrs.is_empty() {
+                        self.body.extend_from_slice(&0u32.to_le_bytes()); // attr list size
+                        for (an, av) in attrs {
+                            self.body.push(0x06);
+                            let a_pos = self.body.len();
+                            self.body.extend_from_slice(&0u32.to_le_bytes());
+                            let a_off = self.name_offset(an);
+                            self.body[a_pos..a_pos + 4]
+                                .copy_from_slice(&(a_off as u32).to_le_bytes());
+                            self.body.push(0x05);
+                            self.body.push(0x01);
+                            let units: Vec<u16> = av.encode_utf16().collect();
+                            self.body
+                                .extend_from_slice(&(units.len() as u16).to_le_bytes());
+                            for u in &units {
+                                self.body.extend_from_slice(&u.to_le_bytes());
+                            }
+                        }
+                    }
+                    if children.is_empty() {
+                        self.body.push(0x03); // CloseEmpty
+                    } else {
+                        self.body.push(0x02); // CloseStart
+                        for c in children {
+                            self.write_node(c);
+                        }
+                        self.body.push(0x04); // EndElement
+                    }
+                }
+            }
+        }
+        fn finish(self, record_id: u64, filetime: u64) -> Vec<u8> {
+            // Body: fragment header + element tree + EOF.
+            let mut body = vec![0x0f, 0, 0, 0];
+            body.extend_from_slice(&self.body);
+            body.push(0x00);
+            let mut rec = Vec::new();
+            rec.extend_from_slice(&0x2a2a_u32.to_le_bytes());
+            rec.extend_from_slice(&0u32.to_le_bytes()); // size placeholder
+            rec.extend_from_slice(&record_id.to_le_bytes());
+            rec.extend_from_slice(&filetime.to_le_bytes());
+            rec.extend_from_slice(&body);
+            let size = (rec.len() + 4) as u32;
+            rec[4..8].copy_from_slice(&size.to_le_bytes());
+            rec.extend_from_slice(&size.to_le_bytes());
+            let mut chunk = vec![0u8; 512];
+            chunk.extend_from_slice(&rec);
+            // Chunk header: magic, free offset, checksums.
+            chunk[..8].copy_from_slice(b"ElfChnk\0");
+            let free = chunk.len() as u32;
+            chunk[48..52].copy_from_slice(&free.to_le_bytes());
+            let data_crc = crc32_ieee(&chunk[512..]);
+            chunk[52..56].copy_from_slice(&data_crc.to_le_bytes());
+            let mut crc = crc32_update(0xffff_ffff, &chunk[..120]);
+            crc = crc32_update(crc, &chunk[128..512]);
+            chunk[124..128].copy_from_slice(&(crc ^ 0xffff_ffff).to_le_bytes());
+            let mut file = Vec::new();
+            file.extend_from_slice(b"ElfFile\0");
+            file.resize(4096, 0);
+            file.extend_from_slice(&chunk);
+            file.resize(4096 + 65536, 0);
+            file
+        }
+    }
+
+    fn evtx_el(name: &str, children: Vec<TNode>) -> TNode {
+        TNode::El {
+            name: name.into(),
+            attrs: Vec::new(),
+            children,
+        }
+    }
+    fn evtx_el_attr(name: &str, attrs: Vec<(&str, &str)>, children: Vec<TNode>) -> TNode {
+        TNode::El {
+            name: name.into(),
+            attrs: attrs
+                .into_iter()
+                .map(|(k, v)| (k.into(), v.into()))
+                .collect(),
+            children,
+        }
+    }
+    fn evtx_data(name: &str, value: &str) -> TNode {
+        TNode::El {
+            name: "Data".into(),
+            attrs: vec![("Name".into(), name.into())],
+            children: vec![TNode::Val(value.into())],
+        }
+    }
+
     #[test]
-    fn unsupported_formats_error_not_panic() {
-        let p = write_tmp("x.evtx", "ElfFile");
-        assert!(matches!(
-            load(&p, Format::Evtx),
-            Err(EndpointError::Unsupported { .. })
+    fn evtx_native_load() {
+        let mut fx = EvtxFixture::new();
+        let sysmon = evtx_el_attr(
+            "Event",
+            vec![],
+            vec![
+                evtx_el_attr(
+                    "System",
+                    vec![],
+                    vec![
+                        evtx_el_attr(
+                            "Provider",
+                            vec![("Name", "Microsoft-Windows-Sysmon")],
+                            vec![],
+                        ),
+                        evtx_el("EventID", vec![TNode::Val("1".into())]),
+                        evtx_el_attr(
+                            "TimeCreated",
+                            vec![("SystemTime", "2026-08-30T10:00:07.1230000Z")],
+                            vec![],
+                        ),
+                        evtx_el("EventRecordID", vec![TNode::Val("77".into())]),
+                        evtx_el(
+                            "Channel",
+                            vec![TNode::Val("Microsoft-Windows-Sysmon/Operational".into())],
+                        ),
+                        evtx_el_attr("Execution", vec![("ProcessID", "4411")], vec![]),
+                        evtx_el("Computer", vec![TNode::Val("DESK".into())]),
+                    ],
+                ),
+                evtx_el(
+                    "EventData",
+                    vec![
+                        evtx_data("UtcTime", "2026-08-30 10:00:07.123"),
+                        evtx_data("ProcessId", "4411"),
+                        evtx_data("Image", r"C:\Windows\System32\cmd.exe"),
+                        evtx_data("CommandLine", "cmd.exe /c rmdir /s /q build"),
+                        evtx_data("ParentProcessId", "4400"),
+                        evtx_data("ParentImage", r"C:\Users\dev\Cursor.exe"),
+                        evtx_data("User", r"DESK\dev"),
+                    ],
+                ),
+            ],
+        );
+        fx.write_node(&sysmon);
+        let file = fx.finish(77, 134_000_000_000_000_000);
+        let p = write_tmp_bytes("native.evtx", &file);
+        let res = load(&p, Format::Evtx).unwrap();
+        assert_eq!(res.records.len(), 1, "problems: {:?}", res.problems);
+        let r = &res.records[0];
+        assert_eq!(r.kind, "process");
+        assert_eq!(r.cmdline, "cmd.exe /c rmdir /s /q build");
+        assert_eq!(r.pid, 4411);
+        assert_eq!(r.ppid, 4400);
+        assert_eq!(r.exe, r"C:\Windows\System32\cmd.exe");
+        assert_eq!(r.seq, 77);
+        assert_eq!(r.seq_domain, "evtx/Microsoft-Windows-Sysmon/Operational");
+        assert_eq!(r.host, "DESK");
+    }
+
+    fn pcap_packet(sec: u32, usec: u32, frame: &[u8]) -> Vec<u8> {
+        let mut out = Vec::new();
+        out.extend_from_slice(&sec.to_le_bytes());
+        out.extend_from_slice(&usec.to_le_bytes());
+        out.extend_from_slice(&(frame.len() as u32).to_le_bytes());
+        out.extend_from_slice(&(frame.len() as u32).to_le_bytes());
+        out.extend_from_slice(frame);
+        out
+    }
+
+    fn eth_ipv4_tcp(sport: u16, dport: u16, flags: u8, payload: &[u8]) -> Vec<u8> {
+        let mut f = Vec::new();
+        f.extend_from_slice(&[0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff]);
+        f.extend_from_slice(&[0x11, 0x22, 0x33, 0x44, 0x55, 0x66]);
+        f.extend_from_slice(&0x0800u16.to_be_bytes());
+        let total = 20 + 20 + payload.len();
+        f.push(0x45);
+        f.push(0);
+        f.extend_from_slice(&(total as u16).to_be_bytes());
+        f.extend_from_slice(&0u16.to_be_bytes());
+        f.extend_from_slice(&0x4000u16.to_be_bytes());
+        f.push(64);
+        f.push(6);
+        f.extend_from_slice(&0u16.to_be_bytes());
+        f.extend_from_slice(&[10, 0, 0, 1]);
+        f.extend_from_slice(&[93, 184, 216, 34]);
+        f.extend_from_slice(&sport.to_be_bytes());
+        f.extend_from_slice(&dport.to_be_bytes());
+        f.extend_from_slice(&1u32.to_be_bytes());
+        f.extend_from_slice(&0u32.to_be_bytes());
+        f.push(0x50);
+        f.push(flags);
+        f.extend_from_slice(&0u16.to_be_bytes());
+        f.extend_from_slice(&0u16.to_be_bytes());
+        f.extend_from_slice(&0u16.to_be_bytes());
+        f.extend_from_slice(payload);
+        f
+    }
+
+    #[test]
+    fn pcap_http_and_dns() {
+        let mut cap = Vec::new();
+        cap.extend_from_slice(&0xa1b2_c3d4u32.to_le_bytes()); // little-endian magic
+        cap.extend_from_slice(&2u16.to_le_bytes());
+        cap.extend_from_slice(&4u16.to_le_bytes());
+        cap.extend_from_slice(&0i32.to_le_bytes());
+        cap.extend_from_slice(&0u32.to_le_bytes());
+        cap.extend_from_slice(&65535u32.to_le_bytes());
+        cap.extend_from_slice(&1u32.to_le_bytes()); // Ethernet
+        let http = b"GET /x HTTP/1.1\r\nHost: example.com\r\nUser-Agent: test\r\n\r\n";
+        cap.extend_from_slice(&pcap_packet(
+            1788084007,
+            123000,
+            &eth_ipv4_tcp(53514, 80, 0x18, http),
         ));
-        assert!(matches!(
-            load(&p, Format::K8s),
-            Err(EndpointError::Unsupported { .. })
-        ));
-        assert!(matches!(
-            load(&p, Format::M365),
-            Err(EndpointError::Unsupported { .. })
-        ));
-        assert!(matches!(
-            load(&p, Format::Plaso),
-            Err(EndpointError::Unsupported { .. })
-        ));
-        assert!(matches!(
-            load(&p, Format::Pcap),
-            Err(EndpointError::Unsupported { .. })
-        ));
+        // DNS query over UDP
+        let mut dns = Vec::new();
+        dns.extend_from_slice(&0x1234u16.to_be_bytes());
+        dns.extend_from_slice(&0x0100u16.to_be_bytes());
+        dns.extend_from_slice(&1u16.to_be_bytes());
+        dns.extend_from_slice(&0u16.to_be_bytes());
+        dns.extend_from_slice(&0u16.to_be_bytes());
+        dns.extend_from_slice(&0u16.to_be_bytes());
+        for label in ["example", "com"] {
+            dns.push(label.len() as u8);
+            dns.extend_from_slice(label.as_bytes());
+        }
+        dns.push(0);
+        dns.extend_from_slice(&1u16.to_be_bytes());
+        dns.extend_from_slice(&1u16.to_be_bytes());
+        let mut udp = Vec::new();
+        udp.extend_from_slice(&53514u16.to_be_bytes());
+        udp.extend_from_slice(&53u16.to_be_bytes());
+        udp.extend_from_slice(&((8 + dns.len()) as u16).to_be_bytes());
+        udp.extend_from_slice(&0u16.to_be_bytes());
+        udp.extend_from_slice(&dns);
+        let mut frame = Vec::new();
+        frame.extend_from_slice(&[0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff]);
+        frame.extend_from_slice(&[0x11, 0x22, 0x33, 0x44, 0x55, 0x66]);
+        frame.extend_from_slice(&0x0800u16.to_be_bytes());
+        let total = 20 + 8 + dns.len();
+        frame.push(0x45);
+        frame.push(0);
+        frame.extend_from_slice(&(total as u16).to_be_bytes());
+        frame.extend_from_slice(&0u16.to_be_bytes());
+        frame.extend_from_slice(&0x4000u16.to_be_bytes());
+        frame.push(64);
+        frame.push(17);
+        frame.extend_from_slice(&0u16.to_be_bytes());
+        frame.extend_from_slice(&[10, 0, 0, 1]);
+        frame.extend_from_slice(&[8, 8, 8, 8]);
+        frame.extend_from_slice(&udp);
+        cap.extend_from_slice(&pcap_packet(1788084010, 0, &frame));
+        let p = write_tmp_bytes("cap.pcap", &cap);
+        let res = load(&p, Format::Pcap).unwrap();
+        assert_eq!(res.records.len(), 2, "problems: {:?}", res.problems);
+        assert_eq!(res.records[0].kind, "network");
+        assert_eq!(res.records[0].dest_ip, "93.184.216.34");
+        assert_eq!(res.records[0].dest_port, 80);
+        assert_eq!(res.records[0].dest_host, "example.com");
+        assert_eq!(res.records[0].url, "/x");
+        assert_eq!(res.records[1].kind, "dns");
+        assert_eq!(res.records[1].dest_host, "example.com");
+        assert_eq!(res.records[1].operation, "A");
+    }
+
+    #[test]
+    fn k8s_audit_load() {
+        let log = concat!(
+            r#"{"auditID":"abc","verb":"delete","stage":"RequestReceived","requestReceivedTimestamp":"2026-08-30T10:00:07Z","objectRef":{"resource":"pods","namespace":"default","name":"web-1"},"user":{"username":"dev"},"sourceIPs":["10.0.0.5"]}"#,
+            "\n",
+            r#"{"auditID":"abc","verb":"delete","stage":"ResponseComplete","requestReceivedTimestamp":"2026-08-30T10:00:07Z","objectRef":{"resource":"pods","namespace":"default","name":"web-1"},"user":{"username":"dev"},"sourceIPs":["10.0.0.5"],"responseStatus":{"code":200}}"#,
+            "\n",
+        );
+        let p = write_tmp("k8s.jsonl", log);
+        assert_eq!(sniff(&p).unwrap(), Format::K8s);
+        let res = load(&p, Format::Auto).unwrap();
+        assert_eq!(res.records.len(), 1, "problems: {:?}", res.problems);
+        let r = &res.records[0];
+        assert_eq!(r.kind, "cloud");
+        assert_eq!(r.provider, "k8s");
+        assert_eq!(r.operation, "delete pods");
+        assert_eq!(r.resource, "default/web-1");
+        assert_eq!(r.user, "dev");
+        assert_eq!(r.source_ip, "10.0.0.5");
+    }
+
+    #[test]
+    fn m365_ual_load() {
+        let log = r#"{"CreationTime":"2026-08-30T10:00:07Z","Workload":"Exchange","RecordType":"MailboxLogon","Operation":"UserLoggedIn","UserId":"dev@contoso.com","ObjectId":"dev@contoso.com","ClientIP":"10.0.0.5","ResultStatus":"Success"}"#;
+        let p = write_tmp("m365.jsonl", log);
+        assert_eq!(sniff(&p).unwrap(), Format::M365);
+        let res = load(&p, Format::Auto).unwrap();
+        assert_eq!(res.records.len(), 1, "problems: {:?}", res.problems);
+        let r = &res.records[0];
+        assert_eq!(r.kind, "cloud");
+        assert_eq!(r.provider, "m365");
+        assert_eq!(r.operation, "UserLoggedIn");
+        assert_eq!(r.user, "dev@contoso.com");
+        assert_eq!(r.source_ip, "10.0.0.5");
+    }
+
+    #[test]
+    fn plaso_json_line_and_l2tcsv() {
+        let json = r#"{"timestamp":1788084007123000,"data_type":"chrome:history:page_visited","timestamp_desc":"Last Visited Time","url":"https://example.com/x","username":"dev","parser":"sqlite/chrome_27_history"}"#;
+        let p = write_tmp("plaso.jsonl", json);
+        assert_eq!(sniff(&p).unwrap(), Format::Plaso);
+        let res = load(&p, Format::Auto).unwrap();
+        assert_eq!(res.records.len(), 1, "problems: {:?}", res.problems);
+        assert_eq!(res.records[0].kind, "network");
+        assert_eq!(res.records[0].dest_host, "example.com");
+        assert_eq!(res.records[0].time, "2026-08-30T10:00:07.123Z");
+
+        let csv = concat!(
+            "date,time,timezone,MACB,source,sourcetype,type,user,host,short,desc,version,filename,inode,notes,format,extra\n",
+            "08/30/2026,10:00:07,UTC,....,WEBHIST,WEBHIST,Last Visited Time,dev,host1,short,Visited https://example.com/x,1.0,,0,,chrome,extra\n",
+        );
+        let p2 = write_tmp("plaso.csv", csv);
+        assert_eq!(sniff(&p2).unwrap(), Format::Plaso);
+        let res2 = load(&p2, Format::Auto).unwrap();
+        assert_eq!(res2.records.len(), 1, "problems: {:?}", res2.problems);
+        assert_eq!(res2.records[0].kind, "network");
+        assert_eq!(res2.records[0].dest_host, "example.com");
+    }
+
+    #[test]
+    fn tetragon_load() {
+        let log = r#"{"time":"2026-08-30T10:00:07Z","node_name":"node-1","process_exec":{"process":{"pid":4101,"binary":"/usr/bin/curl","arguments":"-s http://x","exec_id":"e1","parent_exec_id":"e0","cwd":"/home/dev","uid":"1000","ns":{"pid":{"inum":123},"mnt":{"inum":456},"net":{"inum":789}}},"parent":{"pid":4100,"binary":"/usr/bin/bash"}}}"#;
+        let p = write_tmp("tetragon.jsonl", log);
+        assert_eq!(sniff(&p).unwrap(), Format::Tetragon);
+        let res = load(&p, Format::Auto).unwrap();
+        assert_eq!(res.records.len(), 1, "problems: {:?}", res.problems);
+        let r = &res.records[0];
+        assert_eq!(r.kind, "process");
+        assert_eq!(r.pid, 4101);
+        assert_eq!(r.ppid, 4100);
+        assert_eq!(r.exe, "/usr/bin/curl");
+        assert_eq!(r.cmdline, "/usr/bin/curl -s http://x");
+        assert_eq!(r.pid_ns, 123);
+        assert_eq!(r.mnt_ns, 456);
+        assert_eq!(r.net_ns, 789);
+        assert_eq!(r.host, "node-1");
     }
 
     #[test]

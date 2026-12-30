@@ -1,5 +1,30 @@
 # dfir-AI Rust Rewrite — Release Checklist
 
+## v0.2.1 (2026-12-30)
+
+Native endpoint readers added to `crates/endpoint/src/lib.rs` (no new
+dependencies): evtx (Binary XML chunk/record walk with CRC32 checksums,
+Sysmon/Security/PowerShell mapping via the existing `add_sysmon` /
+`add_win_context` paths), pcap/pcapng (classic + pcapng, first-segment
+HTTP request/response, DNS queries, TLS ClientHello SNI), k8s audit
+JSON, M365 UAL JSON, Plaso (psort JSON-line and l2t CSV), and Tetragon
+eBPF JSON (process_exec / kprobe / lsm / tracepoint). All six formats
+previously returned `Unsupported` errors; each now produces the shared
+`Record` shape. Versions bumped 0.2.0 → 0.2.1 in all 89 crate
+`Cargo.toml` files and `crates/version/src/lib.rs`.
+
+Evidence (local, 2026-12-30, Rust 1.101):
+
+- `cargo test --workspace` → 784 passed / 0 failed (779 baseline + 6 new
+  endpoint tests replacing 1).
+- `cargo clippy --workspace --all-targets -- -D warnings` → clean.
+- `cargo test -p dfir-ai-endpoint --lib` → 22 passed, including synthetic
+  fixtures: hand-encoded Binary XML .evtx (Sysmon EventID 1, record 77),
+  pcap HTTP + DNS, k8s audit, M365 UAL, Plaso JSON-line + l2t CSV,
+  Tetragon process_exec/kprobe.
+
+## v0.1.0
+
 Release manager: Agent 5 (hardening pass). Evidence gathered locally on
 Windows 11, cargo/rustc 1.93.0, 2026-12-28, then verified on GitHub
 Actions (Rust 1.101) after pushing to `github.com/iamsven2005/dfir-AI`

@@ -268,17 +268,6 @@ fn content_text(content: Option<&serde_json::Value>) -> String {
     parts.join("\n")
 }
 
-impl Default for TranscriptTurn {
-    fn default() -> Self {
-        Self {
-            prompt: String::new(),
-            response: String::new(),
-            model_id: None,
-            timestamp: None,
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

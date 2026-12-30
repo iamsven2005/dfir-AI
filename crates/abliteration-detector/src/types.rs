@@ -57,7 +57,7 @@ pub enum AbliterationSignature {
     },
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TranscriptTurn {
     #[serde(default)]
     pub prompt: String,
