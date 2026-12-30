@@ -948,13 +948,19 @@ mod tests {
     use rusqlite::Connection as Conn;
 
     fn make_db(sql: &str) -> Vec<u8> {
+        // Unique per call: pid + nanos alone collide when two tests run in
+        // parallel on a coarse-grained clock (Windows), so the second
+        // `CREATE TABLE` hits the first test's file.
+        static COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let seq = COUNTER.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         let path = std::env::temp_dir().join(format!(
-            "dfir-ai-codexdb-test-{}-{}",
+            "dfir-ai-codexdb-test-{}-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .unwrap()
-                .as_nanos()
+                .as_nanos(),
+            seq
         ));
         let conn = Conn::open(&path).unwrap();
         conn.execute_batch(sql).unwrap();
