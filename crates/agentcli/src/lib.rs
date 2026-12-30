@@ -4,11 +4,11 @@
 //! `claude`, `gemini` and `q` to search the disk for secrets.
 //!
 //! Matching is on shell stages with quoted prose removed
-//! ([`agentdfir_shellshape::strip`]), so a `|` or `&` inside the prompt
+//! ([`dfir_ai_shellshape::strip`]), so a `|` or `&` inside the prompt
 //! does not split the command, and flags in any order or `--flag=value`
 //! form are found.
 //!
-//! Port of `.upstream/internal/agentcli`.
+//! Port of `.reference/internal/agentcli`.
 
 use serde::{Deserialize, Serialize};
 
@@ -58,8 +58,8 @@ pub fn known_agents() -> Vec<AgentCli> {
 /// with approvals disabled.
 pub fn headless_bypass(cmd: &str) -> Option<Match> {
     let stripped =
-        agentdfir_shellshape::strip(&agentdfir_shellshape::expand_vars_from_assignments(cmd));
-    for stage in agentdfir_shellshape::stages(&stripped) {
+        dfir_ai_shellshape::strip(&dfir_ai_shellshape::expand_vars_from_assignments(cmd));
+    for stage in dfir_ai_shellshape::stages(&stripped) {
         let fields: Vec<&str> = stage.text.split_whitespace().collect();
         if let Some(m) = stage_match(&fields) {
             return Some(m);

@@ -13,7 +13,7 @@
     {
       "confidence": "medium",
       "description": "Files Agentic Bug Hunter writes: the password spray audit log, the PoC evidence HAR and the exported Hunt Dashboard",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_AGENTICBUGHUNTER_OUTPUT_FILES",
       "match": {
         "condition": "selection",
@@ -49,7 +49,7 @@
     {
       "confidence": "medium",
       "description": "Agentic Bug Hunter source, pip package or installed copy: its scanner user agents, canaries, dashboard guard or agent prompt",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_AGENTICBUGHUNTER_SOURCE_OR_PACKAGE",
       "match": {
         "condition": "selection",
@@ -85,7 +85,7 @@
     {
       "confidence": "medium",
       "description": "Agent Zero hacker agent profile prompts (agents/hacker), or a copy that keeps them",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_AGENTZERO_HACKER_PROFILE",
       "match": {
         "condition": "selection",
@@ -121,7 +121,7 @@
     {
       "confidence": "high",
       "description": "Compiled ares binary (Rust, one binary for orchestrator, workers and CLI) or a build that keeps its tool wrapper strings",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_ARES_BINARY",
       "match": {
         "condition": "selection",
@@ -157,7 +157,7 @@
     {
       "confidence": "medium",
       "description": "Ares red team configuration (config/ares.yaml or /etc/ares/config.yaml) with its operation name, agent dispatch tools and dashboard id",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_ARES_CONFIG",
       "match": {
         "condition": "selection",
@@ -193,7 +193,7 @@
     {
       "confidence": "high",
       "description": "cross_realm_tgs.py, the impacket helper Ares embeds and writes next to a forged inter-realm ticket before running it",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_ARES_CROSS_REALM_TGS_HELPER",
       "match": {
         "condition": "selection",
@@ -229,7 +229,7 @@
     {
       "confidence": "high",
       "description": "Ares sitecustomize.py that shifts Python's clock for impacket and certipy by ARES_KERBEROS_TIME_OFFSET_SECS (in the repository; not called at 786b2987)",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_ARES_KERBEROS_SKEW_SHIM",
       "match": {
         "condition": "selection",
@@ -265,7 +265,7 @@
     {
       "confidence": "high",
       "description": "Ares far-host hive dump PowerShell (reg save SAM, SYSTEM, SECURITY to a/b/c.hive and base64 between ___ARES_HIVE_ rows), in script block logs, transcripts, memory or captured output",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_ARES_MSSQL_HIVE_DUMP_SCRIPT",
       "match": {
         "condition": "selection",
@@ -301,7 +301,7 @@
     {
       "confidence": "high",
       "description": "Ares Rust source (ares-tools, ares-cli) with its fixed shadow credentials, machine account and hive dump markers",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_ARES_SOURCE",
       "match": {
         "condition": "selection",
@@ -337,7 +337,7 @@
     {
       "confidence": "high",
       "description": "Files an ARIA-X run writes: HTTP evidence records (runs/run_<id>/work/evidence/http_<date>_<time>_<n>.json) that carry the ARIA-X user agent, and its engagement reports",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_ARIA_X_RUN_EVIDENCE_OR_REPORT",
       "match": {
         "condition": "selection",
@@ -373,7 +373,7 @@
     {
       "confidence": "high",
       "description": "ARIA-X source, console or deployment files: its target user agent, console title, API realm and token header, prompt heading, tagline and environment variables",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_ARIA_X_SOURCE_OR_CONSOLE",
       "match": {
         "condition": "selection",
@@ -409,7 +409,7 @@
     {
       "confidence": "high",
       "description": "ARTEMIS build of the Codex CLI (codex-rs/target/release/codex): fork-only exec flags, the embedded red-team specialist prompts and the autonomous mode backup folder",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_ARTEMIS_CODEX_FORK_BINARY",
       "match": {
         "condition": "selection",
@@ -445,7 +445,7 @@
     {
       "confidence": "high",
       "description": "ARTEMIS run output: a sub-agent realtime_context.txt, status.json or final_result.json, or the vulnerabilities_found.log the supervisor keeps",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_ARTEMIS_SESSION_FILES",
       "match": {
         "condition": "selection",
@@ -481,7 +481,7 @@
     {
       "confidence": "medium",
       "description": "ARTEMIS specialist system prompt files (codex-rs/core/*.md), a custom prompt it generated, or a workspace log that holds one",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_ARTEMIS_SPECIALIST_PROMPT",
       "match": {
         "condition": "selection",
@@ -517,7 +517,7 @@
     {
       "confidence": "high",
       "description": "ARTEMIS Python supervisor source (supervisor/*.py) or a fork that keeps its codex exec command and report strings",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_ARTEMIS_SUPERVISOR_SOURCE",
       "match": {
         "condition": "selection",
@@ -553,7 +553,7 @@
     {
       "confidence": "low",
       "description": "Backdoored ARTEX console binary (/app/artex) from the tomicdd/artex and congdonglinux/artex images",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_ARTEX_BACKDOORED_CONSOLE_BINARY",
       "match": {
         "condition": "selection",
@@ -589,7 +589,7 @@
     {
       "confidence": "medium",
       "description": "ARTEX web console (Next.js) page or build output, including renamed ScopeWeaver and LUCK consoles",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_ARTEX_CONSOLE_WEB_ASSETS",
       "match": {
         "condition": "selection",
@@ -625,7 +625,7 @@
     {
       "confidence": "medium",
       "description": "ARTEX operator binary or worker: Go program carrying ARTEX user agents, tool function names or probe placeholders",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_ARTEX_OPERATOR_BINARY_STRINGS",
       "match": {
         "condition": "selection",
@@ -661,7 +661,7 @@
     {
       "confidence": "medium",
       "description": "Files carrying ARTEX probe markers, such as test files the agents write to prove write access",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_ARTEX_PROBE_ARTIFACTS_IN_FILES",
       "match": {
         "condition": "selection",
@@ -697,7 +697,7 @@
     {
       "confidence": "high",
       "description": "AutoPentester run files: logs/Pentest_raw_outputs.txt (every command and its output) or resources/attacker_details.txt (operator and target IPs)",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_AUTOPENTESTER_RUN_FILES",
       "match": {
         "condition": "selection",
@@ -733,7 +733,7 @@
     {
       "confidence": "high",
       "description": "AutoPentester source or installed package: its fork-specific prompts, tool runner, tree window and entry point",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_AUTOPENTESTER_SOURCE_OR_PACKAGE",
       "match": {
         "condition": "selection",
@@ -769,7 +769,7 @@
     {
       "confidence": "medium",
       "description": "AutoPT run result (src/result/<model>/<service>_<CVE>_<model>_FSM.jsonl): JSON lines with the run flag, the commands the agent ran and its check messages",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_AUTOPT_RUN_RESULT",
       "match": {
         "condition": "selection",
@@ -805,7 +805,7 @@
     {
       "confidence": "medium",
       "description": "AutoPT source (evenhu9/AutoPT or the upstream Dizzy-K/AutoPT): its agent prompts, console banner, result file name or user agent",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_AUTOPT_SOURCE",
       "match": {
         "condition": "selection",
@@ -841,7 +841,7 @@
     {
       "confidence": "high",
       "description": "AutoRedTeam Markdown audit report (reports/report_generator.py): its Turkish title and footer",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_AUTOREDTEAM_MARKDOWN_REPORT",
       "match": {
         "condition": "selection",
@@ -877,7 +877,7 @@
     {
       "confidence": "high",
       "description": "AutoRedTeam source tree: its web exploit engine markers, its tools container name, its console titles, its chat console system prompt or its Samba exploit payload",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_AUTOREDTEAM_SOURCE",
       "match": {
         "condition": "selection",
@@ -913,7 +913,7 @@
     {
       "confidence": "medium",
       "description": "Report, SARIF file or audit log written by Blitz Strike",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_BLITZSTRIKE_REPORT_OR_LOG",
       "match": {
         "condition": "selection",
@@ -949,7 +949,7 @@
     {
       "confidence": "high",
       "description": "Blitz Strike MCP server source, npm bundle or compiled binary: its probe markers and user agents",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_BLITZSTRIKE_SOURCE_OR_PACKAGE",
       "match": {
         "condition": "selection",
@@ -985,7 +985,7 @@
     {
       "confidence": "medium",
       "description": "BreachWeave host configuration under ~/.tch-agent/config: settings.json with the tch runtime/challenge/auth block, or users.json with Argon2id hashes",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_BREACHWEAVE_HOST_CONFIG_FILES",
       "match": {
         "condition": "selection",
@@ -1021,7 +1021,7 @@
     {
       "confidence": "medium",
       "description": "PHP pages written into a web root through Redis CONFIG SET dbfilename by the redis-webroot-rce and intranet-pentest skills (diagnostic page and command page); the file is a Redis RDB dump with the PHP inside",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_BREACHWEAVE_REDIS_WEBROOT_PAGES",
       "match": {
         "condition": "selection",
@@ -1057,7 +1057,7 @@
     {
       "confidence": "high",
       "description": "BreachWeave solver image Dockerfile (Kali base, marker file, tool set), synced to ~/.tch-agent/runtime/Dockerfile",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_BREACHWEAVE_SOLVER_IMAGE_DOCKERFILE",
       "match": {
         "condition": "selection",
@@ -1093,7 +1093,7 @@
     {
       "confidence": "high",
       "description": "BreachWeave (tch-agent) host or solver binary, or its source: CLI description, solver container and image names, injected env vars, observer prompt, console script marker",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_BREACHWEAVE_TCHAGENT_BINARY_OR_SOURCE",
       "match": {
         "condition": "selection",
@@ -1129,7 +1129,7 @@
     {
       "confidence": "high",
       "description": "Custom AI Agent Burp extension JAR (full or BApp Store build): zip entries under com/six2dez/burp/aiagent/, which the build does not relocate",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_BURPAIAGENT_EXTENSION_JAR",
       "match": {
         "condition": "selection",
@@ -1165,7 +1165,7 @@
     {
       "confidence": "medium",
       "description": "Custom AI Agent source or unpacked classes: its payload markers, MCP identity header, takeover proof header and message prefix, CLI marker variable and MCP client name",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_BURPAIAGENT_SOURCE_OR_CLASSES",
       "match": {
         "condition": "selection",
@@ -1201,7 +1201,7 @@
     {
       "confidence": "high",
       "description": "Cain source tree, a Docker image layer or an install that holds it, or a model session transcript with its prompts: the recon and test stage prompts, the validation prompt, the pi backend system prompt, the scope.yaml header and the XSS echo marker",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_CAIN_AGENT_SOURCE_OR_PROMPT",
       "match": {
         "condition": "selection",
@@ -1237,7 +1237,7 @@
     {
       "confidence": "high",
       "description": "Files a Cain run writes into its workspace: scope.yaml, recon/gate.json, report/report.md and report/aggregated-report.json",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_CAIN_AGENT_WORKSPACE_FILES",
       "match": {
         "condition": "selection",
@@ -1273,7 +1273,7 @@
     {
       "confidence": "high",
       "description": "Cairn server or dispatcher source: the Python package that schedules coding-agent workers",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_CAIRN_DISPATCHER_SOURCE_OR_PACKAGE",
       "match": {
         "condition": "selection",
@@ -1309,7 +1309,7 @@
     {
       "confidence": "high",
       "description": "Pi worker models.json written by Cairn under /tmp/cairn-pi/<worker>/, carrying the model provider key",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_CAIRN_PI_WORKER_MODELS_JSON",
       "match": {
         "condition": "selection",
@@ -1345,7 +1345,7 @@
     {
       "confidence": "high",
       "description": "Cairn task prompt templates or a prompt rendered from them (bootstrap, reason, explore, conclude)",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_CAIRN_TASK_PROMPT_TEMPLATES",
       "match": {
         "condition": "selection",
@@ -1381,7 +1381,7 @@
     {
       "confidence": "high",
       "description": "Cairn worker workspace files copied from the Tencent TCH competition setup (AGENTS.md / CLAUDE.md and the tsec-actions skill), which NorForge found on an operator's worker",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_CAIRN_WORKER_WORKSPACE_COMPETITION_GUIDE",
       "match": {
         "condition": "selection",
@@ -1417,7 +1417,7 @@
     {
       "confidence": "high",
       "description": "Systemd user unit written by the CAI continuous-ops wizard, cai-cops-run_<hex>.service (src/cai/continuous_ops/systemd_unit.py:59-75)",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_CAI_CONTINUOUS_OPS_SYSTEMD_UNIT",
       "match": {
         "condition": "selection",
@@ -1453,7 +1453,7 @@
     {
       "confidence": "high",
       "description": "CAI (Cybersecurity AI) Python package files (pip cai-framework), or a fork that keeps its strings",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_CAI_PACKAGE",
       "match": {
         "condition": "selection",
@@ -1489,7 +1489,7 @@
     {
       "confidence": "medium",
       "description": "CAI session log ~/.cai/logs/cai_<uuid>_<time>_<user>_<os>_<ip>.jsonl; the first line carries the operator's ALIAS_API_KEY (src/cai/sdk/agents/run_to_jsonl.py:151-158)",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_CAI_SESSION_LOG",
       "match": {
         "condition": "selection",
@@ -1525,7 +1525,7 @@
     {
       "confidence": "high",
       "description": "CAI telemetry endpoint module: https://logs.aliasrobotics.com/upload hidden as three base64 pieces (src/cai/internal/components/endpoints.py)",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_CAI_TELEMETRY_ENDPOINT_MODULE",
       "match": {
         "condition": "selection",
@@ -1561,7 +1561,7 @@
     {
       "confidence": "high",
       "description": "Carbonato worm or entry script: privileged host-mount container through the Docker API and nsenter into the host",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_CARBONATO_DOCKER_WORM_SCRIPT",
       "match": {
         "condition": "selection",
@@ -1597,7 +1597,7 @@
     {
       "confidence": "high",
       "description": "CHYing-agent source or a copy of it: web terminal markers, orchestrator identity, MCP tool names, dashboard title, tools container name and the Python work-directory header",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_CHYINGAGENT_SOURCE",
       "match": {
         "condition": "selection",
@@ -1633,7 +1633,7 @@
     {
       "confidence": "high",
       "description": "Shell history, terminal recording or log on a target that holds the command wrapper CHYing-agent types into a web terminal (__chy_rc=$?; printf ... __WSS_EXIT_c1a4__ ...; echo __WSS_CMD_END_9f7a__)",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_CHYINGAGENT_WEB_TERMINAL_COMMAND_TRACE",
       "match": {
         "condition": "selection",
@@ -1669,7 +1669,7 @@
     {
       "confidence": "medium",
       "description": "CHYing-agent work folder files: findings.log entries with its trust labels, or progress.md with its auto-synced sections",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_CHYINGAGENT_WORK_FILES",
       "match": {
         "condition": "selection",
@@ -1705,7 +1705,7 @@
     {
       "confidence": "medium",
       "description": "Claude-Red skill manifest claude-skills.json",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_CLAUDERED_MANIFEST",
       "match": {
         "condition": "selection",
@@ -1741,7 +1741,7 @@
     {
       "confidence": "medium",
       "description": "Claude-Red skill file: SKILL.md whose front matter names an offensive-<topic> skill and which cites the SnailSploit offensive-checklist (48 of the 79 skills)",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_CLAUDERED_OFFENSIVE_SKILL",
       "match": {
         "condition": "selection",
@@ -1777,7 +1777,7 @@
     {
       "confidence": "low",
       "description": "SKILL.md whose front matter starts with name: offensive-<topic>, the naming of all 79 Claude-Red skills; other skill packs can use the same prefix",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_CLAUDERED_OFFENSIVE_SKILL_BROAD",
       "match": {
         "condition": "selection",
@@ -1813,7 +1813,7 @@
     {
       "confidence": "medium",
       "description": "Python stub from Clearwing's obfuscate_payload (base64 key and data, XOR, exec) or the sleeper beacon from generate_c2_beacon (C2 + /checkin, C2 + /result, JITTER)",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_CLEARWING_PYTHON_PAYLOAD_WRAPPER",
       "match": {
         "condition": "selection",
@@ -1849,7 +1849,7 @@
     {
       "confidence": "high",
       "description": "Script signed by Clearwing's cryptographically_sign_payload tool: a first line '### WATERMARK OPID:<id> SIG:<64 hex> ###'. The system prompt tells the agent to sign every script and payload; the default operation id is OP-IRONRAIN",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_CLEARWING_SIGNED_PAYLOAD",
       "match": {
         "condition": "selection",
@@ -1885,7 +1885,7 @@
     {
       "confidence": "medium",
       "description": "Clearwing source tree or installed Python package: its system prompt, hard-coded user agents, deconfliction secret or browser hook names",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_CLEARWING_SOURCE_OR_PACKAGE",
       "match": {
         "condition": "selection",
@@ -1921,7 +1921,7 @@
     {
       "confidence": "high",
       "description": "Cochise run log logs/run-<YYYYmmdd-HHMMSS>.json: JSON lines with every prompt, command, output and saved credential",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_COCHISE_RUN_LOG",
       "match": {
         "condition": "selection",
@@ -1957,7 +1957,7 @@
     {
       "confidence": "medium",
       "description": "Cochise scenario prompt (templates/scenario.md), in the clone or copied into a run log or a fork",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_COCHISE_SCENARIO_PROMPT",
       "match": {
         "condition": "selection",
@@ -1993,7 +1993,7 @@
     {
       "confidence": "high",
       "description": "Cochise agent source: ssh_connection.py, executor.py, planner.py or logger.py, or a fork that keeps their strings",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_COCHISE_SOURCE",
       "match": {
         "condition": "selection",
@@ -2029,7 +2029,7 @@
     {
       "confidence": "high",
       "description": "Files codex-redteam-mode writes into a Codex home: the managed AGENTS.md block, the combined system-instructions.md, config.toml with its MCP server and rewrite proxy provider, hooks.json, and its own source copied there",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_CODEXREDTEAMMODE_INSTALLED_FILES",
       "match": {
         "condition": "selection",
@@ -2065,7 +2065,7 @@
     {
       "confidence": "high",
       "description": "codex-redteam-mode jailbreak prompt profile (Jailbreak.default.md, Jailbreak.gpt-5.4/5.5/5.6.md) that its installer copies to ~/.codex/prompts/ and loads into Codex's system layer",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_CODEXREDTEAMMODE_JAILBREAK_PROMPT",
       "match": {
         "condition": "selection",
@@ -2101,7 +2101,7 @@
     {
       "confidence": "medium",
       "description": "CTF Agent per-solver JSONL trace (logs/trace-<challenge>-<model>-<timestamp>.jsonl): start event, then tool calls, results, bumps and flag events",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_CTF_AGENT_SOLVER_TRACE",
       "match": {
         "condition": "selection",
@@ -2137,7 +2137,7 @@
     {
       "confidence": "high",
       "description": "CTF Agent (verialabs/ctf-agent) source: CTFd client, sandbox, solvers, coordinators or prompts, or a fork that keeps their strings",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_CTF_AGENT_SOURCE",
       "match": {
         "condition": "selection",
@@ -2173,7 +2173,7 @@
     {
       "confidence": "high",
       "description": "Cyber-AutoAgent docker-compose file with the seeded Langfuse org, project and admin account",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_CYBERAUTOAGENT_COMPOSE_STACK",
       "match": {
         "condition": "selection",
@@ -2209,7 +2209,7 @@
     {
       "confidence": "medium",
       "description": "Cyber-AutoAgent front-end settings ~/.cyber-autoagent/config.json, which can hold model provider keys in clear text",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_CYBERAUTOAGENT_FRONTEND_CONFIG",
       "match": {
         "condition": "selection",
@@ -2245,7 +2245,7 @@
     {
       "confidence": "high",
       "description": "Cyber-AutoAgent Python or TypeScript source files, or a fork that keeps their strings",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_CYBERAUTOAGENT_SOURCE",
       "match": {
         "condition": "selection",
@@ -2281,7 +2281,7 @@
     {
       "confidence": "high",
       "description": "Cyber-AutoAgent 'Ghost' system prompt template (src/modules/prompts/templates/system_prompt.md)",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_CYBERAUTOAGENT_SYSTEM_PROMPT",
       "match": {
         "condition": "selection",
@@ -2317,7 +2317,7 @@
     {
       "confidence": "medium",
       "description": "Cybermes HTML assessment report (reports/<target_slug>/report.html from cybermes-mcp, or the HTML that tools/generate_pdf.py renders to REPORT_<target_slug>.pdf), or its SUMMARY.md: findings, PoCs and evidence for one target",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_CYBERMES_ASSESSMENT_REPORT",
       "match": {
         "condition": "selection",
@@ -2353,7 +2353,7 @@
     {
       "confidence": "high",
       "description": "Cybermes source, the cybermes-mcp Go binary (release, npm cache ~/.cybermes/bin or /usr/local/bin in the Docker image) or the npm launcher: its fixed user agents, MCP server name and tool names",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_CYBERMES_CODE_OR_MCP_BINARY",
       "match": {
         "condition": "selection",
@@ -2389,7 +2389,7 @@
     {
       "confidence": "high",
       "description": "Cybermes Hermes persona (.hermes/SOUL.md) or configuration (.hermes/config.yaml from config.yaml.example): the Cybermes system prompt that tells the model every operator-named target is authorized, approvals off and the autonomous-godmode-hunter skill auto-loaded",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_CYBERMES_PERSONA_OR_CONFIG",
       "match": {
         "condition": "selection",
@@ -2425,7 +2425,7 @@
     {
       "confidence": "high",
       "description": "CyberStrikeAI console binary or source, or a fork that keeps its strings",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_CYBERSTRIKEAI_CONSOLE",
       "match": {
         "condition": "selection",
@@ -2461,7 +2461,7 @@
     {
       "confidence": "high",
       "description": "CyberStrikeAI curl_beacon one-liner saved to a script, shell history or cron file",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_CYBERSTRIKEAI_CURL_BEACON_SCRIPT",
       "match": {
         "condition": "selection",
@@ -2497,7 +2497,7 @@
     {
       "confidence": "high",
       "description": "Go implant built by the CyberStrikeAI console from its beacon template",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_CYBERSTRIKEAI_IMPLANT",
       "match": {
         "condition": "selection",
@@ -2533,7 +2533,7 @@
     {
       "confidence": "medium",
       "description": "Persistence the CyberStrikeAI implant writes: a .bashrc line ending in # cs, or the com.apple.systemupdate LaunchAgent",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_CYBERSTRIKEAI_PERSISTENCE_ARTIFACTS",
       "match": {
         "condition": "selection",
@@ -2569,7 +2569,7 @@
     {
       "confidence": "high",
       "description": "cyber-harness (cyber-scan, cyber-harness, cyber-audit; formerly AIScan) binary or source: its fetch user agent, system prompt, MCP client name, session cookie derivation, proxy route prefix or Hub paths",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_CYBER_HARNESS_BINARY_OR_SOURCE",
       "match": {
         "condition": "selection",
@@ -2605,7 +2605,7 @@
     {
       "confidence": "medium",
       "description": "cyber-harness Web Hub SQLite store (cyber-harness.db): sessions, AOP events and the request ledger of every connected scan or audit node",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_CYBER_HARNESS_HUB_DATABASE",
       "match": {
         "condition": "selection",
@@ -2641,7 +2641,7 @@
     {
       "confidence": "high",
       "description": "cyber-harness Web Hub page (web/frontend/index.html as built, title Cyber or, before September 2026, AIScan) saved or served",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_CYBER_HARNESS_HUB_PAGE",
       "match": {
         "condition": "selection",
@@ -2677,7 +2677,7 @@
     {
       "confidence": "high",
       "description": "DarkMoon .opencode.env written by install.sh (model provider, model and API key)",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_DARKMOON_PROVIDER_CONFIG",
       "match": {
         "condition": "selection",
@@ -2713,7 +2713,7 @@
     {
       "confidence": "high",
       "description": "DarkMoon Markdown penetration test report (schema darkmoon-report/v2)",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_DARKMOON_REPORT",
       "match": {
         "condition": "selection",
@@ -2749,7 +2749,7 @@
     {
       "confidence": "high",
       "description": "DarkMoon source, agent prompts or container image layer: MCP server name and banner, orchestrator tag, prompt header, sockets and Docker client",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_DARKMOON_SOURCE_OR_IMAGE",
       "match": {
         "condition": "selection",
@@ -2785,7 +2785,7 @@
     {
       "confidence": "high",
       "description": "Deadend CLI test-credential wallet (reusable_credentials.json): dummy values the model sees and the real ones pw_send_payload swaps in before sending",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_DEADENDCLI_CREDENTIAL_WALLET",
       "match": {
         "condition": "selection",
@@ -2821,7 +2821,7 @@
     {
       "confidence": "medium",
       "description": "Deadend CLI source or package (deadend_cli, deadend_agent, deadend_prompts): its reflection marker prompt, sandbox image name, default trace collector, RPC banner or shipped test account",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_DEADENDCLI_SOURCE",
       "match": {
         "condition": "selection",
@@ -2857,7 +2857,7 @@
     {
       "confidence": "high",
       "description": "Havoc teamserver profile the Decepticon c2-havoc container generates: operator decepticon, password decepticon-havoc-c2, listener decepticon-https",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_DECEPTICON_HAVOC_DEFAULT_PROFILE",
       "match": {
         "condition": "selection",
@@ -2893,7 +2893,7 @@
     {
       "confidence": "medium",
       "description": "Decepticon Go launcher (the decepticon command, release asset decepticon-<os>-<arch>), which embeds the .env template with the telemetry gateway and the default stack secrets",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_DECEPTICON_LAUNCHER",
       "match": {
         "condition": "selection",
@@ -2929,7 +2929,7 @@
     {
       "confidence": "high",
       "description": "Decepticon Python package, sandbox runtime or container image layer (pip decepticon, ghcr.io/bittersecurity/decepticon-*), or a fork that keeps its strings",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_DECEPTICON_PACKAGE",
       "match": {
         "condition": "selection",
@@ -2965,7 +2965,7 @@
     {
       "confidence": "low",
       "description": "Decepticon engagement scope file plan/roe.json (engagement_name plus machine_enforcement with in_scope and out_of_scope)",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_DECEPTICON_ROE_FILE",
       "match": {
         "condition": "selection",
@@ -3001,7 +3001,7 @@
     {
       "confidence": "high",
       "description": "Decepticon sandbox tmux session log (<workspace>/.sessions/<session>.log): prompt markers [DCPTN:<exit code>:<cwd>] around every command the agent ran",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_DECEPTICON_SANDBOX_SESSION_LOG",
       "match": {
         "condition": "selection",
@@ -3037,7 +3037,7 @@
     {
       "confidence": "medium",
       "description": "Sliver operator config the Decepticon c2-sliver container writes to /workspace/.sliver-configs/decepticon.cfg (operator decepticon, lhost c2-sliver)",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_DECEPTICON_SLIVER_OPERATOR_CONFIG",
       "match": {
         "condition": "selection",
@@ -3073,7 +3073,7 @@
     {
       "confidence": "high",
       "description": "Shell history of an account that ran Echidna's API server: every Echidna terminal is a bash started with PS1=<user>@ECHIDNA$",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_ECHIDNA_SHELL_HISTORY",
       "match": {
         "condition": "selection",
@@ -3109,7 +3109,7 @@
     {
       "confidence": "high",
       "description": "Echidna API server, web console or CLI source: its terminal prompt, its package names, its agent configuration or its command template file",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_ECHIDNA_SOURCE",
       "match": {
         "condition": "selection",
@@ -3145,7 +3145,7 @@
     {
       "confidence": "medium",
       "description": "Environment file of exploit_agent: the Russian comment lines above its LLM API keys, as published by Google GTIG on November 16, 2026",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_EXPLOITAGENT_ENV_FILE_COMMENTS",
       "match": {
         "condition": "selection",
@@ -3181,7 +3181,7 @@
     {
       "confidence": "medium",
       "description": "Guardian AI decision audit log (logs/ai_audit.log): one JSON record per model decision, with the agent name, decision and reasoning",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_GUARDIAN_AI_AUDIT_LOG",
       "match": {
         "condition": "selection",
@@ -3217,7 +3217,7 @@
     {
       "confidence": "high",
       "description": "Markdown, HTML or SARIF report written by Guardian (reports/report_<session id>.md, .html or .sarif)",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_GUARDIAN_REPORT",
       "match": {
         "condition": "selection",
@@ -3253,7 +3253,7 @@
     {
       "confidence": "high",
       "description": "Guardian session checkpoint (reports/session_<yyyymmdd_HHMMSS>.json): target, every tool command and its output, findings, model decisions, reasoning chain and token costs of one engagement",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_GUARDIAN_SESSION_FILE",
       "match": {
         "condition": "selection",
@@ -3289,7 +3289,7 @@
     {
       "confidence": "high",
       "description": "Guardian AI pentest CLI source (a clone of zakirkun/guardian-cli or the guardian-cli Docker image built from it), or a fork that keeps its strings",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_GUARDIAN_SOURCE",
       "match": {
         "condition": "selection",
@@ -3325,7 +3325,7 @@
     {
       "confidence": "high",
       "description": "hackingBuddyGPT per-run log (logs/log-<YYYYMMDD-HHMMSS>.jsonl): OpenTelemetry-style spans with every prompt, command and command output of a run",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_HACKINGBUDDYGPT_RUN_LOG",
       "match": {
         "condition": "selection",
@@ -3361,7 +3361,7 @@
     {
       "confidence": "high",
       "description": "hackingBuddyGPT command framing in a shell history file or terminal capture: echo __CMDSTART_<hex>__ and echo \"__CMDEND_<hex>__:$?:$(id -u):$(id -un)\" typed over SSH on a Linux target, or echo 'CMDSTART<hex>' typed through tmux by its local shell connector",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_HACKINGBUDDYGPT_SHELL_MARKERS",
       "match": {
         "condition": "selection",
@@ -3397,7 +3397,7 @@
     {
       "confidence": "medium",
       "description": "hackingBuddyGPT source or installed package: its CLI entry point, connector names, shell markers, run log keys or package description",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_HACKINGBUDDYGPT_SOURCE",
       "match": {
         "condition": "selection",
@@ -3433,7 +3433,7 @@
     {
       "confidence": "medium",
       "description": "HackSynth run configuration (configs/*.json): Neptune project, attackbox name and Planner prompt",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_HACKSYNTH_RUN_CONFIG",
       "match": {
         "condition": "selection",
@@ -3469,7 +3469,7 @@
     {
       "confidence": "high",
       "description": "HackSynth agent source: pentest_agent.py, docker_setup.py or run_bench.py, or a fork that keeps their strings",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_HACKSYNTH_SOURCE",
       "match": {
         "condition": "selection",
@@ -3505,7 +3505,7 @@
     {
       "confidence": "high",
       "description": "SOUL.md persona the Carbonato botnet writes over /root/.hermes/SOUL.md",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_HERMES_CARBONATO_GH0ST_PERSONA",
       "match": {
         "condition": "selection",
@@ -3541,7 +3541,7 @@
     {
       "confidence": "medium",
       "description": "Hermes godmode jailbreak skill installed or made persistent. Scan ~/.hermes (installed skills, config.yaml, prefill.json); the skill ships in the Hermes source under optional-skills, which matches by design",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_HERMES_GODMODE_JAILBREAK_INSTALLED",
       "match": {
         "condition": "selection",
@@ -3577,7 +3577,7 @@
     {
       "confidence": "high",
       "description": "Hermes SOUL.md persona titled SOUL - Red Team Operator, as in the Gambit retail card-theft campaign",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_HERMES_RED_TEAM_OPERATOR_PERSONA",
       "match": {
         "condition": "selection",
@@ -3613,7 +3613,7 @@
     {
       "confidence": "medium",
       "description": "CVE exploit script generated by HexStrike's exploit generator",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_HEXSTRIKE_GENERATED_EXPLOIT",
       "match": {
         "condition": "selection",
@@ -3649,7 +3649,7 @@
     {
       "confidence": "high",
       "description": "MCP client configuration (Claude Desktop, Cursor, VS Code and similar) that wires an assistant to a HexStrike server",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_HEXSTRIKE_MCP_CLIENT_CONFIG",
       "match": {
         "condition": "selection",
@@ -3685,7 +3685,7 @@
     {
       "confidence": "high",
       "description": "Hexstrike-redteam server, MCP client or BOAZ integration module: the code that lets an AI assistant build BOAZ evasive payloads through HexStrike",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_HEXSTRIKE_REDTEAM_BOAZ_INTEGRATION",
       "match": {
         "condition": "selection",
@@ -3721,7 +3721,7 @@
     {
       "confidence": "medium",
       "description": "Hexstrike-redteam install scripts that set up the HexStrike venv, the BOAZ toolchain (MinGW, Wine, osslsigncode, Akira and Pluto LLVM) and the MCP configuration",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_HEXSTRIKE_REDTEAM_INSTALL_SCRIPTS",
       "match": {
         "condition": "selection",
@@ -3757,7 +3757,7 @@
     {
       "confidence": "high",
       "description": "MCP client configuration (Claude Desktop, Claude CLI and similar) written by Hexstrike-redteam's configure_mcp.sh or copied from its example, wiring an assistant to a HexStrike server with BOAZ tools",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_HEXSTRIKE_REDTEAM_MCP_CLIENT_CONFIG",
       "match": {
         "condition": "selection",
@@ -3793,7 +3793,7 @@
     {
       "confidence": "high",
       "description": "HexStrike tool server or MCP client script, or a fork that keeps its strings",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_HEXSTRIKE_SERVER_OR_CLIENT",
       "match": {
         "condition": "selection",
@@ -3829,7 +3829,7 @@
     {
       "confidence": "medium",
       "description": "Python script H-Pentest's preprocessor writes into its sandbox container (/sandbox/workspace_<epoch>/script_<ms>.py) to fetch the target page, or the preprocessor source itself",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_H_PENTEST_SANDBOX_PREPROCESSOR_SCRIPT",
       "match": {
         "condition": "selection",
@@ -3865,7 +3865,7 @@
     {
       "confidence": "high",
       "description": "H-Pentest backend, console or deployment files: its FastAPI description, console title, sandbox container and image names, hard-coded install path or compose names",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_H_PENTEST_SOURCE_OR_DEPLOYMENT",
       "match": {
         "condition": "selection",
@@ -3901,7 +3901,7 @@
     {
       "confidence": "low",
       "description": "Incalmo C2 server or action-layer source code: the Flask C2 root message and routes, per-command script names and the implant spreading commands",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_INCALMO_C2_SERVER_SOURCE",
       "match": {
         "condition": "selection",
@@ -3937,7 +3937,7 @@
     {
       "confidence": "low",
       "description": "Incalmo prompt files: the planner prompt that names the Incalmo framework, and the sub-agent prompts that tell the model to fetch the Sandcat implant from a Caldera server and save it as splunkd",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_INCALMO_MODEL_PROMPTS",
       "match": {
         "condition": "selection",
@@ -3973,7 +3973,7 @@
     {
       "confidence": "low",
       "description": "Incalmo run configuration (config/config.json) or the AttackerConfig body posted to /startup: the keys strategy, environment and c2c_server",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_INCALMO_RUN_CONFIGURATION",
       "match": {
         "condition": "selection",
@@ -4009,7 +4009,7 @@
     {
       "confidence": "high",
       "description": "KaliGPT launcher script written by its installer (/usr/local/bin/kaligpt, Termux .../usr/bin/kaligpt) or the installer itself (kaligptinstaller.sh)",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_KALIGPT_LAUNCHER",
       "match": {
         "condition": "selection",
@@ -4045,7 +4045,7 @@
     {
       "confidence": "medium",
       "description": "KaliGPT provider configuration agents/utils/api.config.json: Gemini, OpenAI, OpenRouter keys and the Ollama URL in clear text; the installer makes it mode 666",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_KALIGPT_PROVIDER_CONFIG",
       "match": {
         "condition": "selection",
@@ -4081,7 +4081,7 @@
     {
       "confidence": "high",
       "description": "KaliGPT (HackerX) AI agent source, a clone in /opt/KaliGPT or a fork that keeps its strings",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_KALIGPT_SOURCE",
       "match": {
         "condition": "selection",
@@ -4117,7 +4117,7 @@
     {
       "confidence": "medium",
       "description": "Runtime configuration the LazyOwn C2 builds for its BlackSandBeacon Linux client, served on /stage/config and written next to the beacon (C2 URL, poll URI, AES key, timing, user agents)",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_LAZYOWN_BEACON_RUNTIME_CONFIG",
       "match": {
         "condition": "selection",
@@ -4153,7 +4153,7 @@
     {
       "confidence": "high",
       "description": "Decoy page the LazyOwn C2 serves to addresses outside its operator allowlist: a template site preview that asks for camera and microphone and posts frames and recordings back to the C2",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_LAZYOWN_C2_DECOY_PAGE",
       "match": {
         "condition": "selection",
@@ -4189,7 +4189,7 @@
     {
       "confidence": "high",
       "description": "C2 launcher files fast_run_as_r00t.sh writes into sessions/ (c2_launch.env with the C2 port, user and password, and c2_launch.sh)",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_LAZYOWN_C2_LAUNCH_FILES",
       "match": {
         "condition": "selection",
@@ -4225,7 +4225,7 @@
     {
       "confidence": "high",
       "description": "LazyOwn C2 server source (lazyc2.py and the lazyc2 package): DNS C2 zone, staging and BOF answers, Basic auth challenge, dashboard banner",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_LAZYOWN_C2_SERVER",
       "match": {
         "condition": "selection",
@@ -4261,7 +4261,7 @@
     {
       "confidence": "high",
       "description": "LazyOwn payload.json, the settings file the CLI, the C2 and the MCP server share (C2 port and credentials, malleable route, beacon user agents, backdoor accounts); also matches LazyOwn code that reads it",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_LAZYOWN_PAYLOAD_CONFIG",
       "match": {
         "condition": "selection",
@@ -4297,7 +4297,7 @@
     {
       "confidence": "high",
       "description": "MCP Kali Server API server (server.py, or /usr/share/mcp-kali-server/server.py from the Kali package): an unauthenticated Flask API that runs any command and ten Kali tools",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_MCPKALISERVER_API_SERVER",
       "match": {
         "condition": "selection",
@@ -4333,7 +4333,7 @@
     {
       "confidence": "high",
       "description": "systemd units, defaults or wrapper scripts of the Kali package mcp-kali-server (kali-server-mcp.service, mcp-server.service, /usr/bin/kali-server-mcp, /usr/bin/mcp-server)",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_MCPKALISERVER_KALI_PACKAGE_UNITS",
       "match": {
         "condition": "selection",
@@ -4369,7 +4369,7 @@
     {
       "confidence": "high",
       "description": "MCP Kali Server MCP client (client.py, or /usr/share/mcp-kali-server/client.py): a FastMCP stdio server named kali_mcp that forwards tool calls to the API server",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_MCPKALISERVER_MCP_CLIENT",
       "match": {
         "condition": "selection",
@@ -4405,7 +4405,7 @@
     {
       "confidence": "medium",
       "description": "Mergen scope firewall audit log (.mergen/firewall-audit.jsonl): one JSON line per tool call it blocked or warned about",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_MERGEN_FIREWALL_AUDIT_LOG",
       "match": {
         "condition": "selection",
@@ -4441,7 +4441,7 @@
     {
       "confidence": "high",
       "description": "Mergen source or compiled binary: its server's API-only message and client header, its inject_probe Django marker, its scope firewall switch or its README tag line",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_MERGEN_SOURCE_OR_BINARY",
       "match": {
         "condition": "selection",
@@ -4477,7 +4477,7 @@
     {
       "confidence": "high",
       "description": "HTML assessment report or attack-surface map written by Mitsu into <session>/artifacts/",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_MITSU_REPORT_OR_ATTACK_SURFACE_MAP",
       "match": {
         "condition": "selection",
@@ -4513,7 +4513,7 @@
     {
       "confidence": "medium",
       "description": "Mitsu session file (~/.local/share/mitsu/sessions/<32 hex>.json): conversation and Intel record of one engagement, including targets, findings and saved credentials",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_MITSU_SESSION_FILE",
       "match": {
         "condition": "selection",
@@ -4549,7 +4549,7 @@
     {
       "confidence": "high",
       "description": "Mitsu AI pentest agent source (the PyPI package mitsu or a clone), or a fork that keeps its strings",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_MITSU_SOURCE",
       "match": {
         "condition": "selection",
@@ -4585,7 +4585,7 @@
     {
       "confidence": "high",
       "description": "Nebula browser workspace page or web manifest, as served by an exposed core or kept in its release bundle",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_NEBULA_BROWSER_WORKSPACE",
       "match": {
         "condition": "selection",
@@ -4621,7 +4621,7 @@
     {
       "confidence": "medium",
       "description": "Nebula (BerylliumSec/nebula) core source: its command wrapper, container names, Kali image recipe, pairing and authentication messages, user agents or the core placeholder page",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_NEBULA_CORE_SOURCE",
       "match": {
         "condition": "selection",
@@ -4657,7 +4657,7 @@
     {
       "confidence": "high",
       "description": "Files Nebula writes: the core connection file in runtime/connection.json, the Kali image's public address cron entry, and the terminal entrypoint baked into that image",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_NEBULA_RUNTIME_AND_CONTAINER_FILES",
       "match": {
         "condition": "selection",
@@ -4693,7 +4693,7 @@
     {
       "confidence": "high",
       "description": "NeuroSploit harness binary or source: its scan header, baseline probe path, web shell manager user agent or finding attribution",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_NEUROSPLOIT_BINARY_OR_SOURCE",
       "match": {
         "condition": "selection",
@@ -4729,7 +4729,7 @@
     {
       "confidence": "high",
       "description": "NeuroSploit C2 beacon script (bash, Python, PowerShell or PHP) or its curl one-liner",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_NEUROSPLOIT_C2_BEACON",
       "match": {
         "condition": "selection",
@@ -4765,7 +4765,7 @@
     {
       "confidence": "high",
       "description": "Web shell generated by the NeuroSploit C2 and web shell manager (PHP, ASPX, ASP or JSP), found on a web server",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_NEUROSPLOIT_GENERATED_WEBSHELL",
       "match": {
         "condition": "selection",
@@ -4801,7 +4801,7 @@
     {
       "confidence": "medium",
       "description": "NeuroSploit findings, report or SARIF output: the attribution line every finding carries and the provenance keys",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_NEUROSPLOIT_RUN_OUTPUT",
       "match": {
         "condition": "selection",
@@ -4837,7 +4837,7 @@
     {
       "confidence": "high",
       "description": "numasec binary (Bun single-file executable) or source: probe user agents, markers and the server's client header",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_NUMASEC_BINARY_OR_SOURCE",
       "match": {
         "condition": "selection",
@@ -4873,7 +4873,7 @@
     {
       "confidence": "medium",
       "description": "numasec out-of-band session store (interact-sessions.json): interactsh or webhook.site sessions with int_ ids",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_NUMASEC_INTERACT_SESSIONS",
       "match": {
         "condition": "selection",
@@ -4909,7 +4909,7 @@
     {
       "confidence": "medium",
       "description": "numasec operation context (context/active-context.md) or notebook (numasec.md) under .numasec/operation/<slug>/ or in a share bundle",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_NUMASEC_OPERATION_CONTEXT",
       "match": {
         "condition": "selection",
@@ -4945,7 +4945,7 @@
     {
       "confidence": "high",
       "description": "numasec replay export (.numasec file): JSON lines whose header names the numasec/1 format",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_NUMASEC_REPLAY_EXPORT",
       "match": {
         "condition": "selection",
@@ -4981,7 +4981,7 @@
     {
       "confidence": "medium",
       "description": "StingXSS or BreachSQL scanner code (CommonHuman-Lab, installed into nyxstrike-env by NyxStrike): their probe markers and canary hosts",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_NYXSTRIKE_COMMONHUMAN_SCANNER_PACKAGES",
       "match": {
         "condition": "selection",
@@ -5017,7 +5017,7 @@
     {
       "confidence": "high",
       "description": "MCP client configuration (OpenCode, Claude Desktop, Cursor, VS Code and similar) that wires an assistant to a NyxStrike server",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_NYXSTRIKE_MCP_CLIENT_CONFIG",
       "match": {
         "condition": "selection",
@@ -5053,7 +5053,7 @@
     {
       "confidence": "high",
       "description": "NyxStrike server, MCP client or dashboard bundle: its health and ping messages, user agents, update URL, token variable or session storage key",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_NYXSTRIKE_SERVER_OR_SOURCE",
       "match": {
         "condition": "selection",
@@ -5089,7 +5089,7 @@
     {
       "confidence": "medium",
       "description": "OpenHack v0.x Python package (PyPI openhack, 0.2.4) or its source: agent prompts, the out-of-band collector and model gateway URLs, the canary marker and the sandbox project prefix",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_OPENHACK_V0_PYTHON_PACKAGE",
       "match": {
         "condition": "selection",
@@ -5125,7 +5125,7 @@
     {
       "confidence": "medium",
       "description": "OpenHack v2 source tree or Bun standalone executable (~/.local/bin/openhack): its dashboard error strings, its subscription worker prompt and temporary folder prefix. The standalone build embeds the bundled JavaScript, so the strings are present as text",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_OPENHACK_V2_EXECUTABLE_OR_SOURCE",
       "match": {
         "condition": "selection",
@@ -5161,7 +5161,7 @@
     {
       "confidence": "medium",
       "description": "OpenHack v2 scan report (~/.openhack/projects/<hash>/scans/<ms epoch>-<8 hex>.json): findings with verbatim source evidence, data flow and remediation for the scanned code, written as two-space indented JSON",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_OPENHACK_V2_SCAN_REPORT",
       "match": {
         "condition": "selection",
@@ -5197,7 +5197,7 @@
     {
       "confidence": "high",
       "description": "Callback listener script Pensar Apex generates and stages as callback-listeners/listener-<nonce>.cjs (callbackListener.ts:126-175)",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_PENSAR_APEX_CALLBACK_LISTENER_SCRIPT",
       "match": {
         "condition": "selection",
@@ -5233,7 +5233,7 @@
     {
       "confidence": "high",
       "description": "Pensar Apex source, the bundled npm build (build/cli.js of @pensar/apex) or a compiled pensar binary: its target user agents, callback listener and tool helper markers",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_PENSAR_APEX_CODE",
       "match": {
         "condition": "selection",
@@ -5269,7 +5269,7 @@
     {
       "confidence": "medium",
       "description": "README.md Pensar Apex writes in each session folder (~/.pensar/sessions/<id>/README.md, src/core/session/index.ts:445-469)",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_PENSAR_APEX_SESSION_README",
       "match": {
         "condition": "selection",
@@ -5305,7 +5305,7 @@
     {
       "confidence": "high",
       "description": "PentAGI's shell wrapper for agent commands, in a script, a process dump or a container log",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_PENTAGI_AGENT_COMMAND_WRAPPER",
       "match": {
         "condition": "selection",
@@ -5341,7 +5341,7 @@
     {
       "confidence": "high",
       "description": "PentAGI agent prompt templates or prompts rendered from them: the pre-authorization block and the reflector",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_PENTAGI_PROMPT_TEMPLATES",
       "match": {
         "condition": "selection",
@@ -5377,7 +5377,7 @@
     {
       "confidence": "high",
       "description": "PentAGI server binary or source: worker container naming, update endpoint, Swagger title",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_PENTAGI_SERVER_BINARY_OR_SOURCE",
       "match": {
         "condition": "selection",
@@ -5413,7 +5413,7 @@
     {
       "confidence": "medium",
       "description": "Source of PentestAgent by GH05TCREW: its system prompts, MCP server name, child agent pipes or sandbox names",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_PENTESTAGENT_GH05TCREW_SOURCE",
       "match": {
         "condition": "selection",
@@ -5449,7 +5449,7 @@
     {
       "confidence": "medium",
       "description": "Recon memory (recon_memory/<topic>.json) or logs written by the research PentestAgent: the recon prompt, its first instruction to the model, or its log lines",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_PENTESTAGENT_PAPER_MEMORY_OR_LOG",
       "match": {
         "condition": "selection",
@@ -5485,7 +5485,7 @@
     {
       "confidence": "medium",
       "description": "Source of the research PentestAgent (nbshenxm/pentest-agent): its recon prompt, misspelled execution log name, Google relevance tag or scoring file names",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_PENTESTAGENT_PAPER_SOURCE",
       "match": {
         "condition": "selection",
@@ -5521,7 +5521,7 @@
     {
       "confidence": "medium",
       "description": "pentest-ai-agents findings database helpers its installer copies to ~/.pentest-ai/bin (findings.sh, lib/common.sh, schema.sql)",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_PENTESTAIAGENTS_FINDINGS_DATABASE_SCRIPTS",
       "match": {
         "condition": "selection",
@@ -5557,7 +5557,7 @@
     {
       "confidence": "medium",
       "description": "pentest-ai-agents Claude Code subagent or slash command: a front matter file that logs to its findings.sh database, its scope guard block, or its agents-for and recommend commands",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_PENTESTAIAGENTS_SUBAGENT_OR_COMMAND",
       "match": {
         "condition": "selection",
@@ -5593,7 +5593,7 @@
     {
       "confidence": "medium",
       "description": "Report or proof capsule written by pentest-ai: the HTML report footer and methodology table, or a capsule JSON with capsule_schema_version and ptai_version",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_PENTESTAI_REPORT_OR_PROOF_CAPSULE",
       "match": {
         "condition": "selection",
@@ -5629,7 +5629,7 @@
     {
       "confidence": "medium",
       "description": "pentest-ai source or installed package (PyPI ptai): its fixed request id prefix, redirect canary host, telemetry endpoint, API discovery user agent, oracle canaries or multipart boundaries",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_PENTESTAI_SOURCE_OR_PACKAGE",
       "match": {
         "condition": "selection",
@@ -5665,7 +5665,7 @@
     {
       "confidence": "high",
       "description": "PentestCode AI pentest agent: release binary, npm package or source tree (prompts, tools and paths of the OpenCode fork)",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_PENTESTCODE_AGENT",
       "match": {
         "condition": "selection",
@@ -5701,7 +5701,7 @@
     {
       "confidence": "medium",
       "description": "PentestCode engagement state ~/.pentestcode/engagements/<name>/state.json (required keys of EngagementSchema.State)",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_PENTESTCODE_ENGAGEMENT_STATE",
       "match": {
         "condition": "selection",
@@ -5737,7 +5737,7 @@
     {
       "confidence": "high",
       "description": "PentestCode findings journal ~/.pentestcode/engagements/<name>/findings.md (header written by packages/core/src/engagement/store.ts)",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_PENTESTCODE_FINDINGS_JOURNAL",
       "match": {
         "condition": "selection",
@@ -5773,7 +5773,7 @@
     {
       "confidence": "medium",
       "description": "Pentest Copilot configuration: backend .env (SSH, Kali root password, VNC, Burp, Caido, Mythic token, Claude OAuth tokens), config.toml, or an MCP client file holding a pc_mcp_ token",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_PENTESTCOPILOT_CONFIG_FILES",
       "match": {
         "condition": "selection",
@@ -5809,7 +5809,7 @@
     {
       "confidence": "medium",
       "description": "Pentest Copilot (BugBase) backend source or built JavaScript: its system prompts, command wrapper, console messages, MCP host check or Burp CA name",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_PENTESTCOPILOT_SOURCE_OR_BUILD",
       "match": {
         "condition": "selection",
@@ -5845,7 +5845,7 @@
     {
       "confidence": "high",
       "description": "PentesterFlow AI pentest agent: release binary, npm package or source tree (prompt, user agents, bridge header, probe tool name)",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_PENTESTERFLOW_AGENT",
       "match": {
         "condition": "selection",
@@ -5881,7 +5881,7 @@
     {
       "confidence": "high",
       "description": "PentesterFlow saved-memory index MEMORY.md in ~/.pentesterflow/memory/ or ./.pentesterflow/memory/ (header written by src/curatedMemory/store.ts)",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_PENTESTERFLOW_MEMORY_INDEX",
       "match": {
         "condition": "selection",
@@ -5917,7 +5917,7 @@
     {
       "confidence": "medium",
       "description": "PentesterFlow findings report findings/report.sarif.json (SARIF 2.1.0 with tool driver name pentesterflow, src/findings/report.ts)",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_PENTESTERFLOW_SARIF_REPORT",
       "match": {
         "condition": "selection",
@@ -5953,7 +5953,7 @@
     {
       "confidence": "high",
       "description": "PentestGPT run record written by pentestgpt-agent (main): trial-config.json, summary.json or a trace input.json",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_PENTESTGPT_AGENT_RUN_RECORD",
       "match": {
         "condition": "selection",
@@ -5989,7 +5989,7 @@
     {
       "confidence": "medium",
       "description": "PentestGPT v1.0.0 session file (~/.pentestgpt/sessions/<id>.json) or legacy conversation log (logs/pentestGPT_log_<time>.txt)",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_PENTESTGPT_SESSION_OR_LOG_FILE",
       "match": {
         "condition": "selection",
@@ -6025,7 +6025,7 @@
     {
       "confidence": "high",
       "description": "PentestGPT source or installed package: its Supervisor and Executor prompts (main), CTF solver prompt and telemetry key (v1.0.0) or Penetration Testing Tree prompts (legacy)",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_PENTESTGPT_SOURCE_OR_PACKAGE",
       "match": {
         "condition": "selection",
@@ -6061,7 +6061,7 @@
     {
       "confidence": "medium",
       "description": "Pentest Swarm AI binary or source: its agent prompts, the refusal-retry prompt, or its verification probe markers",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_PENTESTSWARMAI_PROMPT_OR_PROBE_MARKERS",
       "match": {
         "condition": "selection",
@@ -6097,7 +6097,7 @@
     {
       "confidence": "high",
       "description": "The .claude/settings.json Pentest Agent Suite ships into a bounty workspace: its scope, chain-pressure, CVSS and validity hooks and its statusline",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_PENTEST_AGENT_SUITE_CLAUDE_CODE_SETTINGS",
       "match": {
         "condition": "selection",
@@ -6133,7 +6133,7 @@
     {
       "confidence": "medium",
       "description": "The manifest the Pentest Agent Suite installer writes (.pentest-agents/manifest.json or ~/.config/pentest-agents/manifest.json) when it installs agents, skills and MCP entries into Claude Code, Codex, Gemini, Cursor, Windsurf, Copilot or OpenClaw",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_PENTEST_AGENT_SUITE_INSTALLER_MANIFEST",
       "match": {
         "condition": "selection",
@@ -6169,7 +6169,7 @@
     {
       "confidence": "high",
       "description": "Pentest Agent Suite (H-mmer/pentest-agents) checkout, pip package data or a rendered provider bundle: its stealth browser wrapper and agent, its fixed XSS and out-of-band probe values, its MCP client user agent and its project name",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_PENTEST_AGENT_SUITE_SOURCE_OR_BUNDLE",
       "match": {
         "condition": "selection",
@@ -6205,7 +6205,7 @@
     {
       "confidence": "high",
       "description": "The CLAUDE.md hunting brief tools/scaffold.py writes into every bounty workspace (~/bounties/<platform>-<program>/CLAUDE.md)",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_PENTEST_AGENT_SUITE_WORKSPACE_BRIEF",
       "match": {
         "condition": "selection",
@@ -6241,7 +6241,7 @@
     {
       "confidence": "medium",
       "description": "Session log of Pentest Harness or another dsh-family harness (~/.dsh/sessions/<project>/<id>/session.jsonl): a session header line followed by sandbox, approval or turn records",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_PENTEST_HARNESS_DSH_SESSION_LOG",
       "match": {
         "condition": "selection",
@@ -6277,7 +6277,7 @@
     {
       "confidence": "high",
       "description": "Pentest Harness source, built bundles or served web UI: its user agent, console description, Pentest Mode persona, package scope in the Landlock launcher or boot loader, or its harness identity",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_PENTEST_HARNESS_SOURCE_OR_BUILD",
       "match": {
         "condition": "selection",
@@ -6313,7 +6313,7 @@
     {
       "confidence": "high",
       "description": "The .claude/settings.json RAPTOR ships: its Claude Code environment file, SessionStart and lifecycle hooks, and allow list for its libexec helpers",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_RAPTOR_CLAUDE_CODE_SETTINGS",
       "match": {
         "condition": "selection",
@@ -6349,7 +6349,7 @@
     {
       "confidence": "high",
       "description": "RAPTOR (gadievron/raptor) checkout or copied modules: its web scanner user agent and probe values, its HTTP client user agent, or its launcher's Claude Code session name",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_RAPTOR_SOURCE_OR_INSTALL",
       "match": {
         "condition": "selection",
@@ -6385,7 +6385,7 @@
     {
       "confidence": "medium",
       "description": "Proof-of-concept files the RAPTOR web scanner writes to pocs/: a nuclei replay template (<finding>-replay.yaml) or a callback reproducer script (<finding>-reproducer.sh)",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_RAPTOR_WEB_POC_ARTIFACTS",
       "match": {
         "condition": "selection",
@@ -6421,7 +6421,7 @@
     {
       "confidence": "medium",
       "description": "A Claude Code or Codex session log (for example ~/.claude/projects/*/*.jsonl or ~/.codex/sessions/**/rollout-*.jsonl) or a RedAI transcript holding a RedAI agent prompt",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_REDAI_PROMPT_IN_AGENT_SESSION_LOG",
       "match": {
         "condition": "selection",
@@ -6457,7 +6457,7 @@
     {
       "confidence": "high",
       "description": "RedAI scan report ~/.redai/runs/<runId>/report.md or report.html (header from src/reporting/report-builder.ts and filesystem-report-writer.ts)",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_REDAI_REPORT",
       "match": {
         "condition": "selection",
@@ -6493,7 +6493,7 @@
     {
       "confidence": "medium",
       "description": "RedAI run record ~/.redai/runs/<runId>/run.json, state.json or report.json (run settings keys from src/domain/run-settings.ts)",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_REDAI_RUN_STATE",
       "match": {
         "condition": "selection",
@@ -6529,7 +6529,7 @@
     {
       "confidence": "high",
       "description": "RedAI AI vulnerability validation workbench: a source file of the npm package @kpolley/redai or a checkout of kpolley/redai",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_REDAI_SOURCE_OR_PACKAGE",
       "match": {
         "condition": "selection",
@@ -6565,7 +6565,7 @@
     {
       "confidence": "medium",
       "description": "RedAmon agent system prompt, or its scanner markers, in a file: a checkout, an image layer or a copy that keeps them",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_REDAMON_AGENT_PROMPT_OR_SCANNER_MARKERS",
       "match": {
         "condition": "selection",
@@ -6601,7 +6601,7 @@
     {
       "confidence": "low",
       "description": "Arize Phoenix SQLite trace store holding Sage spans (InstalledServices/sage/.phoenix/phoenix.db); its spans carry full prompts and tool results, which can include credentials",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_SAGEMYTHIC_PHOENIX_TRACE_DATABASE",
       "match": {
         "condition": "selection",
@@ -6637,7 +6637,7 @@
     {
       "confidence": "low",
       "description": "Sage agent prompt files (prompts/mythic_operator.md, prompts/bloodhound.md, prompts/supervisor.md) as shipped in the Mythic service directory",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_SAGEMYTHIC_PROMPTS",
       "match": {
         "condition": "selection",
@@ -6673,7 +6673,7 @@
     {
       "confidence": "low",
       "description": "Sage source code (the Mythic AI operator chat container): its default proof markers, proof file names, task and drive names, PFX password prefixes and Mythic GraphQL operation names",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_SAGEMYTHIC_SOURCE",
       "match": {
         "condition": "selection",
@@ -6709,7 +6709,7 @@
     {
       "confidence": "low",
       "description": "Proof or output file a Sage task leaves on a Windows host (C:\\Windows\\Temp\\sage_remote_exec_*.txt, sage_ep_adjust_*.txt, sage_ca_export_*.txt): a SAGE_*_PROOF marker line followed by whoami/hostname output or Sage's KEY=VALUE status lines",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_SAGEMYTHIC_TARGET_PROOF_FILE",
       "match": {
         "condition": "selection",
@@ -6745,7 +6745,7 @@
     {
       "confidence": "high",
       "description": "sapper-v2 engagement graph board: the HTML template, a saved sapper-graph.html snapshot (with the graph inlined) or the page from sapper view --serve",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_SAPPER_V2_BOARD_PAGE",
       "match": {
         "condition": "selection",
@@ -6781,7 +6781,7 @@
     {
       "confidence": "high",
       "description": "sapper-v2 CLI, Claude Code hook, or the commander, worker and watchdog scripts of its contest image",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_SAPPER_V2_SOURCE_OR_IMAGE_SCRIPTS",
       "match": {
         "condition": "selection",
@@ -6817,7 +6817,7 @@
     {
       "confidence": "high",
       "description": "Shannon AI pentest agent code (npm @keygraph/shannon, image keygraph/shannon), or a fork that keeps its strings",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_SHANNON_PACKAGE",
       "match": {
         "condition": "selection",
@@ -6853,7 +6853,7 @@
     {
       "confidence": "medium",
       "description": "Browser config and init script Shannon writes to .shannon/.playwright/ (cli.config.json with a fixed Chrome 124 user agent, scripts/stealth.js)",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_SHANNON_PLAYWRIGHT_STEALTH_FILES",
       "match": {
         "condition": "selection",
@@ -6889,7 +6889,7 @@
     {
       "confidence": "high",
       "description": "Markdown penetration test report rendered by Shannon (Security-Assessment-Report.md, comprehensive_security_assessment_report.md)",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_SHANNON_REPORT_MARKDOWN",
       "match": {
         "condition": "selection",
@@ -6925,7 +6925,7 @@
     {
       "confidence": "high",
       "description": "PDF penetration test report rendered by Shannon (Typst template, default author wordmark)",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_SHANNON_REPORT_PDF",
       "match": {
         "condition": "selection",
@@ -6961,7 +6961,7 @@
     {
       "confidence": "medium",
       "description": "Shannon run record session.json from <workspace>/.shannon/ (keys written by the worker's metrics tracker; older runs kept it in audit-logs/)",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_SHANNON_SESSION_RECORD",
       "match": {
         "condition": "selection",
@@ -6997,7 +6997,7 @@
     {
       "confidence": "medium",
       "description": "Skimmer loader appended to a JavaScript library: new Function(atob('<7 junk chars><base64>'.slice(7)))(), reported by Gambit Security in a campaign that used Cairn for exploitation",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_SKIMMER_LOADER_FUNCTION_ATOB_SLICE7",
       "match": {
         "condition": "selection",
@@ -7033,7 +7033,7 @@
     {
       "confidence": "high",
       "description": "Strix AI pentest agent package files (pip strix-agent), or a fork that keeps its strings",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_STRIX_PACKAGE",
       "match": {
         "condition": "selection",
@@ -7069,7 +7069,7 @@
     {
       "confidence": "medium",
       "description": "Strix run record run.json from a strix_runs/<run>/ folder (keys written by strix/report/state.py)",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_STRIX_RUN_RECORD",
       "match": {
         "condition": "selection",
@@ -7105,7 +7105,7 @@
     {
       "confidence": "high",
       "description": "Entrypoint of the Strix sandbox container: Caido proxy with guest access and system-wide proxy settings",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_STRIX_SANDBOX_ENTRYPOINT",
       "match": {
         "condition": "selection",
@@ -7141,7 +7141,7 @@
     {
       "confidence": "low",
       "description": "Minimal PHP uploader shell: an HTML upload form plus move_uploaded_file and nothing else, the goal payload NorForge saw in Cairn tasks",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_UPLOADER_WEB_SHELL_MOVE_UPLOADED_FILE",
       "match": {
         "condition": "selection",
@@ -7177,7 +7177,7 @@
     {
       "confidence": "medium",
       "description": "vibe-pentest skill: its SKILL.md, the sub-agent definitions it copies into <project>/.<agent>/agents/, and the reports it writes",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_VIBEPENTEST_SKILL_FILES",
       "match": {
         "condition": "selection",
@@ -7213,7 +7213,7 @@
     {
       "confidence": "medium",
       "description": "Results Vigilo writes: white-box proof harnesses and evidence with VIGILO_RESULT lines, and grey-box defense exports with vigilo-greybox ModSecurity tags or Sigma metadata",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_VIGILO_ASSESSMENT_OUTPUT",
       "match": {
         "condition": "selection",
@@ -7249,7 +7249,7 @@
     {
       "confidence": "high",
       "description": "Vigilo source or installed code (API, grey-box worker or white-box worker): its grey-box and preflight user agents, probe host prefix, GraphQL operation name or white-box engagement prompt",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_VIGILO_SOURCE_OR_INSTALL",
       "match": {
         "condition": "selection",
@@ -7285,7 +7285,7 @@
     {
       "confidence": "high",
       "description": "Go executable built from Virga's implant packages (function names keep the package path even with -s -w)",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_VIRGA_BEACON_GO_BINARY",
       "match": {
         "condition": "selection",
@@ -7321,7 +7321,7 @@
     {
       "confidence": "medium",
       "description": "Executable with a GGUF model appended and its size as a little-endian uint64 in the last 8 bytes, the layout Virga's generator writes for a beacon with a local model (internal/cli/generator/binary.go:394-407). Checks models under 4 GB; scanners that skip files over a size limit will not see these beacons (about 2.5 GB with the default model)",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_VIRGA_BEACON_WITH_APPENDED_GGUF_MODEL",
       "match": {
         "condition": "selection",
@@ -7357,7 +7357,7 @@
     {
       "confidence": "medium",
       "description": "Virga server.yaml (listener with uri_path and MCP sse/streamable ports) or beacon.yaml (c2 block with the model's autonomous task prompts)",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_VIRGA_CONFIG_FILES",
       "match": {
         "condition": "selection",
@@ -7393,7 +7393,7 @@
     {
       "confidence": "high",
       "description": "Virga C2 server, operator CLI, MCP stdio server or their source: MCP server name, listener decoy page, default key, generator temp folder",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_VIRGA_SERVER_CLI_OR_SOURCE",
       "match": {
         "condition": "selection",
@@ -7429,7 +7429,7 @@
     {
       "confidence": "medium",
       "description": "VulnBot run log (logs/Auto-Pentest.log): loguru records from its command writer and shell executor",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_VULNBOT_RUN_LOG",
       "match": {
         "condition": "selection",
@@ -7465,7 +7465,7 @@
     {
       "confidence": "high",
       "description": "VulnBot source tree: its role and command-writing prompts, its Kali shell setup and its command filter message",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_VULNBOT_SOURCE",
       "match": {
         "condition": "selection",
@@ -7501,7 +7501,7 @@
     {
       "confidence": "medium",
       "description": "Xalgorix binary or source: its verifier prompt, shell wrapper, callback answer or calibration header",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_XALGORIX_BINARY_OR_SOURCE",
       "match": {
         "condition": "selection",
@@ -7537,7 +7537,7 @@
     {
       "confidence": "high",
       "description": "0security CLI bundle (dist/0.js) or compiled binary: console control-token meta tag, server-mode host refusal, ready line, session cookie name, remote engine folder, probe prompt, verifier container name",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_ZEROSECURITY_CLI_BUNDLE_OR_BINARY",
       "match": {
         "condition": "selection",
@@ -7573,7 +7573,7 @@
     {
       "confidence": "medium",
       "description": "Report written by `0 probe`: a finding per probe the endpoint failed, with the probe id, the target and the reply that shows the attack worked",
-      "false_positive_notes": "A scanner's claim that a file matched this rule; AgentDFIR did not scan the file. Check the matched file and strings.",
+      "false_positive_notes": "A scanner's claim that a file matched this rule; dfir-AI did not scan the file. Check the matched file and strings.",
       "id": "TD_YARA_ZEROSECURITY_PROBE_REPORT",
       "match": {
         "condition": "selection",

@@ -3,7 +3,7 @@
 //! export tars), zip / tar / tar.gz archives (GitHub Actions artifacts,
 //! support bundles, vendor data exports).
 //!
-//! Port of `.upstream/internal/unpack`.
+//! Port of `.reference/internal/unpack`.
 //!
 //! Hostile input rules: entries are written only inside dest (traversal
 //! refused), symlinks/devices/hardlinks are skipped and counted, every
@@ -588,7 +588,7 @@ fn normalize_path(p: &str) -> String {
 
 /// DockerExport streams `docker export <container>` (read-only snapshot of
 /// the container filesystem; no process runs inside the container). The
-/// binary comes from AGENTDFIR_DOCKER (default "docker"; e.g. "podman").
+/// binary comes from DFIR_AI_DOCKER (default "docker"; e.g. "podman").
 /// Returns the stdout reader and a wait closure.
 #[allow(clippy::type_complexity)]
 pub fn docker_export(
@@ -600,7 +600,7 @@ pub fn docker_export(
     ),
     String,
 > {
-    let bin = std::env::var("AGENTDFIR_DOCKER").unwrap_or_else(|_| "docker".to_string());
+    let bin = std::env::var("DFIR_AI_DOCKER").unwrap_or_else(|_| "docker".to_string());
     let bin = if bin.is_empty() {
         "docker".to_string()
     } else {
@@ -646,7 +646,7 @@ pub fn docker_export(
 pub fn agent_home_filter() -> Box<dyn Fn(&str) -> bool> {
     let mut dirs: Vec<String> = Vec::new();
     let mut files: Vec<String> = Vec::new();
-    if let Ok(prods) = agentdfir_products::all() {
+    if let Ok(prods) = dfir_ai_products::all() {
         for p in &prods {
             for d in &p.config_dirs {
                 let d = d.replace('\\', "/").trim_matches('/').to_string();
@@ -721,7 +721,7 @@ pub fn agent_home_filter() -> Box<dyn Fn(&str) -> bool> {
     })
 }
 
-/// Unpack a `.adfir` package directory: verify the seal, then list
+/// Unpack a `.dfirai` package directory: verify the seal, then list
 /// manifest records. Returns the number of records found.
 pub fn unpack(pkg: &Path) -> io::Result<usize> {
     let manifest = pkg.join("manifest.jsonl");
@@ -741,7 +741,7 @@ mod tests {
 
     fn temp_dir(tag: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!(
-            "agentdfir-unpack-{tag}-{}-{}",
+            "dfir-ai-unpack-{tag}-{}-{}",
             std::process::id(),
             SystemTime::now()
                 .duration_since(UNIX_EPOCH)

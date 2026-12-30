@@ -3,24 +3,24 @@
 //! plugin marketplaces and skills — and raise heuristic findings on
 //! what that code does.
 //!
-//! Port of `.upstream/internal/extinv`. Read-only by construction:
+//! Port of `.reference/internal/extinv`. Read-only by construction:
 //! manifests and entry files are read with size bounds, hashed, and
 //! pattern-matched. Nothing is executed, resolved, installed or
 //! contacted. Works on a live (or offline-mounted) home directory and
-//! on a sealed `.adfir` package, through the same tree abstraction.
+//! on a sealed `.dfirai` package, through the same tree abstraction.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use agentdfir_casepkg::{read_manifest, ArtifactRecord, Store, STATUS_OK};
-use agentdfir_decode::{executes_decoded, find_in_command};
-use agentdfir_detect::tool_content_phrase;
-use agentdfir_mcpaudit::strip_jsonc;
-use agentdfir_netdest::is_outbound;
-use agentdfir_schema::{Finding, STATE_OBSERVED, STATE_UNKNOWN};
-use agentdfir_shellshape::{
+use dfir_ai_casepkg::{read_manifest, ArtifactRecord, Store, STATUS_OK};
+use dfir_ai_decode::{executes_decoded, find_in_command};
+use dfir_ai_detect::tool_content_phrase;
+use dfir_ai_mcpaudit::strip_jsonc;
+use dfir_ai_netdest::is_outbound;
+use dfir_ai_schema::{Finding, STATE_OBSERVED, STATE_UNKNOWN};
+use dfir_ai_shellshape::{
     download_then_execute, expand_vars_from_assignments, self_referential_path, stages, strip, verb,
 };
 use regex::Regex;
@@ -60,7 +60,7 @@ pub enum ExtInvError {
     #[error("io error: {0}")]
     Io(#[from] io::Error),
     #[error("casepkg error: {0}")]
-    CasePkg(#[from] agentdfir_casepkg::CasePkgError),
+    CasePkg(#[from] dfir_ai_casepkg::CasePkgError),
     #[error("{0}")]
     Msg(String),
 }
@@ -1213,9 +1213,9 @@ mod tests {
     #[test]
     fn package_matches_live() {
         let root = fixture_home();
-        let pkg = temp_root("pkg").join("e.adfir");
+        let pkg = temp_root("pkg").join("e.dfirai");
         let mut b =
-            agentdfir_casepkg::Builder::new(&pkg, "EXT-1", agentdfir_casepkg::CaseInfo::default())
+            dfir_ai_casepkg::Builder::new(&pkg, "EXT-1", dfir_ai_casepkg::CaseInfo::default())
                 .unwrap();
         // Ingest every fixture file under its slash-relative path.
         let mut stack = vec![root.clone()];

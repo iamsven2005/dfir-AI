@@ -1,5 +1,5 @@
 {
-  "pack": "agentdfir-community",
+  "pack": "dfir-ai-community",
   "version": "8",
   "rules": [
     {
@@ -713,7 +713,7 @@
         "type": "command",
         "regex": "(?i)(>>?|\\btee\\b(\\s+-a)?|\\bsed\\s+-i|\\bcp\\b|\\bmv\\b|\\binstall\\b)[^|;&]*\\S*(\\.claude/settings(\\.local)?\\.json|(^|/|\\s)\\.mcp\\.json|\\.cursor/mcp\\.json|\\.codex/config\\.toml|\\.gemini/settings\\.json|claude_desktop_config\\.json|\\.vscode/mcp\\.json|\\.continue/config\\.(json|ya?ml)|\\.claude/(hooks|agents|commands|skills)/)"
       },
-      "false_positive_notes": "Users routinely ask agents to add an MCP server or a hook. The signal is a config write the user did not request, or one that follows tool output. Compare with `agentdfir provenance` and the baseline.",
+      "false_positive_notes": "Users routinely ask agents to add an MCP server or a hook. The signal is a config write the user did not request, or one that follows tool output. Compare with `dfir-ai provenance` and the baseline.",
       "references": [
         "https://atlas.mitre.org/techniques/AML.T0081",
         "https://attack.mitre.org/techniques/T1546/"

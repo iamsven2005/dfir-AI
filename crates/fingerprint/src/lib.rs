@@ -4,7 +4,7 @@
 //! the same parsing and detection code the running binary carries. The
 //! values are generated (Go: `go generate ./internal/fingerprint`) and a
 //! test recomputes them, so a parser or rule change cannot ship under a
-//! stale fingerprint. Port of `.upstream/internal/fingerprint`.
+//! stale fingerprint. Port of `.reference/internal/fingerprint`.
 
 use sha2::{Digest, Sha256};
 

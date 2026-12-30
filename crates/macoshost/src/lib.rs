@@ -1,9 +1,9 @@
 //! macOS host state: launchd plists, TCC.db, BTM and keychain indicators.
 //!
-//! Port of `.upstream/internal/macoshost`. Everything here reads the
+//! Port of `.reference/internal/macoshost`. Everything here reads the
 //! sealed package, never the live host. XML property lists are parsed for
 //! Label, Program, ProgramArguments, RunAtLoad and KeepAlive; the TCC.db
-//! `access` table is read through `agentdfir-sqlitero`. Binary property
+//! `access` table is read through `dfir-ai-sqlitero`. Binary property
 //! lists and the BTM store (an NSKeyedArchiver binary plist) are sealed
 //! losslessly and reported UNSUPPORTED. Keychains are listed by metadata
 //! only — contents are never opened.
@@ -12,11 +12,11 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use agentdfir_casepkg::{
+use dfir_ai_casepkg::{
     ArtifactRecord, Builder, CasePkgError, Manifest, Store, STATUS_NOT_PRESENT, STATUS_OK,
 };
-use agentdfir_endpoint::{Record, KIND_TCC};
-use agentdfir_sqlitero::{int_value, str_value, Db};
+use dfir_ai_endpoint::{Record, KIND_TCC};
+use dfir_ai_sqlitero::{int_value, str_value, Db};
 use serde::{Deserialize, Serialize};
 
 pub const PRODUCT: &str = "macos-host";
@@ -572,7 +572,7 @@ fn read_tcc(store: &Store, a: &ArtifactRecord, wal_art: Option<&ArtifactRecord>,
         }
     };
     let col =
-        |row: &[agentdfir_sqlitero::Value], name: &str| -> Option<agentdfir_sqlitero::Value> {
+        |row: &[dfir_ai_sqlitero::Value], name: &str| -> Option<dfir_ai_sqlitero::Value> {
             table.index(name).and_then(|i| row.get(i).cloned())
         };
     let auth_col = if table.index("auth_value").is_some() {
@@ -583,7 +583,7 @@ fn read_tcc(store: &Store, a: &ArtifactRecord, wal_art: Option<&ArtifactRecord>,
     let mut n = 0usize;
     let _ = db.each(&table, |rowid, row| {
         if n >= MAX_TCC_ROWS {
-            return Err(agentdfir_sqlitero::SqliteError::Callback("bound".into()));
+            return Err(dfir_ai_sqlitero::SqliteError::Callback("bound".into()));
         }
         n += 1;
         let mut r = Record::default();
@@ -685,7 +685,7 @@ pub fn collect_keychain_index(
         }
     }
     let data = serde_json::to_string_pretty(&idx).map_err(CasePkgError::Json)?;
-    let tmp = unique_temp_path("adfir-keychain");
+    let tmp = unique_temp_path("dfirai-keychain");
     std::fs::write(&tmp, data)?;
     let result = builder.ingest_file(
         &tmp,
@@ -925,7 +925,7 @@ mod tests {
         static COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
         let n = COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let dir = std::env::temp_dir().join(format!(
-            "agentdfir-mac-{}-{}-{}",
+            "dfir-ai-mac-{}-{}-{}",
             tag,
             std::process::id(),
             n
@@ -961,8 +961,8 @@ mod tests {
     #[test]
     fn read_parses_launchd_tcc_and_keychain_index() {
         let root = temp_root("read");
-        let pkg = root.join("c.adfir");
-        let mut b = Builder::new(&pkg, "C", agentdfir_casepkg::CaseInfo::default()).unwrap();
+        let pkg = root.join("c.dfirai");
+        let mut b = Builder::new(&pkg, "C", dfir_ai_casepkg::CaseInfo::default()).unwrap();
         let plist = write(
             &root,
             "Library/LaunchAgents/com.example.agent.plist",
@@ -1029,7 +1029,7 @@ mod tests {
         );
         b.seal().unwrap();
         b.close();
-        let man = agentdfir_casepkg::read_manifest(&pkg).unwrap();
+        let man = dfir_ai_casepkg::read_manifest(&pkg).unwrap();
         let store = Store::new(&pkg, &man);
         let st = read(&man, &store);
         assert_eq!(st.artifacts, 5, "{st:?}");
@@ -1080,12 +1080,12 @@ mod tests {
             b"SECRET-MUST-NOT-BE-READ",
         )
         .unwrap();
-        let pkg = root.join("k.adfir");
-        let mut b = Builder::new(&pkg, "K", agentdfir_casepkg::CaseInfo::default()).unwrap();
+        let pkg = root.join("k.dfirai");
+        let mut b = Builder::new(&pkg, "K", dfir_ai_casepkg::CaseInfo::default()).unwrap();
         collect_keychain_index(&mut b, &root, &root, "h", "u").unwrap();
         b.seal().unwrap();
         b.close();
-        let man = agentdfir_casepkg::read_manifest(&pkg).unwrap();
+        let man = dfir_ai_casepkg::read_manifest(&pkg).unwrap();
         let store = Store::new(&pkg, &man);
         // No artifact may contain the keychain contents.
         for a in man.current() {

@@ -227,7 +227,7 @@ fn anti_telemetry_targeting(lower: &str) -> Option<(Vec<String>, CommandKind)> {
     let targets = [
         "eslogger",
         "auditd",
-        "agentdfir",
+        "dfir-ai",
         "syslog",
         "journalctl",
         "osquery",

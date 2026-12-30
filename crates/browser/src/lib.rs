@@ -3,7 +3,7 @@
 //! collected with `--include-browser`: Chromium-family `History`,
 //! Firefox `places.sqlite`, Safari `History.db`.
 //!
-//! Port of `.upstream/internal/parsers/browser`. Evidence class
+//! Port of `.reference/internal/parsers/browser`. Evidence class
 //! `"browser-history"`: a row proves the browser recorded a visit to a
 //! URL at a time, nothing more. Only rows whose URL belongs to a service
 //! in [`SERVICES`] leave this crate; every other URL and title is dropped
@@ -15,8 +15,8 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::OnceLock;
 
-use agentdfir_casepkg::{read_manifest, ArtifactRecord, Store, STATUS_OK};
-use agentdfir_schema::{
+use dfir_ai_casepkg::{read_manifest, ArtifactRecord, Store, STATUS_OK};
+use dfir_ai_schema::{
     Normalized, ACTOR_HUMAN, ACTOR_SYSTEM, EVENT_SESSION_META, EVENT_TRACE_GAP, STATE_OBSERVED,
     STATE_UNKNOWN,
 };
@@ -63,7 +63,7 @@ const MAX_TITLE: usize = 160;
 #[derive(Debug, Error)]
 pub enum BrowserError {
     #[error("read manifest: {0}")]
-    Manifest(#[from] agentdfir_casepkg::CasePkgError),
+    Manifest(#[from] dfir_ai_casepkg::CasePkgError),
     #[error("{0}")]
     Msg(String),
 }
@@ -647,7 +647,7 @@ pub fn parse_package(pkg_dir: &Path) -> std::result::Result<Normalized, BrowserE
 /// Parse and emit every event to `sink` instead of accumulating them.
 pub fn stream_package(
     pkg_dir: &Path,
-    sink: &mut dyn FnMut(agentdfir_schema::Event),
+    sink: &mut dyn FnMut(dfir_ai_schema::Event),
 ) -> std::result::Result<Normalized, BrowserError> {
     parse_with(pkg_dir, Some(sink))
 }
@@ -658,7 +658,7 @@ pub fn stream_package(
 /// events depend on the other artifacts in the package.
 pub fn stream_package_cached<C>(
     pkg_dir: &Path,
-    sink: &mut dyn FnMut(agentdfir_schema::Event),
+    sink: &mut dyn FnMut(dfir_ai_schema::Event),
     _cache: &C,
 ) -> std::result::Result<Normalized, BrowserError> {
     parse_with(pkg_dir, Some(sink))
@@ -666,7 +666,7 @@ pub fn stream_package_cached<C>(
 
 fn parse_with(
     pkg_dir: &Path,
-    sink: Option<&mut dyn FnMut(agentdfir_schema::Event)>,
+    sink: Option<&mut dyn FnMut(dfir_ai_schema::Event)>,
 ) -> std::result::Result<Normalized, BrowserError> {
     let man = read_manifest(pkg_dir)?;
     let store = Store::new(pkg_dir, &man);
@@ -735,7 +735,7 @@ struct Group {
 
 struct Parser<'a> {
     res: Normalized,
-    sink: Option<&'a mut dyn FnMut(agentdfir_schema::Event)>,
+    sink: Option<&'a mut dyn FnMut(dfir_ai_schema::Event)>,
     case_id: String,
     host: String,
     seq: i64,
@@ -840,7 +840,7 @@ impl Parser<'_> {
                 "; visit table missing or unreadable, last-visit time from the URL row used",
             );
         }
-        let mut ev = agentdfir_schema::Event::default();
+        let mut ev = dfir_ai_schema::Event::default();
         ev.event_type = EVENT_SESSION_META.to_string();
         ev.actor_type = Some(ACTOR_SYSTEM.to_string());
         ev.session_id = Some(format!("web:db:{}/{}", src.browser, src.profile));
@@ -1217,7 +1217,7 @@ impl Parser<'_> {
             attrs.insert("first_visit".into(), first.rfc3339());
             attrs.insert("last_visit".into(), last.rfc3339());
         }
-        self.res.entities.push(agentdfir_schema::Entity {
+        self.res.entities.push(dfir_ai_schema::Entity {
             entity_id: format!("session:{}", g.key),
             kind: "session".to_string(),
             label: trim(&lbl, 200),
@@ -1225,7 +1225,7 @@ impl Parser<'_> {
             attributes: attrs,
         });
         let v0 = g.visits.first().expect("group has visits");
-        let mut ev = agentdfir_schema::Event::default();
+        let mut ev = dfir_ai_schema::Event::default();
         ev.timestamp = opt_str(first.rfc3339());
         ev.session_id = Some(g.key.clone());
         ev.event_type = EVENT_SESSION_META.to_string();
@@ -1267,7 +1267,7 @@ impl Parser<'_> {
                 v.table, v.rowid, v.url_table, v.url_row
             ));
         }
-        let mut ev = agentdfir_schema::Event::default();
+        let mut ev = dfir_ai_schema::Event::default();
         ev.timestamp = opt_str(v.at.rfc3339());
         ev.session_id = Some(g.key.clone());
         ev.event_type = EVENT_SESSION_META.to_string();
@@ -1281,7 +1281,7 @@ impl Parser<'_> {
     }
 
     fn gap(&mut self, src: &DbSource, result: &str, summary: &str) {
-        let mut ev = agentdfir_schema::Event::default();
+        let mut ev = dfir_ai_schema::Event::default();
         ev.event_type = EVENT_TRACE_GAP.to_string();
         ev.actor_type = Some(ACTOR_SYSTEM.to_string());
         ev.session_id = Some(format!("web:db:{}/{}", src.browser, src.profile));
@@ -1292,7 +1292,7 @@ impl Parser<'_> {
     }
 
     fn note(&mut self, src: &DbSource, result: &str, summary: &str) {
-        let mut ev = agentdfir_schema::Event::default();
+        let mut ev = dfir_ai_schema::Event::default();
         ev.event_type = EVENT_SESSION_META.to_string();
         ev.actor_type = Some(ACTOR_SYSTEM.to_string());
         ev.session_id = Some(format!("web:db:{}/{}", src.browser, src.profile));
@@ -1307,7 +1307,7 @@ impl Parser<'_> {
         self.note(src, "unsupported", &format!("UNSUPPORTED: {why}"));
     }
 
-    fn emit_now(&mut self, mut ev: agentdfir_schema::Event, art: &ArtifactRecord, rowid: i64) {
+    fn emit_now(&mut self, mut ev: dfir_ai_schema::Event, art: &ArtifactRecord, rowid: i64) {
         ev.event_id = format!("evt-br-{:06}", self.seq);
         ev.case_id = self.case_id.clone();
         ev.schema_version = SCHEMA_VERSION.to_string();
@@ -1533,7 +1533,7 @@ fn open_db(data: &[u8], wal: &[u8]) -> Option<Db> {
     static COUNTER: AtomicU64 = AtomicU64::new(0);
     let unique = COUNTER.fetch_add(1, Ordering::Relaxed);
     let dir =
-        std::env::temp_dir().join(format!("agentdfir-browser-{}-{unique}", std::process::id()));
+        std::env::temp_dir().join(format!("dfir-ai-browser-{}-{unique}", std::process::id()));
     std::fs::create_dir_all(&dir).ok()?;
     let db_path = dir.join("db.sqlite");
     std::fs::write(&db_path, data).ok()?;
@@ -1627,7 +1627,7 @@ mod tests {
 
     fn make_db(sql: &str) -> Vec<u8> {
         let path = std::env::temp_dir().join(format!(
-            "agentdfir-browser-test-{}-{}",
+            "dfir-ai-browser-test-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -1952,16 +1952,16 @@ mod tests {
     #[test]
     fn parse_package_roundtrip() {
         let root =
-            std::env::temp_dir().join(format!("agentdfir-browser-pkg-{}", std::process::id()));
+            std::env::temp_dir().join(format!("dfir-ai-browser-pkg-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).unwrap();
         let src = root.join("History");
         std::fs::write(&src, chrome_db()).unwrap();
-        let pkg = root.join("browser.adfir");
-        let mut b = agentdfir_casepkg::Builder::new(
+        let pkg = root.join("browser.dfirai");
+        let mut b = dfir_ai_casepkg::Builder::new(
             &pkg,
             "BROWSER-T1",
-            agentdfir_casepkg::CaseInfo::default(),
+            dfir_ai_casepkg::CaseInfo::default(),
         )
         .unwrap();
         b.ingest_file(

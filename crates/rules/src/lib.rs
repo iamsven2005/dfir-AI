@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use agentdfir_detect::{DetectionRule, Severity};
+use dfir_ai_detect::{DetectionRule, Severity};
 use serde::Deserialize;
 use thiserror::Error;
 

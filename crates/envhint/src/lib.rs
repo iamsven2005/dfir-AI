@@ -12,14 +12,14 @@
 //! parent's directory listing, so a tree cannot point the search outside
 //! itself. Launchd property lists and the Windows registry are not read.
 //!
-//! Port of `.upstream/internal/envhint`.
+//! Port of `.reference/internal/envhint`.
 
 use std::collections::HashMap;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-use agentdfir_products::Product;
+use dfir_ai_products::Product;
 
 pub const MAX_FILE_BYTES: usize = 1 << 20;
 pub const MAX_FILES: usize = 256;
@@ -493,7 +493,7 @@ mod tests {
                 name: "Claude Code".into(),
                 config_dirs: vec![],
                 config_files: vec![],
-                config_env: Some(agentdfir_products::EnvVars::new(vec![
+                config_env: Some(dfir_ai_products::EnvVars::new(vec![
                     "CLAUDE_CONFIG_DIR".into()
                 ])),
                 binaries: vec![],
@@ -503,7 +503,7 @@ mod tests {
                 name: "Codex".into(),
                 config_dirs: vec![],
                 config_files: vec![],
-                config_env: Some(agentdfir_products::EnvVars::new(vec!["CODEX_HOME".into()])),
+                config_env: Some(dfir_ai_products::EnvVars::new(vec!["CODEX_HOME".into()])),
                 binaries: vec![],
             },
             Product {
@@ -519,7 +519,7 @@ mod tests {
 
     #[test]
     fn scan_reports_shell_and_plain_environment() {
-        let root = std::env::temp_dir().join(format!("agentdfir-envhint-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("dfir-ai-envhint-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).unwrap();
         write(&root, "home/alice/.bashrc", "# shell\nexport CLAUDE_CONFIG_DIR=/srv/claude-alice\necho $CLAUDE_CONFIG_DIR ${CLAUDE_CONFIG_DIR}\n");

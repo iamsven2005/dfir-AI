@@ -259,7 +259,7 @@ pub fn build_plan(env: &Env, sel: &Selection) -> Result<Plan, String> {
         }
         if !p.codex.is_empty() && codex {
             let t = env
-                .path(".codex/rules/agentdfir.rules")
+                .path(".codex/rules/dfir-ai.rules")
                 .to_string_lossy()
                 .into_owned();
             let dec = if p.level == Level::Deny {
@@ -491,10 +491,10 @@ fn add_guard_hook(root: &mut Obj, command: &str) -> Result<bool, String> {
 }
 
 fn is_guard_command(s: &str) -> bool {
-    s.contains("agentdfir") && s.contains("guard log")
+    s.contains("dfir-ai") && s.contains("guard log")
 }
 
-const CODEX_HEADER: &str = "# Written by `agentdfir mitigate`. Every rule here came from a guardrail pack;\n# `agentdfir mitigate --status` shows them, `--revert-all` removes this file.\n";
+const CODEX_HEADER: &str = "# Written by `dfir-ai mitigate`. Every rule here came from a guardrail pack;\n# `dfir-ai mitigate --status` shows them, `--revert-all` removes this file.\n";
 
 fn render_codex(cur: &[u8], items: &[Item]) -> Vec<u8> {
     #[derive(Clone)]
@@ -542,9 +542,9 @@ fn render_codex(cur: &[u8], items: &[Item]) -> Vec<u8> {
     for r in &rules {
         let pat = serde_json::to_string(&r.pat).unwrap_or_default();
         let why = if r.why.is_empty() {
-            "agentdfir guardrail".to_string()
+            "dfir-ai guardrail".to_string()
         } else {
-            format!("agentdfir {}", r.why)
+            format!("dfir-ai {}", r.why)
         };
         out.push_str(&format!(
             "prefix_rule(pattern = {}, decision = {:?}, justification = {:?})\n",
@@ -596,7 +596,7 @@ pub fn guard_command() -> String {
     let mut p = std::env::var_os("PATH")
         .and_then(|path| {
             std::env::split_paths(&path).find_map(|d| {
-                let cand = d.join("agentdfir");
+                let cand = d.join("dfir-ai");
                 if cand.is_file() {
                     Some(cand)
                 } else {
@@ -646,7 +646,7 @@ mod tests {
         let items = vec![Item {
             kind: "hook".into(),
             key: "log-guard".into(),
-            value: "/usr/local/bin/agentdfir guard log".into(),
+            value: "/usr/local/bin/dfir-ai guard log".into(),
             pack: "log-protect".into(),
         }];
         let after = render(KIND_CLAUDE, cur, &items).unwrap();

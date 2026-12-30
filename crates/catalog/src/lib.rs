@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 
-use agentdfir_chain::builtin_chains;
-use agentdfir_detect::builtin_rules;
+use dfir_ai_chain::builtin_chains;
+use dfir_ai_detect::builtin_rules;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CatalogEntry {

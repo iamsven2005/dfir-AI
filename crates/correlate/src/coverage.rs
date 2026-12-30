@@ -8,7 +8,7 @@
 //! and cloud records never do), as one window per source file.
 
 use crate::{cmp_key, key_of_record, time_key};
-use agentdfir_endpoint::{Record, SourceHealth};
+use dfir_ai_endpoint::{Record, SourceHealth};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::time::Duration;
@@ -101,7 +101,7 @@ pub fn family(kind: &str) -> String {
     }
 }
 
-/// Go-named alias for [`family`].
+/// Go-style alias for [`family`].
 #[allow(non_snake_case)]
 #[allow(dead_code)]
 pub fn Family(kind: &str) -> String {
@@ -310,7 +310,7 @@ pub(crate) fn source_health(
     for (origin, recs) in &groups {
         by_origin
             .entry(origin.clone())
-            .or_insert_with(|| agentdfir_endpoint::records_health(origin, recs));
+            .or_insert_with(|| dfir_ai_endpoint::records_health(origin, recs));
     }
     let mut list: Vec<SourceHealth> = by_origin.values().cloned().collect();
     list.sort_by(|a, b| a.file.cmp(&b.file).then(a.sha256.cmp(&b.sha256)));
@@ -441,7 +441,7 @@ pub fn assess_coverage(
     a
 }
 
-/// Go-named alias for [`assess_coverage`].
+/// Go-style alias for [`assess_coverage`].
 #[allow(non_snake_case)]
 pub fn AssessCoverage(
     kc: &[KindCoverage],
@@ -456,7 +456,7 @@ pub fn AssessCoverage(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use agentdfir_endpoint::Record;
+    use dfir_ai_endpoint::Record;
 
     fn rec(kind: &str, time: &str, origin: &str) -> Record {
         let mut r = Record::default();
@@ -536,7 +536,7 @@ mod tests {
 
     #[test]
     fn endpoint_helpers_compile() {
-        assert!(!agentdfir_endpoint::is_context(&rec("process", "", "x")));
-        assert!(!agentdfir_endpoint::is_sighting(&rec("process", "", "x")));
+        assert!(!dfir_ai_endpoint::is_context(&rec("process", "", "x")));
+        assert!(!dfir_ai_endpoint::is_sighting(&rec("process", "", "x")));
     }
 }

@@ -2,7 +2,7 @@
 //! conservative: each names what it saw so an analyst can check it in
 //! the entry file. None of them is proof of compromise on its own.
 //!
-//! Port of `.upstream/internal/extinv/rules.go`.
+//! Port of `.reference/internal/extinv/rules.go`.
 
 use super::*;
 use std::sync::OnceLock;

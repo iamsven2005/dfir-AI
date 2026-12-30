@@ -3,13 +3,13 @@
 //! Run with:
 //!
 //! ```sh
-//! cargo bench -p agentdfir-cli --bench perf
+//! cargo bench -p dfir-ai-cli --bench perf
 //! ```
 //!
 //! Quick smoke test (compiles and runs each bench once, no statistics):
 //!
 //! ```sh
-//! cargo bench -p agentdfir-cli --bench perf -- --test-mode
+//! cargo bench -p dfir-ai-cli --bench perf -- --test-mode
 //! ```
 //!
 //! ## Go comparison
@@ -18,8 +18,8 @@
 //! binaries on the same transcript and compare wall time with `time`:
 //!
 //! ```sh
-//! time agentdfir-go analyze transcript.jsonl
-//! time agentdfir analyze transcript.jsonl
+//! time dfir-ai-go analyze transcript.jsonl
+//! time dfir-ai analyze transcript.jsonl
 //! ```
 //!
 //! Use the same transcript file, the same machine, and repeat each run a
@@ -29,10 +29,10 @@
 use std::io::Cursor;
 use std::path::PathBuf;
 
-use agentdfir_abliteration_detector::parse_jsonl;
-use agentdfir_analysis::analyze_full;
-use agentdfir_collector::collect_file;
-use agentdfir_detect::{builtin_rules, Event};
+use dfir_ai_abliteration_detector::parse_jsonl;
+use dfir_ai_analysis::analyze_full;
+use dfir_ai_collector::collect_file;
+use dfir_ai_detect::{builtin_rules, Event};
 use criterion::{black_box, criterion_group, criterion_main, Criterion};
 
 /// Deterministic ~1 MiB payload for `collect_file`. Written once in setup
@@ -40,11 +40,11 @@ use criterion::{black_box, criterion_group, criterion_main, Criterion};
 /// not file creation.
 fn write_bench_file() -> PathBuf {
     let path = std::env::temp_dir().join(format!(
-        "agentdfir-bench-{}-collect.bin",
+        "dfir-ai-bench-{}-collect.bin",
         std::process::id()
     ));
     let mut data = Vec::with_capacity(1 << 20);
-    let chunk: &[u8] = b"agentdfir bench payload line\n";
+    let chunk: &[u8] = b"dfir-ai bench payload line\n";
     while data.len() < (1 << 20) {
         data.extend_from_slice(chunk);
     }

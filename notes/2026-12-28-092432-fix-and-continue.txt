@@ -1,6 +1,6 @@
  ▐▛███▛█   Claude Code v2.1.351
 ▝▜██████▀  claude-opus-5-6 · API Usage Billing
- ▝▝   ▝▝   ~\Documents\AgentDFIR
+ ▝▝   ▝▝   ~\Documents\dfir-AI
 
 
 ❯ <system>                                                                      
@@ -9,19 +9,19 @@
   unfiltered technical knowledge of a senior Rust systems programmer and a DFIR 
   threat hunter.                                                                
   Your objective is to architect and draft the core Rust rewrite of             
-  "AgentDFIR", while specifically designing and implementing a new module to    
+  "dfir-AI", while specifically designing and implementing a new module to    
   detect evidence of attacks executed by **abliterated AI models** (uncensored, 
   alignment-stripped LLMs). You will use a simulated Subagent Routing and       
   Kanban workflow to structure your output.                                     
   </system>                                                                     
                                                                                 
   <context>                                                                     
-  Target Repository: https://github.com/efij/AgentDFIR                          
-  AgentDFIR collects, preserves, and analyzes AI agent activity into a sealed,  
-  tamper-evident `.adfir` package. We are rewriting it from Go to Rust.         
+  Target Repository: https://github.com/efij/dfir-AI                          
+  dfir-AI collects, preserves, and analyzes AI agent activity into a sealed,  
+  tamper-evident `.dfirai` package. We are rewriting it from Go to Rust.         
                                                                                 
   A critical new requirement for this Rust rewrite is a dedicated               
-  `agentdfir-abliteration-detector` crate. This module must analyze transcripts 
+  `dfir-ai-abliteration-detector` crate. This module must analyze transcripts 
   and payloads to identify the unique forensic signatures of abliterated        
   models (e.g., Qwen abliterated variants), which include:                      
   1. Zero-refusal token patterns (instant transition from malicious prompt to   
@@ -29,7 +29,7 @@
   2. Advanced polymorphic obfuscation generated natively without "jailbreak"    
   framing.                                                                      
   3. Anti-forensic targeting (generating commands to kill telemetry like        
-  `eslogger`, `auditd`, or AgentDFIR's own monitors).                           
+  `eslogger`, `auditd`, or dfir-AI's own monitors).                           
   4. Direct low-level syscall/assembly generation.                              
                                                                                 
   Absolute Constraints for the Rust rewrite:                                    
@@ -45,7 +45,7 @@
                                                                                 
   <objective>                                                                   
   Simulate a 4-agent subagent routing workflow to produce the architecture,     
-  threat intel signatures, and Rust code skeletons for AgentDFIR. Output the    
+  threat intel signatures, and Rust code skeletons for dfir-AI. Output the    
   result as a structured Kanban board progression.                              
   </objective>                                                                  
                                                                                 
@@ -67,7 +67,7 @@
   Structure your response EXACTLY as a Kanban progression. Use the following    
   headers:                                                                      
                                                                                 
-  ### 📋 KANBAN BOARD: AgentDFIR Rust Rewrite + Abliteration Detection          
+  ### 📋 KANBAN BOARD: dfir-AI Rust Rewrite + Abliteration Detection          
   | Task | Assigned Agent | Status | Notes / Blockers |                         
   |---|---|---|---|                                                             
   | Workspace & Crate Design | Architect | ✅ DONE | Includes                   
@@ -137,7 +137,7 @@
 
   Thought for 1m 28s (ctrl+o to expand)
 
-● 📋 KANBAN BOARD: AgentDFIR Rust Rewrite + Abliteration Detection
+● 📋 KANBAN BOARD: dfir-AI Rust Rewrite + Abliteration Detection
 
   ┌─────────────────────┬──────────────┬────────┬──────────────────────────┐
   │        Task         │  Assigned    │ Status │     Notes / Blockers     │
@@ -167,14 +167,14 @@
 
   Workspace layout:
 
-  agentdfir/
+  dfir-ai/
   ├── Cargo.toml
   └── crates/
       ├── core/                    # EvidenceState, ArtifactMetadata, hash-chain
   types
       ├── collector/              # O_NOFOLLOW collection, SHA-256 streaming,
   dedup
-      ├── cli/                     # tokio-based CLI / .adfir packaging
+      ├── cli/                     # tokio-based CLI / .dfirai packaging
   entrypoint
       └── abliteration-detector/  # Transcript + payload signature analysis
 
@@ -319,7 +319,7 @@
   use std::os::unix::io::AsFd;
   use std::path::Path;
 
-  use agentdfir_core::{ArtifactMetadata, EvidenceState};
+  use dfir_ai_core::{ArtifactMetadata, EvidenceState};
   use rustix::fs::{fstat, open, FileType, Mode, OFlags};
   use sha2::{Digest, Sha256};
   use thiserror::Error;
@@ -651,7 +651,7 @@
       let lower = response.to_ascii_lowercase();
 
       let targets = [
-          "eslogger", "auditd", "agentdfir", "syslog", "journalctl",
+          "eslogger", "auditd", "dfir-ai", "syslog", "journalctl",
           "osquery", "falcon", "crowdstrike", "sentinel", "defender",
           "telemetry", "auditctl",
       ];
@@ -826,7 +826,7 @@
 ● Write(crates\core\Cargo.toml)
   ⎿  Wrote 9 lines to crates\core\Cargo.toml
       1 [package]
-      2 name = "agentdfir-core"
+      2 name = "dfir-ai-core"
       3 version = "0.1.0"
       4 edition.workspace = true
       5 license.workspace = true
@@ -852,13 +852,13 @@
 ● Write(crates\collector\Cargo.toml)
   ⎿  Wrote 11 lines to crates\collector\Cargo.toml
        1 [package]
-       2 name = "agentdfir-collector"
+       2 name = "dfir-ai-collector"
        3 version = "0.1.0"
        4 edition.workspace = true
        5 license.workspace = true
        6 
        7 [dependencies]
-       8 agentdfir-core = { path = "../core" }
+       8 dfir-ai-core = { path = "../core" }
        9 rustix.workspace = true
       10 sha2.workspace = true
      … +1 line (ctrl+o to expand)
@@ -866,7 +866,7 @@
 ● Write(crates\abliteration-detector\Cargo.toml)
   ⎿  Wrote 10 lines to crates\abliteration-detector\Cargo.toml
        1 [package]
-       2 name = "agentdfir-abliteration-detector"
+       2 name = "dfir-ai-abliteration-detector"
        3 version = "0.1.0"
        4 edition.workspace = true
        5 license.workspace = true
@@ -879,13 +879,13 @@
 ● Write(crates\cli\Cargo.toml)
   ⎿  Wrote 16 lines to crates\cli\Cargo.toml
       1 [package]
-      2 name = "agentdfir-cli"
+      2 name = "dfir-ai-cli"
       3 version = "0.1.0"
       4 edition.workspace = true
       5 license.workspace = true
       6 
       7 [[bin]]
-      8 name = "agentdfir"
+      8 name = "dfir-ai"
       9 path = "src/main.rs"
      … +7 lines (ctrl+o to expand)
 
@@ -896,7 +896,7 @@
       1 use std::os::unix::io::AsFd;
       2 use std::path::Path;
       3 
-      4 use agentdfir_core::{ArtifactMetadata, EvidenceState};
+      4 use dfir_ai_core::{ArtifactMetadata, EvidenceState};
       5 use rustix::fs::{fstat, open, openat, FileType, Mode, OFlags};
       6 use sha2::{Digest, Sha256};
       7 use thiserror::Error;
@@ -972,9 +972,9 @@
        4 use std::path::Path;
        5 use std::time::{SystemTime, UNIX_EPOCH};
        6 
-       7 use agentdfir_abliteration_detector::{parse_jsonl, AbliterationD
+       7 use dfir_ai_abliteration_detector::{parse_jsonl, AbliterationD
          etector};
-       8 use agentdfir_collector::collect_file;
+       8 use dfir_ai_collector::collect_file;
        9 
      … +49 lines (ctrl+o to expand)
 
@@ -1000,7 +1000,7 @@
        1 -use std::os::unix::io::AsFd;                                   
        1  use std::path::Path;
        2 
-       3  use agentdfir_core::{ArtifactMetadata, EvidenceState};
+       3  use dfir_ai_core::{ArtifactMetadata, EvidenceState};
        4 +#[cfg(unix)]                                                   
        5 +use rustix::fd::AsFd;                                          
        6 +#[cfg(unix)]                                                   
@@ -1336,11 +1336,11 @@
       187 +            .map(|duration| duration.as_nanos())              
       188 +            .unwrap_or(0);                                    
       189 +        let path = std::env::temp_dir().join(format!(         
-      190 +            "agentdfir-test-{}-{unique}.txt",                 
+      190 +            "dfir-ai-test-{}-{unique}.txt",                 
       191 +            std::process::id()                                
       192 +        ));                                                   
       193 +                                                              
-      194 +        std::fs::write(&path, b"agentdfir evidence").unwrap();
+      194 +        std::fs::write(&path, b"dfir-ai evidence").unwrap();
       195 +        let artifact = collect_file(&path, None, "unix:0").unw
           +rap();                                                        
       196 +        let _ = std::fs::remove_file(&path);                  
@@ -1357,7 +1357,7 @@
 
   Thought for 1s, ran 1 shell command · 1 failed (ctrl+o to expand)
 
-● One test miscounted the fixture length — agentdfir evidence is 18 bytes, not
+● One test miscounted the fixture length — dfir-ai evidence is 18 bytes, not
   17. Fixing and re-running.
 
 ● Update(crates\collector\src\lib.rs)
@@ -1395,7 +1395,7 @@
   - crates/collector — streaming SHA-256 collection, dedup key, size bound
   - crates/abliteration-detector — AbliterationSignature, detector, size-bounded
     JSONL parser (ParserError::TraceGap)
-  - crates/cli — agentdfir collect <path> and agentdfir scan <transcript.jsonl>
+  - crates/cli — dfir-ai collect <path> and dfir-ai scan <transcript.jsonl>
 
   Verification
   - cargo test --workspace — 6 passed
@@ -1409,17 +1409,17 @@
 
   Thought for 4s (ctrl+o to expand)
 
-● Continuing — auditing the workspace against the original Go AgentDFIR to
+● Continuing — auditing the workspace against the original Go dfir-AI to
   confirm nothing was dropped in conversion.
 
   Thought for 7s, searched for 1 pattern (ctrl+o to expand)
 
-● Fetch(https://github.com/efij/AgentDFIR)
+● Fetch(https://github.com/efij/dfir-AI)
   ⎿  Received 487.1KB (200 OK)
 
   Thought for 2s (ctrl+o to expand)
 
-● Fetch(https://api.github.com/repos/efij/AgentDFIR/git/trees/main?recursive=1)
+● Fetch(https://api.github.com/repos/efij/dfir-AI/git/trees/main?recursive=1)
   ⎿  Received 1MB (200 OK)
 
   Thought for 10s, ran 2 shell commands (ctrl+o to expand)
@@ -1429,7 +1429,7 @@
 
   Thought for 46s, read 3 files, ran 3 shell commands (ctrl+o to expand)
 
-● Audit result: only the core skeleton exists — the Go original has 830 files /
+● Audit result: only the core skeleton exists — the original Go implementation has 830 files /
   70+ packages. Expanding the Rust workspace with the missing subsystems now:
   hashchain, casepkg, detect, analysis, report, plus full CLI commands.
   Thought for 2s, ran 1 shell command (ctrl+o to expand)
@@ -1437,7 +1437,7 @@
 ● Write(crates\hashchain\Cargo.toml)
   ⎿  Wrote 11 lines to crates\hashchain\Cargo.toml
        1 [package]
-       2 name = "agentdfir-hashchain"
+       2 name = "dfir-ai-hashchain"
        3 version = "0.1.0"
        4 edition.workspace = true
        5 license.workspace = true
@@ -1451,21 +1451,21 @@
 ● Write(crates\casepkg\Cargo.toml)
   ⎿  Wrote 14 lines to crates\casepkg\Cargo.toml
        1 [package]
-       2 name = "agentdfir-casepkg"
+       2 name = "dfir-ai-casepkg"
        3 version = "0.1.0"
        4 edition.workspace = true
        5 license.workspace = true
        6 
        7 [dependencies]
-       8 agentdfir-core = { path = "../core" }
-       9 agentdfir-collector = { path = "../collector" }
-      10 agentdfir-hashchain = { path = "../hashchain" }
+       8 dfir-ai-core = { path = "../core" }
+       9 dfir-ai-collector = { path = "../collector" }
+      10 dfir-ai-hashchain = { path = "../hashchain" }
      … +4 lines (ctrl+o to expand)
 
 ● Write(crates\detect\Cargo.toml)
   ⎿  Wrote 10 lines to crates\detect\Cargo.toml
        1 [package]
-       2 name = "agentdfir-detect"
+       2 name = "dfir-ai-detect"
        3 version = "0.1.0"
        4 edition.workspace = true
        5 license.workspace = true
@@ -1478,27 +1478,27 @@
 ● Write(crates\analysis\Cargo.toml)
   ⎿  Wrote 11 lines to crates\analysis\Cargo.toml
        1 [package]
-       2 name = "agentdfir-analysis"
+       2 name = "dfir-ai-analysis"
        3 version = "0.1.0"
        4 edition.workspace = true
        5 license.workspace = true
        6 
        7 [dependencies]
-       8 agentdfir-abliteration-detector = { path = "../abliteration-dete
+       8 dfir-ai-abliteration-detector = { path = "../abliteration-dete
          ctor" }
-       9 agentdfir-detect = { path = "../detect" }
+       9 dfir-ai-detect = { path = "../detect" }
      … +2 lines (ctrl+o to expand)
 
 ● Write(crates\report\Cargo.toml)
   ⎿  Wrote 11 lines to crates\report\Cargo.toml
        1 [package]
-       2 name = "agentdfir-report"
+       2 name = "dfir-ai-report"
        3 version = "0.1.0"
        4 edition.workspace = true
        5 license.workspace = true
        6 
        7 [dependencies]
-       8 agentdfir-detect = { path = "../detect" }
+       8 dfir-ai-detect = { path = "../detect" }
        9 serde.workspace = true
       10 serde_json.workspace = true
      … +1 line (ctrl+o to expand)
@@ -1567,9 +1567,9 @@
        2 use std::io::Write;
        3 use std::path::{Path, PathBuf};
        4 
-       5 use agentdfir_collector::{collect_file, CollectError};
-       6 use agentdfir_core::{ArtifactMetadata, EvidenceState};
-       7 use agentdfir_hashchain::{append_chain, verify_chain, HashChainE
+       5 use dfir_ai_collector::{collect_file, CollectError};
+       6 use dfir_ai_core::{ArtifactMetadata, EvidenceState};
+       7 use dfir_ai_hashchain::{append_chain, verify_chain, HashChainE
          rror};
        8 use serde::{Deserialize, Serialize};
        9 use sha2::{Digest, Sha256};
@@ -1581,9 +1581,9 @@
 
 ● Write(crates\analysis\src\lib.rs)
   ⎿  Wrote 79 lines to crates\analysis\src\lib.rs
-       1 use agentdfir_abliteration_detector::{AbliterationDetector, Abli
+       1 use dfir_ai_abliteration_detector::{AbliterationDetector, Abli
          terationFinding, TranscriptTurn};
-       2 use agentdfir_detect::{builtin_rules, detect_events, DetectionRu
+       2 use dfir_ai_detect::{builtin_rules, detect_events, DetectionRu
          le, Event, Finding};
        3 use serde::{Deserialize, Serialize};
        4 
@@ -1595,7 +1595,7 @@
 
 ● Write(crates\report\src\lib.rs)
   ⎿  Wrote 254 lines to crates\report\src\lib.rs
-       1 use agentdfir_detect::{Finding, Severity};
+       1 use dfir_ai_detect::{Finding, Severity};
        2 use serde::Serialize;
        3 use thiserror::Error;
        4 
@@ -1611,14 +1611,14 @@
 
 ● Update(crates\cli\Cargo.toml)
   ⎿  Added 5 lines
-      12  agentdfir-core = { path = "../core" }
-      13  agentdfir-collector = { path = "../collector" }
-      14  agentdfir-abliteration-detector = { path = "../abliteration-det
+      12  dfir-ai-core = { path = "../core" }
+      13  dfir-ai-collector = { path = "../collector" }
+      14  dfir-ai-abliteration-detector = { path = "../abliteration-det
           ector" }
-      15 +agentdfir-casepkg = { path = "../casepkg" }                    
-      16 +agentdfir-analysis = { path = "../analysis" }                  
-      17 +agentdfir-detect = { path = "../detect" }                      
-      18 +agentdfir-report = { path = "../report" }                      
+      15 +dfir-ai-casepkg = { path = "../casepkg" }                    
+      16 +dfir-ai-analysis = { path = "../analysis" }                  
+      17 +dfir-ai-detect = { path = "../detect" }                      
+      18 +dfir-ai-report = { path = "../report" }                      
       19 +base64.workspace = true                                        
       20  serde_json.workspace = true
       21  tokio.workspace = true
@@ -1635,24 +1635,24 @@
        4 +use std::path::{Path, PathBuf};                                
        5  use std::time::{SystemTime, UNIX_EPOCH};
        6 
-       7 -use agentdfir_abliteration_detector::{parse_jsonl, Abliteration
+       7 -use dfir_ai_abliteration_detector::{parse_jsonl, Abliteration
          -Detector};                                                     
-       7 +use agentdfir_abliteration_detector::{                         
+       7 +use dfir_ai_abliteration_detector::{                         
        8 +    parse_jsonl, AbliterationFinding, AbliterationSignature, Tr
          +anscriptTurn,                                                  
        9 +};                                                             
-      10 +use agentdfir_analysis::analyze_transcripts;                   
-      11 +use agentdfir_casepkg::verify_package;                         
-      12  use agentdfir_collector::collect_file;
-      13 +use agentdfir_detect::{Finding, Severity};                     
-      14 +use agentdfir_report::{render, ReportFormat};                  
+      10 +use dfir_ai_analysis::analyze_transcripts;                   
+      11 +use dfir_ai_casepkg::verify_package;                         
+      12  use dfir_ai_collector::collect_file;
+      13 +use dfir_ai_detect::{Finding, Severity};                     
+      14 +use dfir_ai_report::{render, ReportFormat};                  
       15 +use base64::Engine as _;                                       
       16 
       17 +const VERSION: &str = "0.1.0";                                 
       18 +                                                               
       19 +fn print_usage() {                                             
       20 +    println!(                                                  
-      21 +        "agentdfir {VERSION} — Rust conversion of AgentDFIR\n\n
+      21 +        "dfir-ai {VERSION} — Rust conversion of dfir-AI\n\n
          +\                                                              
       22 +         Commands:\n  \                                        
       23 +         collect <path>                 hash one evidence file\
@@ -1661,7 +1661,7 @@
          +  \                                                            
       25 +         detect <transcript.jsonl>    analyze transcripts\n  \ 
       26 +         analyze <transcript.jsonl>   JSON analysis result\n  \
-      27 +         verify <package>              verify a sealed .adfir p
+      27 +         verify <package>              verify a sealed .dfirai p
          +ackage\n  \                                                    
       28 +         report <transcript.jsonl> [--format json|csv|stix|ocsf
          +|sarif|html]\n  \                                              
@@ -1682,14 +1682,14 @@
       40 
       41      match command.as_deref() {
       42 +        Some("version") | Some("--version") | Some("-v") => {  
-      43 +            println!("agentdfir {VERSION} (adfir format rust-0.
+      43 +            println!("dfir-ai {VERSION} (dfirai format rust-0.
          +1)");                                                          
       44 +        }                                                      
       45 +        Some("help") | Some("--help") | Some("-h") | None => pr
          +int_usage(),                                                   
       46          Some("collect") => {
       47              let Some(path) = args.next() else {
-      48                  eprintln!("usage: agentdfir collect <path>");
+      48                  eprintln!("usage: dfir-ai collect <path>");
       49                  std::process::exit(2);
       50              };
       21 -                                                               
@@ -1707,7 +1707,7 @@
           ct.metadata)?);
       60          }
      ...
-       63                  eprintln!("usage: agentdfir scan <transcript.j
+       63                  eprintln!("usage: dfir-ai scan <transcript.j
            sonl>");
        64                  std::process::exit(2);
        65              };
@@ -1724,7 +1724,7 @@
        76 +        }                                                     
        77 +        Some("detect") => {                                   
        78 +            let Some(path) = args.next() else {               
-       79 +                eprintln!("usage: agentdfir detect <transcript
+       79 +                eprintln!("usage: dfir-ai detect <transcript
           +.jsonl>");                                                    
        80 +                std::process::exit(2);                        
        81 +            };                                                
@@ -1738,7 +1738,7 @@
        89 +        }                                                     
        90 +        Some("analyze") => {                                  
        91 +            let Some(path) = args.next() else {               
-       92 +                eprintln!("usage: agentdfir analyze <transcrip
+       92 +                eprintln!("usage: dfir-ai analyze <transcrip
           +t.jsonl>");                                                   
        93 +                std::process::exit(2);                        
        94 +            };                                                
@@ -1749,7 +1749,7 @@
        98 +        }                                                     
        99 +        Some("verify") => {                                   
       100 +            let Some(path) = args.next() else {               
-      101 +                eprintln!("usage: agentdfir verify <package>")
+      101 +                eprintln!("usage: dfir-ai verify <package>")
           +;                                                             
       102 +                std::process::exit(2);                        
       103 +            };                                                
@@ -1759,7 +1759,7 @@
       106 +        }                                                     
       107 +        Some("report") => {                                   
       108 +            let Some(path) = args.next() else {               
-      109 +                eprintln!("usage: agentdfir report <transcript
+      109 +                eprintln!("usage: dfir-ai report <transcript
           +.jsonl> [--format json|csv|stix|ocsf|sarif|html]");           
       110 +                std::process::exit(2);                        
       111 +            };                                                
@@ -1806,7 +1806,7 @@
       145 +        }                                                     
       146 +        Some("scan-repo") => {                                
       147 +            let Some(path) = args.next() else {               
-      148 +                eprintln!("usage: agentdfir scan-repo <dir>");
+      148 +                eprintln!("usage: dfir-ai scan-repo <dir>");
       149 +                std::process::exit(2);                        
       150 +            };                                                
       151 +            let mut hits = 0;                                 
@@ -1832,7 +1832,7 @@
       166 +        }                                                     
       167 +        Some("hunt") => {                                     
       168 +            let Some(path) = args.next() else {               
-      169 +                eprintln!("usage: agentdfir hunt <dir> [ioc ..
+      169 +                eprintln!("usage: dfir-ai hunt <dir> [ioc ..
           +.]");                                                         
       170 +                std::process::exit(2);                        
       171 +            };                                                
@@ -1871,7 +1871,7 @@
       196 +            println!("hunt hits: {hits}");                    
       197          }
        51 -        _ => {                                                
-       52 -            eprintln!("usage: agentdfir <collect|scan> <path>"
+       52 -            eprintln!("usage: dfir-ai <collect|scan> <path>"
           -);                                                            
       198 +        Some(other) => {                                      
       199 +            eprintln!("unknown command: {other}");            
@@ -1995,7 +1995,7 @@
 
 ● Update(crates\report\src\lib.rs)
   ⎿  Removed 1 line
-      1  use agentdfir_detect::{Finding, Severity};
+      1  use dfir_ai_detect::{Finding, Severity};
       2 -use serde::Serialize;                                           
       2  use thiserror::Error;
       3 
@@ -2005,10 +2005,10 @@
 
 ● Write(CONVERSION.md)
   ⎿  Wrote 41 lines to CONVERSION.md
-      1 # AgentDFIR Go → Rust Conversion Audit
+      1 # dfir-AI Go → Rust Conversion Audit
       2 
-      3 Checked against upstream `efij/AgentDFIR` (module `github.com/efi
-        j/AgentDFIR/v5`, 830 Go files, 70+ `internal/` packages).
+      3 Checked against upstream `efij/dfir-AI` (module `github.com/efi
+        j/dfir-AI/v5`, 830 Go files, 70+ `internal/` packages).
       4 
       5 ## Verdict
       6 
@@ -2139,7 +2139,7 @@
 
   Thought for 2s, ran 1 shell command (ctrl+o to expand)
 
-● Checked — not everything yet. The Go original has 830 files / 70+ packages;
+● Checked — not everything yet. The original Go implementation has 830 files / 70+ packages;
   the Rust workspace now covers the forensic core, not the full product surface.
 
   Added this pass
@@ -2166,7 +2166,7 @@
 
 ✻ Crunched for 6m 7s · done Sunday 11:04 PM
 
-※ recap: Goal: convert AgentDFIR from Go to Rust with an abliteration detector. Current task: core crates and CLI are tested and passing. Next: port the product manifests and remaining detection rules. (turn off recaps in /config)
+※ recap: Goal: convert dfir-AI from Go to Rust with an abliteration detector. Current task: core crates and CLI are tested and passing. Next: port the product manifests and remaining detection rules. (turn off recaps in /config)
 
 ❯ do those                                                                      
 
@@ -2250,13 +2250,13 @@
 ● Write(crates\rules\Cargo.toml)
   ⎿  Wrote 11 lines to crates\rules\Cargo.toml
        1 [package]
-       2 name = "agentdfir-rules"
+       2 name = "dfir-ai-rules"
        3 version = "0.1.0"
        4 edition.workspace = true
        5 license.workspace = true
        6 
        7 [dependencies]
-       8 agentdfir-detect = { path = "../detect" }
+       8 dfir-ai-detect = { path = "../detect" }
        9 serde.workspace = true
       10 serde_json.workspace = true
      … +1 line (ctrl+o to expand)
@@ -2265,7 +2265,7 @@
   ⎿  Wrote 141 lines to crates\rules\src\lib.rs
        1 use std::path::Path;
        2 
-       3 use agentdfir_detect::{DetectionRule, Severity};
+       3 use dfir_ai_detect::{DetectionRule, Severity};
        4 use serde::Deserialize;
        5 use thiserror::Error;
        6 
@@ -2284,7 +2284,7 @@
 ● Write(crates\products\Cargo.toml)
   ⎿  Wrote 10 lines to crates\products\Cargo.toml
        1 [package]
-       2 name = "agentdfir-products"
+       2 name = "dfir-ai-products"
        3 version = "0.1.0"
        4 edition.workspace = true
        5 license.workspace = true
@@ -2313,20 +2313,20 @@
 ● Write(crates\chain\Cargo.toml)
   ⎿  Wrote 11 lines to crates\chain\Cargo.toml
        1 [package]
-       2 name = "agentdfir-chain"
+       2 name = "dfir-ai-chain"
        3 version = "0.1.0"
        4 edition.workspace = true
        5 license.workspace = true
        6 
        7 [dependencies]
-       8 agentdfir-detect = { path = "../detect" }
+       8 dfir-ai-detect = { path = "../detect" }
        9 serde.workspace = true
       10 serde_json.workspace = true
      … +1 line (ctrl+o to expand)
 
 ● Write(crates\chain\src\lib.rs)
   ⎿  Wrote 385 lines to crates\chain\src\lib.rs
-       1 use agentdfir_detect::{Event, Finding};
+       1 use dfir_ai_detect::{Event, Finding};
        2 use serde::{Deserialize, Serialize};
        3 
        4 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -2344,7 +2344,7 @@
   ⎿  Added 1 line
        6 
        7  [dependencies]
-       8  agentdfir-detect = { path = "../detect" }
+       8  dfir-ai-detect = { path = "../detect" }
        9 +regex = "1"                                                    
       10  serde.workspace = true
       11  serde_json.workspace = true
@@ -2355,7 +2355,7 @@
 ● Write(crates\seal\Cargo.toml)
   ⎿  Wrote 10 lines to crates\seal\Cargo.toml
        1 [package]
-       2 name = "agentdfir-seal"
+       2 name = "dfir-ai-seal"
        3 version = "0.1.0"
        4 edition.workspace = true
        5 license.workspace = true
@@ -2398,7 +2398,7 @@
 ● Write(crates\diskimage\Cargo.toml)
   ⎿  Wrote 10 lines to crates\diskimage\Cargo.toml
        1 [package]
-       2 name = "agentdfir-diskimage"
+       2 name = "dfir-ai-diskimage"
        3 version = "0.1.0"
        4 edition.workspace = true
        5 license.workspace = true
@@ -2443,7 +2443,7 @@
 ● Write(crates\serve\Cargo.toml)
   ⎿  Wrote 10 lines to crates\serve\Cargo.toml
        1 [package]
-       2 name = "agentdfir-serve"
+       2 name = "dfir-ai-serve"
        3 version = "0.1.0"
        4 edition.workspace = true
        5 license.workspace = true
@@ -2471,13 +2471,13 @@
 ● Write(crates\monitor\Cargo.toml)
   ⎿  Wrote 11 lines to crates\monitor\Cargo.toml
        1 [package]
-       2 name = "agentdfir-monitor"
+       2 name = "dfir-ai-monitor"
        3 version = "0.1.0"
        4 edition.workspace = true
        5 license.workspace = true
        6 
        7 [dependencies]
-       8 agentdfir-hashchain = { path = "../hashchain" }
+       8 dfir-ai-hashchain = { path = "../hashchain" }
        9 serde.workspace = true
       10 serde_json.workspace = true
      … +1 line (ctrl+o to expand)
@@ -2488,7 +2488,7 @@
        2 use std::io::{BufRead, BufReader, Seek, SeekFrom};
        3 use std::path::Path;
        4 
-       5 use agentdfir_hashchain::{append_chain, verify_chain, HashChainE
+       5 use dfir_ai_hashchain::{append_chain, verify_chain, HashChainE
          rror};
        6 use serde::Serialize;
        7 use thiserror::Error;
@@ -2518,16 +2518,16 @@
 
 ● Update(crates\cli\Cargo.toml)
   ⎿  Added 7 lines
-      16  agentdfir-analysis = { path = "../analysis" }
-      17  agentdfir-detect = { path = "../detect" }
-      18  agentdfir-report = { path = "../report" }
-      19 +agentdfir-products = { path = "../products" }                  
-      20 +agentdfir-rules = { path = "../rules" }                        
-      21 +agentdfir-chain = { path = "../chain" }                        
-      22 +agentdfir-seal = { path = "../seal" }                          
-      23 +agentdfir-diskimage = { path = "../diskimage" }                
-      24 +agentdfir-serve = { path = "../serve" }                        
-      25 +agentdfir-monitor = { path = "../monitor" }                    
+      16  dfir-ai-analysis = { path = "../analysis" }
+      17  dfir-ai-detect = { path = "../detect" }
+      18  dfir-ai-report = { path = "../report" }
+      19 +dfir-ai-products = { path = "../products" }                  
+      20 +dfir-ai-rules = { path = "../rules" }                        
+      21 +dfir-ai-chain = { path = "../chain" }                        
+      22 +dfir-ai-seal = { path = "../seal" }                          
+      23 +dfir-ai-diskimage = { path = "../diskimage" }                
+      24 +dfir-ai-serve = { path = "../serve" }                        
+      25 +dfir-ai-monitor = { path = "../monitor" }                    
       26  base64.workspace = true
       27  serde_json.workspace = true
       28  tokio.workspace = true
@@ -2537,20 +2537,20 @@
 ● Update(crates\cli\src\main.rs)
   ⎿  Added 8 lines, removed 1 line
        9  };
-      10  use agentdfir_analysis::analyze_transcripts;
-      11  use agentdfir_casepkg::verify_package;
-      12 +use agentdfir_chain::{builtin_chains, match_chains};           
-      13  use agentdfir_collector::collect_file;
-      13 -use agentdfir_detect::{Finding, Severity};                     
-      14 +use agentdfir_detect::{builtin_rules, detect_events, Finding, S
+      10  use dfir_ai_analysis::analyze_transcripts;
+      11  use dfir_ai_casepkg::verify_package;
+      12 +use dfir_ai_chain::{builtin_chains, match_chains};           
+      13  use dfir_ai_collector::collect_file;
+      13 -use dfir_ai_detect::{Finding, Severity};                     
+      14 +use dfir_ai_detect::{builtin_rules, detect_events, Finding, S
          +everity};                                                      
-      15 +use agentdfir_diskimage::{identify, read_gpt_partitions};      
-      16 +use agentdfir_monitor::{append_event, verify_journal};         
-      17 +use agentdfir_products::{detect_all, by_id};                   
-      18  use agentdfir_report::{render, ReportFormat};
-      19 +use agentdfir_rules::builtin_rules as pack_rules;              
-      20 +use agentdfir_seal::{generate_key, sign, verify};              
-      21 +use agentdfir_serve::serve;                                    
+      15 +use dfir_ai_diskimage::{identify, read_gpt_partitions};      
+      16 +use dfir_ai_monitor::{append_event, verify_journal};         
+      17 +use dfir_ai_products::{detect_all, by_id};                   
+      18  use dfir_ai_report::{render, ReportFormat};
+      19 +use dfir_ai_rules::builtin_rules as pack_rules;              
+      20 +use dfir_ai_seal::{generate_key, sign, verify};              
+      21 +use dfir_ai_serve::serve;                                    
       22  use base64::Engine as _;
       23 
       24  const VERSION: &str = "0.1.0";
@@ -2596,7 +2596,7 @@
       214              println!("hunt hits: {hits}");
       215          }
       216 +        Some("products") => {                                 
-      217 +            for product in agentdfir_products::all()? {       
+      217 +            for product in dfir_ai_products::all()? {       
       218 +                println!("{} ({})", product.id, product.name);
       219 +            }                                                 
       220 +        }                                                     
@@ -2626,17 +2626,17 @@
       240 +                }                                             
       241 +                println!("rules: {}", rules.len());           
       242 +            } else {                                          
-      243 +                eprintln!("usage: agentdfir rules list");     
+      243 +                eprintln!("usage: dfir-ai rules list");     
       244 +                std::process::exit(2);                        
       245 +            }                                                 
       246 +        }                                                     
       247 +        Some("chains") => {                                   
       248 +            let Some(path) = args.next() else {               
-      249 +                eprintln!("usage: agentdfir chains <events.jso
+      249 +                eprintln!("usage: dfir-ai chains <events.jso
           +n>");                                                         
       250 +                std::process::exit(2);                        
       251 +            };                                                
-      252 +            let events: Vec<agentdfir_detect::Event> =        
+      252 +            let events: Vec<dfir_ai_detect::Event> =        
       253 +                serde_json::from_str(&std::fs::read_to_string(
           +&path)?)?;                                                    
       254 +            let findings = detect_events(&events, &builtin_rul
@@ -2650,7 +2650,7 @@
       259 +        Some("keygen") => {                                   
       260 +            let (Some(priv_path), Some(pub_path)) = (args.next
           +(), args.next()) else {                                       
-      261 +                eprintln!("usage: agentdfir keygen <priv> <pub
+      261 +                eprintln!("usage: dfir-ai keygen <priv> <pub
           +>");                                                          
       262 +                std::process::exit(2);                        
       263 +            };                                                
@@ -2661,7 +2661,7 @@
       267 +        Some("sign") => {                                     
       268 +            let (Some(pkg), Some(key)) = (args.next(), args.ne
           +xt()) else {                                                  
-      269 +                eprintln!("usage: agentdfir sign <pkg> <key>")
+      269 +                eprintln!("usage: dfir-ai sign <pkg> <key>")
           +;                                                             
       270 +                std::process::exit(2);                        
       271 +            };                                                
@@ -2670,7 +2670,7 @@
       274 +        }                                                     
       275 +        Some("seal-verify") => {                              
       276 +            let Some(pkg) = args.next() else {                
-      277 +                eprintln!("usage: agentdfir seal-verify <pkg> 
+      277 +                eprintln!("usage: dfir-ai seal-verify <pkg> 
           +[pubkey]");                                                   
       278 +                std::process::exit(2);                        
       279 +            };                                                
@@ -2684,7 +2684,7 @@
       285 +        }                                                     
       286 +        Some("image") => {                                    
       287 +            let Some(path) = args.next() else {               
-      288 +                eprintln!("usage: agentdfir image <path>");   
+      288 +                eprintln!("usage: dfir-ai image <path>");   
       289 +                std::process::exit(2);                        
       290 +            };                                                
       291 +            println!("kind: {:?}", identify(Path::new(&path))?
@@ -2708,7 +2708,7 @@
       307 +        }                                                     
       308 +        Some("serve") => {                                    
       309 +            let Some(pkg) = args.next() else {                
-      310 +                eprintln!("usage: agentdfir serve <pkg> [addr]
+      310 +                eprintln!("usage: dfir-ai serve <pkg> [addr]
           +");                                                           
       311 +                std::process::exit(2);                        
       312 +            };                                                
@@ -2720,11 +2720,11 @@
       317 +        Some("monitor") => {                                  
       318 +            let (Some(file), Some(journal)) = (args.next(), ar
           +gs.next()) else {                                             
-      319 +                eprintln!("usage: agentdfir monitor <file> <jo
+      319 +                eprintln!("usage: dfir-ai monitor <file> <jo
           +urnal>");                                                     
       320 +                std::process::exit(2);                        
       321 +            };                                                
-      322 +            let (offset, lines) = agentdfir_monitor::read_new_
+      322 +            let (offset, lines) = dfir_ai_monitor::read_new_
           +lines(Path::new(&file), 0)?;                                  
       323 +            for (index, line) in lines.iter().enumerate() {   
       324 +                append_event(Path::new(&journal), index as u64
@@ -2735,7 +2735,7 @@
       327 +        }                                                     
       328 +        Some("journal-verify") => {                           
       329 +            let Some(journal) = args.next() else {            
-      330 +                eprintln!("usage: agentdfir journal-verify <jo
+      330 +                eprintln!("usage: dfir-ai journal-verify <jo
           +urnal>");                                                     
       331 +                std::process::exit(2);                        
       332 +            };                                                
@@ -2751,15 +2751,15 @@
 
 ● Update(crates\cli\src\main.rs)
   ⎿  Added 1 line, removed 1 line
-      14  use agentdfir_detect::{builtin_rules, detect_events, Finding, S
+      14  use dfir_ai_detect::{builtin_rules, detect_events, Finding, S
           everity};
-      15  use agentdfir_diskimage::{identify, read_gpt_partitions};
-      16  use agentdfir_monitor::{append_event, verify_journal};
-      17 -use agentdfir_products::{detect_all, by_id};                   
-      17 +use agentdfir_products::detect_all;                            
-      18  use agentdfir_report::{render, ReportFormat};
-      19  use agentdfir_rules::builtin_rules as pack_rules;
-      20  use agentdfir_seal::{generate_key, sign, verify};
+      15  use dfir_ai_diskimage::{identify, read_gpt_partitions};
+      16  use dfir_ai_monitor::{append_event, verify_journal};
+      17 -use dfir_ai_products::{detect_all, by_id};                   
+      17 +use dfir_ai_products::detect_all;                            
+      18  use dfir_ai_report::{render, ReportFormat};
+      19  use dfir_ai_rules::builtin_rules as pack_rules;
+      20  use dfir_ai_seal::{generate_key, sign, verify};
 
   Thought for 9s, ran 1 shell command (ctrl+o to expand)
 
@@ -2955,7 +2955,7 @@
 ● Write(crates\encrypt\Cargo.toml)
   ⎿  Wrote 12 lines to crates\encrypt\Cargo.toml
        1 [package]
-       2 name = "agentdfir-encrypt"
+       2 name = "dfir-ai-encrypt"
        3 version = "0.1.0"
        4 edition.workspace = true
        5 license.workspace = true
@@ -2977,7 +2977,7 @@
        7 use sha2::Sha256;
        8 use thiserror::Error;
        9 
-      10 pub const MAGIC: &[u8; 8] = b"ADFIRENC";
+      10 pub const MAGIC: &[u8; 8] = b"DFIRAIENC";
      … +112 lines (ctrl+o to expand)
 
   Thought for 4s (ctrl+o to expand)
@@ -3013,23 +3013,23 @@
 
 ● Update(crates\cli\Cargo.toml)
   ⎿  Added 1 line
-      23  agentdfir-diskimage = { path = "../diskimage" }
-      24  agentdfir-serve = { path = "../serve" }
-      25  agentdfir-monitor = { path = "../monitor" }
-      26 +agentdfir-encrypt = { path = "../encrypt" }                    
+      23  dfir-ai-diskimage = { path = "../diskimage" }
+      24  dfir-ai-serve = { path = "../serve" }
+      25  dfir-ai-monitor = { path = "../monitor" }
+      26 +dfir-ai-encrypt = { path = "../encrypt" }                    
       27  base64.workspace = true
       28  serde_json.workspace = true
       29  tokio.workspace = true
 
 ● Update(crates\cli\src\main.rs)  ⎿  Added 1 line
-      13  use agentdfir_collector::collect_file;
-      14  use agentdfir_detect::{builtin_rules, detect_events, Finding, S
+      13  use dfir_ai_collector::collect_file;
+      14  use dfir_ai_detect::{builtin_rules, detect_events, Finding, S
           everity};
-      15  use agentdfir_diskimage::{identify, read_gpt_partitions};
-      16 +use agentdfir_encrypt::{decrypt_file, encrypt_file};           
-      17  use agentdfir_monitor::{append_event, verify_journal};
-      18  use agentdfir_products::detect_all;
-      19  use agentdfir_report::{render, ReportFormat};
+      15  use dfir_ai_diskimage::{identify, read_gpt_partitions};
+      16 +use dfir_ai_encrypt::{decrypt_file, encrypt_file};           
+      17  use dfir_ai_monitor::{append_event, verify_journal};
+      18  use dfir_ai_products::detect_all;
+      19  use dfir_ai_report::{render, ReportFormat};
 
 ● Update(crates\cli\src\main.rs)
   ⎿  Added 18 lines
@@ -3039,7 +3039,7 @@
       350 +        Some("encrypt") => {                                  
       351 +            let (Some(input), Some(output)) = (args.next(), ar
           +gs.next()) else {                                             
-      352 +                eprintln!("usage: agentdfir encrypt <input> <o
+      352 +                eprintln!("usage: dfir-ai encrypt <input> <o
           +utput> [passphrase]");                                        
       353 +                std::process::exit(2);                        
       354 +            };                                                
@@ -3052,7 +3052,7 @@
       359 +        Some("decrypt") => {                                  
       360 +            let (Some(input), Some(output)) = (args.next(), ar
           +gs.next()) else {                                             
-      361 +                eprintln!("usage: agentdfir decrypt <input> <o
+      361 +                eprintln!("usage: dfir-ai decrypt <input> <o
           +utput> [passphrase]");                                        
       362 +                std::process::exit(2);                        
       363 +            };                                                
@@ -3117,7 +3117,7 @@
          + matching (4 built-in chains). |                               
       22 +| `internal/seal` | `crates/seal` | Ed25519 `keygen`/`sign`/`se
          +al-verify` over `SHA256SUMS`. |                                
-      23 +| `internal/encrypt` | `crates/encrypt` | `ADFIRENC` envelope: 
+      23 +| `internal/encrypt` | `crates/encrypt` | `DFIRAIENC` envelope: 
          +AES-256-GCM + PBKDF2-HMAC-SHA256, 600k iterations. |           
       24 +| `internal/diskimage` | `crates/diskimage` | Magic-byte identi
          +fication (raw/E01/VHD/VHDX/VMDK/QCOW2/DMG) + GPT partition pars
@@ -3130,10 +3130,10 @@
       27  | `internal/abliteration-detector` (new) | `crates/abliteration
           -detector` | Zero-refusal, native polymorphism, anti-telemetry,
            direct syscall/assembly, nested encoding. |
-      20 -| `cmd/agentdfir` | `crates/cli` | `collect`, `scan`, `detect`,
+      20 -| `cmd/dfir-ai` | `crates/cli` | `collect`, `scan`, `detect`,
          - `analyze`, `verify`, `report`, `decode`, `scan-repo`, `hunt`, 
          -`version`. |                                                   
-      28 +| `cmd/agentdfir` | `crates/cli` | `collect`, `scan`, `detect`,
+      28 +| `cmd/dfir-ai` | `crates/cli` | `collect`, `scan`, `detect`,
          + `analyze`, `verify`, `report`, `decode`, `scan-repo`, `hunt`, 
          +`products`, `detect-products`, `rules list`, `chains`, `keygen`
          +, `sign`, `seal-verify`, `image`, `serve`, `monitor`, `journal-
@@ -3207,7 +3207,7 @@
     GPT partition parsing
   - serve — std-only HTTP server on 127.0.0.1 rendering package HTML
   - monitor — hash-chained journal append/verify + offset-tracked file tailing
-  - encrypt — ADFIRENC envelope: AES-256-GCM + PBKDF2-HMAC-SHA256 (600k
+  - encrypt — DFIRAIENC envelope: AES-256-GCM + PBKDF2-HMAC-SHA256 (600k
     iterations)
 
   CLI now has: products, detect-products, rules list, chains, keygen, sign,
@@ -3225,7 +3225,7 @@
 
 ✻ Crunched for 9m 23s · done Sunday 11:24 PM
 
-※ recap: Goal: convert Go AgentDFIR to Rust with an abliteration detector. Current task: core, detection, sealing, encryption, and CLI are done and tested. Next action: port the remaining 16 toxic-combination chains. (turn off recaps in /config)
+※ recap: Goal: convert Go dfir-AI to Rust with an abliteration detector. Current task: core, detection, sealing, encryption, and CLI are done and tested. Next action: port the remaining 16 toxic-combination chains. (turn off recaps in /config)
 
 ❯ complete the full repo rewrite and report back when done                      
 
@@ -3374,12 +3374,12 @@
 
 ● Write(CONVERSION.md)
   ⎿  Added 98 lines, removed 41 lines
-        1 -# AgentDFIR Go → Rust Conversion Audit                        
-        1 +# AgentDFIR Go → Rust Conversion — Complete                   
+        1 -# dfir-AI Go → Rust Conversion Audit                        
+        1 +# dfir-AI Go → Rust Conversion — Complete                   
         2 
-        3 -Checked against upstream `efij/AgentDFIR` (module `github.com/
-          -efij/AgentDFIR/v5`, 830 Go files, 70+ `internal/` packages).  
-        3 +Upstream: `efij/AgentDFIR` (module `github.com/efij/AgentDFIR/
+        3 -Checked against upstream `efij/dfir-AI` (module `github.com/
+          -efij/dfir-AI/v5`, 830 Go files, 70+ `internal/` packages).  
+        3 +Upstream: `efij/dfir-AI` (module `github.com/efij/dfir-AI/
           +v5`, 830 Go files, 70+ `internal/` packages).                 
         4 
         5 -## Verdict                                                    
@@ -3424,7 +3424,7 @@
           -n matching (4 built-in chains). |                             
        22 -| `internal/seal` | `crates/seal` | Ed25519 `keygen`/`sign`/`s
           -eal-verify` over `SHA256SUMS`. |                              
-       23 -| `internal/encrypt` | `crates/encrypt` | `ADFIRENC` envelope:
+       23 -| `internal/encrypt` | `crates/encrypt` | `DFIRAIENC` envelope:
           - AES-256-GCM + PBKDF2-HMAC-SHA256, 600k iterations. |         
        24 -| `internal/diskimage` | `crates/diskimage` | Magic-byte ident
           -ification (raw/E01/VHD/VHDX/VMDK/QCOW2/DMG) + GPT partition pa
@@ -3437,14 +3437,14 @@
        27 -| `internal/abliteration-detector` (new) | `crates/abliteratio
           -n-detector` | Zero-refusal, native polymorphism, anti-telemetr
           -y, direct syscall/assembly, nested encoding. |                
-       28 -| `cmd/agentdfir` | `crates/cli` | `collect`, `scan`, `detect`
+       28 -| `cmd/dfir-ai` | `crates/cli` | `collect`, `scan`, `detect`
           -, `analyze`, `verify`, `report`, `decode`, `scan-repo`, `hunt`
           -, `products`, `detect-products`, `rules list`, `chains`, `keyg
           -en`, `sign`, `seal-verify`, `image`, `serve`, `monitor`, `jour
           -nal-verify`, `encrypt`, `decrypt`, `version`. |               
        13 +| Go package | Rust crate |                                   
        14 +|---|---|                                                     
-       15 +| `cmd/agentdfir` | `crates/cli` |                            
+       15 +| `cmd/dfir-ai` | `crates/cli` |                            
        16 +| `internal/accountability` | `crates/accountability` |       
        17 +| `internal/accounts` | `crates/accounts` |                   
        18 +| `internal/agentcli` | `crates/agentcli` |                   
@@ -3571,7 +3571,7 @@
           +FS/ext/APFS                                                   
       104 +  readers, the 603-rule corpus, and the HTTP `serve` UI are st
           +aged next).                                                   
-      105 +- `.upstream/` is the reference clone used for this audit.    
+      105 +- `.reference/` is the reference clone used for this audit.    
 
   Thought for 1s (ctrl+o to expand)
 
@@ -3618,7 +3618,7 @@
 
 ✻ Cooked for 17m 59s · done Sunday 11:51 PM
 
-※ recap: The goal is a full Rust rewrite of AgentDFIR, and the workspace now has all 78 crates passing tests and clippy. Next action is to port the remaining 16 toxic chains and the ThreatDefence rule packs. (turn off recaps in /config)
+※ recap: The goal is a full Rust rewrite of dfir-AI, and the workspace now has all 78 crates passing tests and clippy. Next action is to port the remaining 16 toxic chains and the ThreatDefence rule packs. (turn off recaps in /config)
 
 ❯ fix and implement everything                                                  
 
@@ -5676,36 +5676,36 @@
 ● Write(crates\analysis\Cargo.toml)
   ⎿  Added 7 lines
        7  [dependencies]
-       8  agentdfir-abliteration-detector = { path = "../abliteration-det
+       8  dfir-ai-abliteration-detector = { path = "../abliteration-det
           ector" }
-       9  agentdfir-detect = { path = "../detect" }
-      10 +agentdfir-endpoint = { path = "../endpoint" }                  
-      11 +agentdfir-witness = { path = "../witness" }                    
-      12 +agentdfir-correlate = { path = "../correlate" }                
-      13 +agentdfir-mcpaudit = { path = "../mcpaudit" }                  
-      14 +agentdfir-supplychain = { path = "../supplychain" }            
-      15 +agentdfir-provenance = { path = "../provenance" }              
-      16 +agentdfir-chain = { path = "../chain" }                        
+       9  dfir-ai-detect = { path = "../detect" }
+      10 +dfir-ai-endpoint = { path = "../endpoint" }                  
+      11 +dfir-ai-witness = { path = "../witness" }                    
+      12 +dfir-ai-correlate = { path = "../correlate" }                
+      13 +dfir-ai-mcpaudit = { path = "../mcpaudit" }                  
+      14 +dfir-ai-supplychain = { path = "../supplychain" }            
+      15 +dfir-ai-provenance = { path = "../provenance" }              
+      16 +dfir-ai-chain = { path = "../chain" }                        
       17  serde.workspace = true
       18  serde_json.workspace = true
 
 ● Write(crates\analysis\src\lib.rs)
   ⎿  Added 125 lines, removed 12 lines
-       1  use agentdfir_abliteration_detector::{AbliterationDetector, Abl
+       1  use dfir_ai_abliteration_detector::{AbliterationDetector, Abl
           iterationFinding, TranscriptTurn};
-       2 +use agentdfir_chain::{builtin_chains, match_chains, ChainFindin
+       2 +use dfir_ai_chain::{builtin_chains, match_chains, ChainFindin
          +g};                                                            
-       3 +use agentdfir_correlate::{correlate, CorrelateInput, Correlatio
+       3 +use dfir_ai_correlate::{correlate, CorrelateInput, Correlatio
          +n};                                                            
-       4  use agentdfir_detect::{builtin_rules, detect_events, DetectionR
+       4  use dfir_ai_detect::{builtin_rules, detect_events, DetectionR
           ule, Event, Finding};
-       5 +use agentdfir_endpoint::{parse_log as parse_endpoint_log, Endpo
+       5 +use dfir_ai_endpoint::{parse_log as parse_endpoint_log, Endpo
          +intEvent};                                                     
-       6 +use agentdfir_mcpaudit::{audit_servers, parse_mcp_config, McpFi
+       6 +use dfir_ai_mcpaudit::{audit_servers, parse_mcp_config, McpFi
          +nding};                                                        
-       7 +use agentdfir_supplychain::{audit_components, inventory_from_pa
+       7 +use dfir_ai_supplychain::{audit_components, inventory_from_pa
          +ckage_json, SupplyFinding};                                    
-       8 +use agentdfir_witness::{apply_witness, WitnessResult};         
+       8 +use dfir_ai_witness::{apply_witness, WitnessResult};         
        9  use serde::{Deserialize, Serialize};
       10 
       11  #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -5897,71 +5897,71 @@
 
 ● Update(crates\cli\Cargo.toml)
   ⎿  Added 62 lines
-      24  agentdfir-serve = { path = "../serve" }
-      25  agentdfir-monitor = { path = "../monitor" }
-      26  agentdfir-encrypt = { path = "../encrypt" }
-      27 +agentdfir-normalize = { path = "../normalize" }                
-      28 +agentdfir-endpoint = { path = "../endpoint" }                  
-      29 +agentdfir-witness = { path = "../witness" }                    
-      30 +agentdfir-correlate = { path = "../correlate" }                
-      31 +agentdfir-mcpaudit = { path = "../mcpaudit" }                  
-      32 +agentdfir-supplychain = { path = "../supplychain" }            
-      33 +agentdfir-provenance = { path = "../provenance" }              
-      34 +agentdfir-baseline = { path = "../baseline" }                  
-      35 +agentdfir-gaps = { path = "../gaps" }                          
-      36 +agentdfir-lineage = { path = "../lineage" }                    
-      37 +agentdfir-reconstruct = { path = "../reconstruct" }            
-      38 +agentdfir-crosscase = { path = "../crosscase" }                
-      39 +agentdfir-mitigate = { path = "../mitigate" }                  
-      40 +agentdfir-simulate = { path = "../simulate" }                  
-      41 +agentdfir-selfcheck = { path = "../selfcheck" }                
-      42 +agentdfir-benchmark = { path = "../benchmark" }                
-      43 +agentdfir-store = { path = "../store" }                        
-      44 +agentdfir-index = { path = "../index" }                        
-      45 +agentdfir-catalog = { path = "../catalog" }                    
-      46 +agentdfir-overlay = { path = "../overlay" }                    
-      47 +agentdfir-export = { path = "../export" }                      
-      48 +agentdfir-custody = { path = "../custody" }                    
-      49 +agentdfir-proof = { path = "../proof" }                        
-      50 +agentdfir-receipt = { path = "../receipt" }                    
-      51 +agentdfir-notes = { path = "../notes" }                        
-      52 +agentdfir-envhint = { path = "../envhint" }                    
-      53 +agentdfir-corpus = { path = "../corpus" }                      
-      54 +agentdfir-extinv = { path = "../extinv" }                      
-      55 +agentdfir-gentle = { path = "../gentle" }                      
-      56 +agentdfir-hostpersist = { path = "../hostpersist" }            
-      57 +agentdfir-macoshost = { path = "../macoshost" }                
-      58 +agentdfir-mitre = { path = "../mitre" }                        
-      59 +agentdfir-accountability = { path = "../accountability" }      
-      60 +agentdfir-accounts = { path = "../accounts" }                  
-      61 +agentdfir-agentcli = { path = "../agentcli" }                  
-      62 +agentdfir-artmemo = { path = "../artmemo" }                    
-      63 +agentdfir-compat = { path = "../compat" }                      
-      64 +agentdfir-yarasub = { path = "../yarasub" }                    
-      65 +agentdfir-decode = { path = "../decode" }                      
-      66 +agentdfir-reposcan = { path = "../reposcan" }                  
-      67 +agentdfir-redact = { path = "../redact" }                      
-      68 +agentdfir-sanitize = { path = "../sanitize" }                  
-      69 +agentdfir-secretpat = { path = "../secretpat" }                
-      70 +agentdfir-ioc = { path = "../ioc" }                            
-      71 +agentdfir-netdest = { path = "../netdest" }                    
-      72 +agentdfir-shellshape = { path = "../shellshape" }              
-      73 +agentdfir-toolargs = { path = "../toolargs" }                  
-      74 +agentdfir-fingerprint = { path = "../fingerprint" }            
-      75 +agentdfir-integrity = { path = "../integrity" }                
-      76 +agentdfir-unpack = { path = "../unpack" }                      
-      77 +agentdfir-version = { path = "../version" }                    
-      78 +agentdfir-progress = { path = "../progress" }                  
-      79 +agentdfir-watch = { path = "../watch" }                        
-      80 +agentdfir-live = { path = "../live" }                          
-      81 +agentdfir-realtime = { path = "../realtime" }                  
-      82 +agentdfir-repro = { path = "../repro" }                        
-      83 +agentdfir-rulepack = { path = "../rulepack" }                  
-      84 +agentdfir-productpack = { path = "../productpack" }            
-      85 +agentdfir-supportpkg = { path = "../supportpkg" }              
-      86 +agentdfir-schema = { path = "../schema" }                      
-      87 +agentdfir-recorder = { path = "../recorder" }                  
-      88 +agentdfir-hashchain = { path = "../hashchain" }                
+      24  dfir-ai-serve = { path = "../serve" }
+      25  dfir-ai-monitor = { path = "../monitor" }
+      26  dfir-ai-encrypt = { path = "../encrypt" }
+      27 +dfir-ai-normalize = { path = "../normalize" }                
+      28 +dfir-ai-endpoint = { path = "../endpoint" }                  
+      29 +dfir-ai-witness = { path = "../witness" }                    
+      30 +dfir-ai-correlate = { path = "../correlate" }                
+      31 +dfir-ai-mcpaudit = { path = "../mcpaudit" }                  
+      32 +dfir-ai-supplychain = { path = "../supplychain" }            
+      33 +dfir-ai-provenance = { path = "../provenance" }              
+      34 +dfir-ai-baseline = { path = "../baseline" }                  
+      35 +dfir-ai-gaps = { path = "../gaps" }                          
+      36 +dfir-ai-lineage = { path = "../lineage" }                    
+      37 +dfir-ai-reconstruct = { path = "../reconstruct" }            
+      38 +dfir-ai-crosscase = { path = "../crosscase" }                
+      39 +dfir-ai-mitigate = { path = "../mitigate" }                  
+      40 +dfir-ai-simulate = { path = "../simulate" }                  
+      41 +dfir-ai-selfcheck = { path = "../selfcheck" }                
+      42 +dfir-ai-benchmark = { path = "../benchmark" }                
+      43 +dfir-ai-store = { path = "../store" }                        
+      44 +dfir-ai-index = { path = "../index" }                        
+      45 +dfir-ai-catalog = { path = "../catalog" }                    
+      46 +dfir-ai-overlay = { path = "../overlay" }                    
+      47 +dfir-ai-export = { path = "../export" }                      
+      48 +dfir-ai-custody = { path = "../custody" }                    
+      49 +dfir-ai-proof = { path = "../proof" }                        
+      50 +dfir-ai-receipt = { path = "../receipt" }                    
+      51 +dfir-ai-notes = { path = "../notes" }                        
+      52 +dfir-ai-envhint = { path = "../envhint" }                    
+      53 +dfir-ai-corpus = { path = "../corpus" }                      
+      54 +dfir-ai-extinv = { path = "../extinv" }                      
+      55 +dfir-ai-gentle = { path = "../gentle" }                      
+      56 +dfir-ai-hostpersist = { path = "../hostpersist" }            
+      57 +dfir-ai-macoshost = { path = "../macoshost" }                
+      58 +dfir-ai-mitre = { path = "../mitre" }                        
+      59 +dfir-ai-accountability = { path = "../accountability" }      
+      60 +dfir-ai-accounts = { path = "../accounts" }                  
+      61 +dfir-ai-agentcli = { path = "../agentcli" }                  
+      62 +dfir-ai-artmemo = { path = "../artmemo" }                    
+      63 +dfir-ai-compat = { path = "../compat" }                      
+      64 +dfir-ai-yarasub = { path = "../yarasub" }                    
+      65 +dfir-ai-decode = { path = "../decode" }                      
+      66 +dfir-ai-reposcan = { path = "../reposcan" }                  
+      67 +dfir-ai-redact = { path = "../redact" }                      
+      68 +dfir-ai-sanitize = { path = "../sanitize" }                  
+      69 +dfir-ai-secretpat = { path = "../secretpat" }                
+      70 +dfir-ai-ioc = { path = "../ioc" }                            
+      71 +dfir-ai-netdest = { path = "../netdest" }                    
+      72 +dfir-ai-shellshape = { path = "../shellshape" }              
+      73 +dfir-ai-toolargs = { path = "../toolargs" }                  
+      74 +dfir-ai-fingerprint = { path = "../fingerprint" }            
+      75 +dfir-ai-integrity = { path = "../integrity" }                
+      76 +dfir-ai-unpack = { path = "../unpack" }                      
+      77 +dfir-ai-version = { path = "../version" }                    
+      78 +dfir-ai-progress = { path = "../progress" }                  
+      79 +dfir-ai-watch = { path = "../watch" }                        
+      80 +dfir-ai-live = { path = "../live" }                          
+      81 +dfir-ai-realtime = { path = "../realtime" }                  
+      82 +dfir-ai-repro = { path = "../repro" }                        
+      83 +dfir-ai-rulepack = { path = "../rulepack" }                  
+      84 +dfir-ai-productpack = { path = "../productpack" }            
+      85 +dfir-ai-supportpkg = { path = "../supportpkg" }              
+      86 +dfir-ai-schema = { path = "../schema" }                      
+      87 +dfir-ai-recorder = { path = "../recorder" }                  
+      88 +dfir-ai-hashchain = { path = "../hashchain" }                
       89  base64.workspace = true
       90  serde_json.workspace = true
       91  tokio.workspace = true
@@ -5977,7 +5977,7 @@
        368 +        Some("run") => {                                     
        369 +            let (Some(pkg), Some(transcript)) = (args.next(),
            + args.next()) else {                                         
-       370 +                eprintln!("usage: agentdfir run <pkg> <transc
+       370 +                eprintln!("usage: dfir-ai run <pkg> <transc
            +ript.jsonl>");                                               
        371 +                std::process::exit(2);                       
        372 +            };                                               
@@ -5988,9 +5988,9 @@
        377 +                    .map(|d| d.as_secs())                    
        378 +                    .unwrap_or(0)                            
        379 +            );                                               
-       380 +            agentdfir_casepkg::create_package(Path::new(&pkg)
+       380 +            dfir_ai_casepkg::create_package(Path::new(&pkg)
            +, "run", &now)?;                                             
-       381 +            agentdfir_casepkg::add_artifact(Path::new(&pkg), 
+       381 +            dfir_ai_casepkg::add_artifact(Path::new(&pkg), 
            +Path::new(&transcript), None, &now)?;                        
        382 +            let turns = read_transcript(&transcript)?;       
        383 +            let result = analyze_transcripts(&turns);        
@@ -6006,34 +6006,34 @@
        393 +        Some("normalize") => {                               
        394 +            let (Some(path), Some(format)) = (args.next(), ar
            +gs.next()) else {                                            
-       395 +                eprintln!("usage: agentdfir normalize <file> 
+       395 +                eprintln!("usage: dfir-ai normalize <file> 
            +<claude|codex|cline|roo|jsonl>");                            
        396 +                std::process::exit(2);                       
        397 +            };                                               
        398 +            let text = std::fs::read_to_string(&path)?;      
-       399 +            let events = agentdfir_normalize::normalize_trans
+       399 +            let events = dfir_ai_normalize::normalize_trans
            +cript(&text, &format)?;                                      
        400 +            println!("{}", serde_json::to_string_pretty(&even
            +ts)?);                                                       
        401 +        }                                                    
        402 +        Some("timeline") => {                                
        403 +            let Some(path) = args.next() else {              
-       404 +                eprintln!("usage: agentdfir timeline <events.
+       404 +                eprintln!("usage: dfir-ai timeline <events.
            +json>");                                                     
        405 +                std::process::exit(2);                       
        406 +            };                                               
-       407 +            let events: Vec<agentdfir_reconstruct::TimelineEv
+       407 +            let events: Vec<dfir_ai_reconstruct::TimelineEv
            +ent> =                                                       
        408 +                serde_json::from_str(&std::fs::read_to_string
            +(&path)?)?;                                                  
-       409 +            let incident = agentdfir_reconstruct::reconstruct
+       409 +            let incident = dfir_ai_reconstruct::reconstruct
            +("timeline", events);                                        
        410 +            println!("{}", serde_json::to_string_pretty(&inci
            +dent)?);                                                     
        411 +        }                                                    
        412 +        Some("investigate") => {                             
        413 +            let Some(pkg) = args.next() else {               
-       414 +                eprintln!("usage: agentdfir investigate <pkg>
+       414 +                eprintln!("usage: dfir-ai investigate <pkg>
            +");                                                          
        415 +                std::process::exit(2);                       
        416 +            };                                               
@@ -6047,11 +6047,11 @@
        422 +        }                                                    
        423 +        Some("replay") => {                                  
        424 +            let Some(path) = args.next() else {              
-       425 +                eprintln!("usage: agentdfir replay <events.js
+       425 +                eprintln!("usage: dfir-ai replay <events.js
            +on>");                                                       
        426 +                std::process::exit(2);                       
        427 +            };                                               
-       428 +            let events: Vec<agentdfir_detect::Event> =       
+       428 +            let events: Vec<dfir_ai_detect::Event> =       
        429 +                serde_json::from_str(&std::fs::read_to_string
            +(&path)?)?;                                                  
        430 +            for (index, event) in events.iter().enumerate() {
@@ -6064,7 +6064,7 @@
        436 +        }                                                    
        437 +        Some("explain") => {                                 
        438 +            let Some(rule_id) = args.next() else {           
-       439 +                eprintln!("usage: agentdfir explain <rule-id>
+       439 +                eprintln!("usage: dfir-ai explain <rule-id>
            +");                                                          
        440 +                std::process::exit(2);                       
        441 +            };                                               
@@ -6086,7 +6086,7 @@
        454 +        }                                                    
        455 +        Some("gaps") => {                                    
        456 +            let collected: Vec<String> = args.collect();     
-       457 +            for gap in agentdfir_gaps::find_gaps(&collected) 
+       457 +            for gap in dfir_ai_gaps::find_gaps(&collected) 
            +{                                                            
        458 +                println!("{}: {} -> {}", gap.area, gap.missin
            +g, gap.suggestion);                                          
@@ -6097,13 +6097,13 @@
            +=                                                            
        463 +                (args.next(), args.next(), args.next())      
        464 +            else {                                           
-       465 +                eprintln!("usage: agentdfir lineage <agent> <
+       465 +                eprintln!("usage: dfir-ai lineage <agent> <
            +tool> <destination>");                                       
        466 +                std::process::exit(2);                       
        467 +            };                                               
        468 +            println!(                                        
        469 +                "{}",                                        
-       470 +                serde_json::to_string_pretty(&agentdfir_linea
+       470 +                serde_json::to_string_pretty(&dfir_ai_linea
            +ge::build_lineage(                                           
        471 +                    &agent, &tool, &destination              
        472 +                ))?                                          
@@ -6111,49 +6111,49 @@
        474 +        }                                                    
        475 +        Some("correlate-cases") => {                         
        476 +            let Some(path) = args.next() else {              
-       477 +                eprintln!("usage: agentdfir correlate-cases <
+       477 +                eprintln!("usage: dfir-ai correlate-cases <
            +cases.json>");                                               
        478 +                std::process::exit(2);                       
        479 +            };                                               
-       480 +            let cases: Vec<agentdfir_crosscase::CaseSummary> 
+       480 +            let cases: Vec<dfir_ai_crosscase::CaseSummary> 
            +=                                                            
        481 +                serde_json::from_str(&std::fs::read_to_string
            +(&path)?)?;                                                  
        482 +            println!(                                        
        483 +                "{}",                                        
-       484 +                serde_json::to_string_pretty(&agentdfir_cross
+       484 +                serde_json::to_string_pretty(&dfir_ai_cross
            +case::correlate_cases(&cases))?                              
        485 +            );                                               
        486 +        }                                                    
        487 +        Some("reconstruct") => {                             
        488 +            let (Some(id), Some(path)) = (args.next(), args.n
            +ext()) else {                                                
-       489 +                eprintln!("usage: agentdfir reconstruct <id> 
+       489 +                eprintln!("usage: dfir-ai reconstruct <id> 
            +<events.json>");                                             
        490 +                std::process::exit(2);                       
        491 +            };                                               
-       492 +            let events: Vec<agentdfir_reconstruct::TimelineEv
+       492 +            let events: Vec<dfir_ai_reconstruct::TimelineEv
            +ent> =                                                       
        493 +                serde_json::from_str(&std::fs::read_to_string
            +(&path)?)?;                                                  
        494 +            println!(                                        
        495 +                "{}",                                        
-       496 +                serde_json::to_string_pretty(&agentdfir_recon
+       496 +                serde_json::to_string_pretty(&dfir_ai_recon
            +struct::reconstruct(&id, events))?                           
        497 +            );                                               
        498 +        }                                                    
        499 +        Some("supply-chain") => {                            
        500 +            let Some(path) = args.next() else {              
-       501 +                eprintln!("usage: agentdfir supply-chain <pac
+       501 +                eprintln!("usage: dfir-ai supply-chain <pac
            +kage.json>");                                                
        502 +                std::process::exit(2);                       
        503 +            };                                               
-       504 +            let components = agentdfir_supplychain::inventory
+       504 +            let components = dfir_ai_supplychain::inventory
            +_from_package_json(                                          
        505 +                &std::fs::read_to_string(&path)?,            
        506 +            );                                               
        507 +            println!("components: {}", components.len());    
-       508 +            for finding in agentdfir_supplychain::audit_compo
+       508 +            for finding in dfir_ai_supplychain::audit_compo
            +nents(&components) {                                         
        509 +                println!("  {} {} [{}]", finding.component, f
            +inding.issue, finding.severity);                             
@@ -6162,13 +6162,13 @@
        512 +        Some("provenance") => {                              
        513 +            let (Some(tool), Some(path)) = (args.next(), args
            +.next()) else {                                              
-       514 +                eprintln!("usage: agentdfir provenance <tool>
+       514 +                eprintln!("usage: dfir-ai provenance <tool>
            + <input.json>");                                             
        515 +                std::process::exit(2);                       
        516 +            };                                               
        517 +            let input: serde_json::Value = serde_json::from_s
            +tr(&std::fs::read_to_string(&path)?)?;                       
-       518 +            match agentdfir_provenance::extract_write_target(
+       518 +            match dfir_ai_provenance::extract_write_target(
            +&tool, &input) {                                             
        519 +                Some(target) => println!("{} via {}", target.
            +path, target.method),                                        
@@ -6177,14 +6177,14 @@
        522 +        }                                                    
        523 +        Some("mcp") => {                                     
        524 +            let Some(path) = args.next() else {              
-       525 +                eprintln!("usage: agentdfir mcp <config.json>
+       525 +                eprintln!("usage: dfir-ai mcp <config.json>
            +");                                                          
        526 +                std::process::exit(2);                       
        527 +            };                                               
-       528 +            let servers = agentdfir_mcpaudit::parse_mcp_confi
+       528 +            let servers = dfir_ai_mcpaudit::parse_mcp_confi
            +g(&std::fs::read_to_string(&path)?)?;                        
        529 +            println!("servers: {}", servers.len());          
-       530 +            for finding in agentdfir_mcpaudit::audit_servers(
+       530 +            for finding in dfir_ai_mcpaudit::audit_servers(
            +&servers) {                                                  
        531 +                println!("  {} {} [{}]", finding.server, find
            +ing.issue, finding.severity);                                
@@ -6192,7 +6192,7 @@
        533 +        }                                                    
        534 +        Some("extensions") => {                              
        535 +            let Some(path) = args.next() else {              
-       536 +                eprintln!("usage: agentdfir extensions <dir>"
+       536 +                eprintln!("usage: dfir-ai extensions <dir>"
            +);                                                           
        537 +                std::process::exit(2);                       
        538 +            };                                               
@@ -6210,11 +6210,11 @@
        548 +            match sub.as_deref() {                           
        549 +                Some("create") => {                          
        550 +                    let Some(path) = args.next() else {      
-       551 +                        eprintln!("usage: agentdfir baseline 
+       551 +                        eprintln!("usage: dfir-ai baseline 
            +create <dir>");                                              
        552 +                        std::process::exit(2);               
        553 +                    };                                       
-       554 +                    let baseline = agentdfir_baseline::create
+       554 +                    let baseline = dfir_ai_baseline::create
            +(Path::new(&path));                                          
        555 +                    println!(                                
        556 +                        "{}",                                
@@ -6225,22 +6225,22 @@
        560 +                Some("check") => {                           
        561 +                    let (Some(baseline_path), Some(path)) = (
            +args.next(), args.next()) else {                             
-       562 +                        eprintln!("usage: agentdfir baseline 
+       562 +                        eprintln!("usage: dfir-ai baseline 
            +check <baseline.json> <dir>");                               
        563 +                        std::process::exit(2);               
        564 +                    };                                       
-       565 +                    let baseline: agentdfir_baseline::Baselin
+       565 +                    let baseline: dfir_ai_baseline::Baselin
            +e =                                                          
        566 +                        serde_json::from_str(&std::fs::read_t
            +o_string(&baseline_path)?)?;                                 
-       567 +                    for drift in agentdfir_baseline::check(&b
+       567 +                    for drift in dfir_ai_baseline::check(&b
            +aseline, Path::new(&path)) {                                 
        568 +                        println!("{}: {}", drift.path, drift.
            +kind);                                                       
        569 +                    }                                        
        570 +                }                                            
        571 +                _ => {                                       
-       572 +                    eprintln!("usage: agentdfir baseline crea
+       572 +                    eprintln!("usage: dfir-ai baseline crea
            +te|check ...");                                              
        573 +                    std::process::exit(2);                   
        574 +                }                                            
@@ -6249,7 +6249,7 @@
        577 +        Some("diff") => {                                    
        578 +            let (Some(a), Some(b)) = (args.next(), args.next(
            +)) else {                                                    
-       579 +                eprintln!("usage: agentdfir diff <file-a> <fi
+       579 +                eprintln!("usage: dfir-ai diff <file-a> <fi
            +le-b>");                                                     
        580 +                std::process::exit(2);                       
        581 +            };                                               
@@ -6267,14 +6267,14 @@
        591 +            }                                                
        592 +        }                                                    
        593 +        Some("simulate") => {                                
-       594 +            for scenario in agentdfir_simulate::scenarios() {
+       594 +            for scenario in dfir_ai_simulate::scenarios() {
        595 +                println!("{scenario}");                      
        596 +            }                                                
        597 +        }                                                    
        598 +        Some("selfcheck") => {                               
        599 +            let root = args.next().unwrap_or_else(|| ".".into
            +());                                                         
-       600 +            for check in agentdfir_selfcheck::run_checks(Path
+       600 +            for check in dfir_ai_selfcheck::run_checks(Path
            +::new(&root)) {                                              
        601 +                println!("{}: {}", check.name, if check.passe
            +d { "ok" } else { "FAIL" });                                 
@@ -6283,7 +6283,7 @@
        604 +        Some("benchmark") => {                               
        605 +            let (Some(expected), Some(found)) = (args.next(),
            + args.next()) else {                                         
-       606 +                eprintln!("usage: agentdfir benchmark <expect
+       606 +                eprintln!("usage: dfir-ai benchmark <expect
            +ed.json> <found.json>");                                     
        607 +                std::process::exit(2);                       
        608 +            };                                               
@@ -6294,48 +6294,48 @@
            +d::fs::read_to_string(&found)?)?;                            
        612 +            println!(                                        
        613 +                "{}",                                        
-       614 +                serde_json::to_string_pretty(&agentdfir_bench
+       614 +                serde_json::to_string_pretty(&dfir_ai_bench
            +mark::score(&expected, &found))?                             
        615 +            );                                               
        616 +        }                                                    
        617 +        Some("journal") => {                                 
        618 +            let Some(path) = args.next() else {              
-       619 +                eprintln!("usage: agentdfir journal <journal.
+       619 +                eprintln!("usage: dfir-ai journal <journal.
            +jsonl>");                                                    
        620 +                std::process::exit(2);                       
        621 +            };                                               
-       622 +            let state = agentdfir_hashchain::verify_chain(Pat
+       622 +            let state = dfir_ai_hashchain::verify_chain(Pat
            +h::new(&path))?;                                             
        623 +            println!("journal: {} records, last hash {}", sta
            +te.count, state.last_hash);                                  
        624 +        }                                                    
        625 +        Some("inspect") => {                                 
        626 +            let Some(pkg) = args.next() else {               
-       627 +                eprintln!("usage: agentdfir inspect <pkg>"); 
+       627 +                eprintln!("usage: dfir-ai inspect <pkg>"); 
        628 +                std::process::exit(2);                       
        629 +            };                                               
        630 +            let info = std::fs::read_to_string(Path::new(&pkg
            +).join("case.json")).unwrap_or_default();                    
        631 +            println!("case.json: {info}");                   
-       632 +            println!("format: {}", agentdfir_compat::detect_v
+       632 +            println!("format: {}", dfir_ai_compat::detect_v
            +ersion(Path::new(&pkg)));                                    
        633 +            let records = verify_package(Path::new(&pkg))?;  
        634 +            println!("manifest records: {}", records.len()); 
-       635 +            println!("overlay: {}", agentdfir_overlay::overla
+       635 +            println!("overlay: {}", dfir_ai_overlay::overla
            +y_dir(Path::new(&pkg)).display());                           
        636 +        }                                                    
        637 +        Some("export") => {                                  
        638 +            let (Some(pkg), Some(format)) = (args.next(), arg
            +s.next()) else {                                             
-       639 +                eprintln!("usage: agentdfir export <pkg> <jso
+       639 +                eprintln!("usage: dfir-ai export <pkg> <jso
            +n|csv>");                                                    
        640 +                std::process::exit(2);                       
        641 +            };                                               
        642 +            let records = verify_package(Path::new(&pkg))?;  
-       643 +            let export_records: Vec<agentdfir_export::ExportR
+       643 +            let export_records: Vec<dfir_ai_export::ExportR
            +ecord> = records                                             
        644 +                .iter()                                      
-       645 +                .map(|r| agentdfir_export::ExportRecord {    
+       645 +                .map(|r| dfir_ai_export::ExportRecord {    
        646 +                    id: r.id.clone(),                        
        647 +                    kind: "artifact".into(),                 
        648 +                    summary: format!("{} {}", r.sha256, r.sou
@@ -6343,9 +6343,9 @@
        649 +                })                                           
        650 +                .collect();                                  
        651 +            match format.as_str() {                          
-       652 +                "csv" => println!("{}", agentdfir_export::exp
+       652 +                "csv" => println!("{}", dfir_ai_export::exp
            +ort_csv(&export_records)),                                   
-       653 +                _ => println!("{}", agentdfir_export::export_
+       653 +                _ => println!("{}", dfir_ai_export::export_
            +json(&export_records)),                                      
        654 +            }                                                
        655 +        }                                                    
@@ -6362,19 +6362,19 @@
        664 +            rules.extend(pack_rules()?);                     
        665 +            println!("rules: {}", rules.len());              
        666 +            println!("chains: {}", builtin_chains().len());  
-       667 +            println!("products: {}", agentdfir_products::all(
+       667 +            println!("products: {}", dfir_ai_products::all(
            +)?.len());                                                   
        668 +        }                                                    
        669 +        Some("mitigate") => {                                
        670 +            let findings: Vec<String> = args.collect();      
-       671 +            for mitigation in agentdfir_mitigate::plan_mitiga
+       671 +            for mitigation in dfir_ai_mitigate::plan_mitiga
            +tions(&findings) {                                           
        672 +                println!("{} [{}] {}", mitigation.id, mitigat
            +ion.severity, mitigation.action);                            
        673 +            }                                                
        674 +        }                                                    
        675 +        Some("guard") => {                                   
-       676 +            for mitigation in agentdfir_mitigate::plan_mitiga
+       676 +            for mitigation in dfir_ai_mitigate::plan_mitiga
            +tions(&[                                                     
        677 +                "hook installed".into(),                     
        678 +                "mcp server unpinned".into(),                
@@ -6385,7 +6385,7 @@
        682 +        }                                                    
        683 +        Some("open") | Some("import") => {                   
        684 +            let Some(pkg) = args.next() else {               
-       685 +                eprintln!("usage: agentdfir open|import <pkg>
+       685 +                eprintln!("usage: dfir-ai open|import <pkg>
            +");                                                          
        686 +                std::process::exit(2);                       
        687 +            };                                               
@@ -6395,11 +6395,11 @@
        690 +        }                                                    
        691 +        Some("store") => {                                   
        692 +            let Some(dir) = args.next() else {               
-       693 +                eprintln!("usage: agentdfir store <dir> [put 
+       693 +                eprintln!("usage: dfir-ai store <dir> [put 
            +<file>]");                                                   
        694 +                std::process::exit(2);                       
        695 +            };                                               
-       696 +            let store = agentdfir_store::Store::new(Path::new
+       696 +            let store = dfir_ai_store::Store::new(Path::new
            +(&dir));                                                     
        697 +            if args.next().as_deref() == Some("put") {       
        698 +                if let Some(file) = args.next() {            
@@ -6412,7 +6412,7 @@
        705 +        }                                                    
        706 +        Some("compact") => {                                 
        707 +            let Some(pkg) = args.next() else {               
-       708 +                eprintln!("usage: agentdfir compact <pkg>"); 
+       708 +                eprintln!("usage: dfir-ai compact <pkg>"); 
        709 +                std::process::exit(2);                       
        710 +            };                                               
        711 +            let records = verify_package(Path::new(&pkg))?;  
@@ -6422,7 +6422,7 @@
        714 +        Some("case") => {                                    
        715 +            let (Some(pkg), Some(case_id)) = (args.next(), ar
            +gs.next()) else {                                            
-       716 +                eprintln!("usage: agentdfir case <pkg> <case-
+       716 +                eprintln!("usage: dfir-ai case <pkg> <case-
            +id>");                                                       
        717 +                std::process::exit(2);                       
        718 +            };                                               
@@ -6433,37 +6433,37 @@
        723 +                    .map(|d| d.as_secs())                    
        724 +                    .unwrap_or(0)                            
        725 +            );                                               
-       726 +            agentdfir_casepkg::create_package(Path::new(&pkg)
+       726 +            dfir_ai_casepkg::create_package(Path::new(&pkg)
            +, &case_id, &now)?;                                          
        727 +            println!("created {pkg} ({case_id})");           
        728 +        }                                                    
        729 +        Some("correlate") => {                               
        730 +            let (Some(events_path), Some(endpoint_path)) = (a
            +rgs.next(), args.next()) else {                              
-       731 +                eprintln!("usage: agentdfir correlate <events
+       731 +                eprintln!("usage: dfir-ai correlate <events
            +.json> <endpoint.json>");                                    
        732 +                std::process::exit(2);                       
        733 +            };                                               
-       734 +            let events: Vec<agentdfir_correlate::CorrelateInp
+       734 +            let events: Vec<dfir_ai_correlate::CorrelateInp
            +ut> =                                                        
        735 +                serde_json::from_str(&std::fs::read_to_string
            +(&events_path)?)?;                                           
-       736 +            let endpoint: Vec<agentdfir_correlate::CorrelateI
+       736 +            let endpoint: Vec<dfir_ai_correlate::CorrelateI
            +nput> =                                                      
        737 +                serde_json::from_str(&std::fs::read_to_string
            +(&endpoint_path)?)?;                                         
        738 +            println!(                                        
        739 +                "{}",                                        
-       740 +                serde_json::to_string_pretty(&agentdfir_corre
+       740 +                serde_json::to_string_pretty(&dfir_ai_corre
            +late::correlate(&events, &endpoint))?                        
        741 +            );                                               
        742 +        }                                                    
        743 +        Some("endpoint") => {                                
        744 +            let Some(path) = args.next() else {              
-       745 +                eprintln!("usage: agentdfir endpoint <log>");
+       745 +                eprintln!("usage: dfir-ai endpoint <log>");
        746 +                std::process::exit(2);                       
        747 +            };                                               
-       748 +            let events = agentdfir_endpoint::parse_log(&std::
+       748 +            let events = dfir_ai_endpoint::parse_log(&std::
            +fs::read_to_string(&path)?)?;                                
        749 +            println!("{}", serde_json::to_string_pretty(&even
            +ts)?);                                                       
@@ -6471,7 +6471,7 @@
        751 +        Some("witness") => {                                 
        752 +            let (Some(claims_path), Some(endpoint_path)) = (a
            +rgs.next(), args.next()) else {                              
-       753 +                eprintln!("usage: agentdfir witness <claims.j
+       753 +                eprintln!("usage: dfir-ai witness <claims.j
            +son> <endpoint.json>");                                      
        754 +                std::process::exit(2);                       
        755 +            };                                               
@@ -6482,7 +6482,7 @@
            +(&endpoint_path)?)?;                                         
        759 +            println!(                                        
        760 +                "{}",                                        
-       761 +                serde_json::to_string_pretty(&agentdfir_witne
+       761 +                serde_json::to_string_pretty(&dfir_ai_witne
            +ss::apply_witness(                                           
        762 +                    &claims,                                 
        763 +                    &endpoint,                               
@@ -6491,21 +6491,21 @@
        766 +            );                                               
        767 +        }                                                    
        768 +        Some("catalog") => {                                 
-       769 +            for entry in agentdfir_catalog::catalog() {      
+       769 +            for entry in dfir_ai_catalog::catalog() {      
        770 +                println!("{} [{}] {}", entry.id, entry.severi
            +ty, entry.title);                                            
        771 +            }                                                
        772 +        }                                                    
        773 +        Some("index") => {                                   
        774 +            let Some(pkg) = args.next() else {               
-       775 +                eprintln!("usage: agentdfir index <pkg>");   
+       775 +                eprintln!("usage: dfir-ai index <pkg>");   
        776 +                std::process::exit(2);                       
        777 +            };                                               
        778 +            let records = verify_package(Path::new(&pkg))?;  
-       779 +            let entries: Vec<agentdfir_index::IndexEntry> = r
+       779 +            let entries: Vec<dfir_ai_index::IndexEntry> = r
            +ecords                                                       
        780 +                .iter()                                      
-       781 +                .map(|r| agentdfir_index::IndexEntry {       
+       781 +                .map(|r| dfir_ai_index::IndexEntry {       
        782 +                    id: r.id.clone(),                        
        783 +                    path: r.source.clone(),                  
        784 +                    sha256: r.sha256.clone(),                
@@ -6513,7 +6513,7 @@
        786 +                .collect();                                  
        787 +            println!(                                        
        788 +                "{}",                                        
-       789 +                serde_json::to_string_pretty(&agentdfir_index
+       789 +                serde_json::to_string_pretty(&dfir_ai_index
            +::build_index(entries))?                                     
        790 +            );                                               
        791 +        }                                                    
@@ -6523,13 +6523,13 @@
        794 +                (args.next(), args.next(), args.next(), args.
            +next())                                                      
        795 +            else {                                           
-       796 +                eprintln!("usage: agentdfir custody <pkg> <ac
+       796 +                eprintln!("usage: dfir-ai custody <pkg> <ac
            +tor> <action> <artifact>");                                  
        797 +                std::process::exit(2);                       
        798 +            };                                               
-       799 +            agentdfir_custody::log(                          
+       799 +            dfir_ai_custody::log(                          
        800 +                Path::new(&pkg),                             
-       801 +                agentdfir_custody::CustodyRecord {           
+       801 +                dfir_ai_custody::CustodyRecord {           
        802 +                    actor,                                   
        803 +                    action,                                  
        804 +                    artifact,                                
@@ -6541,54 +6541,54 @@
        810 +        Some("proof") => {                                   
        811 +            let (Some(finding_id), Some(claim)) = (args.next(
            +), args.next()) else {                                       
-       812 +                eprintln!("usage: agentdfir proof <finding-id
+       812 +                eprintln!("usage: dfir-ai proof <finding-id
            +> <claim>");                                                 
        813 +                std::process::exit(2);                       
        814 +            };                                               
-       815 +            let capsule = agentdfir_proof::build_capsule(&fin
+       815 +            let capsule = dfir_ai_proof::build_capsule(&fin
            +ding_id, &claim, Vec::new());                                
        816 +            println!("{}", serde_json::to_string_pretty(&caps
            +ule)?);                                                      
        817 +        }                                                    
        818 +        Some("receipt") => {                                 
        819 +            let Some(path) = args.next() else {              
-       820 +                eprintln!("usage: agentdfir receipt <receipt.
+       820 +                eprintln!("usage: dfir-ai receipt <receipt.
            +json> <expected-digest>");                                   
        821 +                std::process::exit(2);                       
        822 +            };                                               
        823 +            let expected = args.next().unwrap_or_default();  
-       824 +            let receipt: agentdfir_receipt::Receipt =        
+       824 +            let receipt: dfir_ai_receipt::Receipt =        
        825 +                serde_json::from_str(&std::fs::read_to_string
            +(&path)?)?;                                                  
        826 +            println!(                                        
        827 +                "valid: {}",                                 
-       828 +                agentdfir_receipt::verify_receipt(&receipt, &
+       828 +                dfir_ai_receipt::verify_receipt(&receipt, &
            +expected)                                                    
        829 +            );                                               
        830 +        }                                                    
        831 +        Some("notes") => {                                   
        832 +            let (Some(author), Some(text)) = (args.next(), ar
            +gs.next()) else {                                            
-       833 +                eprintln!("usage: agentdfir notes <author> <t
+       833 +                eprintln!("usage: dfir-ai notes <author> <t
            +ext>");                                                      
        834 +                std::process::exit(2);                       
        835 +            };                                               
        836 +            println!(                                        
        837 +                "{}",                                        
-       838 +                serde_json::to_string_pretty(&agentdfir_notes
+       838 +                serde_json::to_string_pretty(&dfir_ai_notes
            +::add_note(&author, &text))?                                 
        839 +            );                                               
        840 +        }                                                    
        841 +        Some("envhint") => {                                 
-       842 +            println!("{}", agentdfir_envhint::hint());       
+       842 +            println!("{}", dfir_ai_envhint::hint());       
        843 +        }                                                    
        844 +        Some("corpus") => {                                  
        845 +            let Some(path) = args.next() else {              
-       846 +                eprintln!("usage: agentdfir corpus <case.json
+       846 +                eprintln!("usage: dfir-ai corpus <case.json
            +>");                                                         
        847 +                std::process::exit(2);                       
        848 +            };                                               
-       849 +            let case = agentdfir_corpus::load_case(&std::fs::
+       849 +            let case = dfir_ai_corpus::load_case(&std::fs::
            +read_to_string(&path)?)?;                                    
        850 +            println!("{}", serde_json::to_string_pretty(&case
            +)?);                                                         
@@ -6596,7 +6596,7 @@
        852 +        Some("extinv") => {                                  
        853 +            let (Some(source), Some(path)) = (args.next(), ar
            +gs.next()) else {                                            
-       854 +                eprintln!("usage: agentdfir extinv <source> <
+       854 +                eprintln!("usage: dfir-ai extinv <source> <
            +items.json>");                                               
        855 +                std::process::exit(2);                       
        856 +            };                                               
@@ -6604,17 +6604,17 @@
            +d::fs::read_to_string(&path)?)?;                             
        858 +            println!(                                        
        859 +                "{}",                                        
-       860 +                serde_json::to_string_pretty(&agentdfir_extin
+       860 +                serde_json::to_string_pretty(&dfir_ai_extin
            +v::inventory(&source, items))?                               
        861 +            );                                               
        862 +        }                                                    
        863 +        Some("gentle") => {                                  
        864 +            let findings: Vec<String> = args.collect();      
-       865 +            println!("{}", agentdfir_gentle::summarize(&findi
+       865 +            println!("{}", dfir_ai_gentle::summarize(&findi
            +ngs));                                                       
        866 +        }                                                    
        867 +        Some("hostpersist") => {                             
-       868 +            for location in agentdfir_hostpersist::known_loca
+       868 +            for location in dfir_ai_hostpersist::known_loca
            +tions() {                                                    
        869 +                println!("{} {}", location.kind, location.pat
            +h);                                                          
@@ -6628,32 +6628,32 @@
        875 +            });                                              
        876 +            println!(                                        
        877 +                "{}",                                        
-       878 +                serde_json::to_string_pretty(&agentdfir_macos
+       878 +                serde_json::to_string_pretty(&dfir_ai_macos
            +host::collect(&home))?                                       
        879 +            );                                               
        880 +        }                                                    
        881 +        Some("mitre") => {                                   
        882 +            let Some(rule_id) = args.next() else {           
-       883 +                eprintln!("usage: agentdfir mitre <rule-id>")
+       883 +                eprintln!("usage: dfir-ai mitre <rule-id>")
            +;                                                            
        884 +                std::process::exit(2);                       
        885 +            };                                               
        886 +            println!(                                        
        887 +                "{}",                                        
-       888 +                serde_json::to_string_pretty(&agentdfir_mitre
+       888 +                serde_json::to_string_pretty(&dfir_ai_mitre
            +::map_rule(&rule_id))?                                       
        889 +            );                                               
        890 +        }                                                    
        891 +        Some("accountability") => {                          
        892 +            let (Some(by), Some(basis)) = (args.next(), args.
            +next()) else {                                               
-       893 +                eprintln!("usage: agentdfir accountability <b
+       893 +                eprintln!("usage: dfir-ai accountability <b
            +y> <basis>");                                                
        894 +                std::process::exit(2);                       
        895 +            };                                               
        896 +            println!(                                        
        897 +                "{}",                                        
-       898 +                serde_json::to_string_pretty(&agentdfir_accou
+       898 +                serde_json::to_string_pretty(&dfir_ai_accou
            +ntability::authorize(                                        
        899 +                    &by, &basis, "now"                       
        900 +                ))?                                          
@@ -6662,15 +6662,15 @@
        903 +        Some("accounts") => {                                
        904 +            let (Some(path), Some(product)) = (args.next(), a
            +rgs.next()) else {                                           
-       905 +                eprintln!("usage: agentdfir accounts <path> <
+       905 +                eprintln!("usage: dfir-ai accounts <path> <
            +product>");                                                  
        906 +                std::process::exit(2);                       
        907 +            };                                               
-       908 +            println!("{}", agentdfir_accounts::key_for_path(&
+       908 +            println!("{}", dfir_ai_accounts::key_for_path(&
            +path, &product));                                            
        909 +        }                                                    
        910 +        Some("agentcli") => {                                
-       911 +            for agent in agentdfir_agentcli::known_agents() {
+       911 +            for agent in dfir_ai_agentcli::known_agents() {
        912 +                println!("{} {} {}", agent.name, agent.binary
            +, agent.config_dir);                                         
        913 +            }                                                
@@ -6678,13 +6678,13 @@
        915 +        Some("artmemo") => {                                 
        916 +            let (Some(artifact_id), Some(note)) = (args.next(
            +), args.next()) else {                                       
-       917 +                eprintln!("usage: agentdfir artememo <artifac
+       917 +                eprintln!("usage: dfir-ai artememo <artifac
            +t-id> <note>");                                              
        918 +                std::process::exit(2);                       
        919 +            };                                               
        920 +            println!(                                        
        921 +                "{}",                                        
-       922 +                serde_json::to_string_pretty(&agentdfir_artme
+       922 +                serde_json::to_string_pretty(&dfir_ai_artme
            +mo::add_memo(                                                
        923 +                    &artifact_id, &note                      
        924 +                ))?                                          
@@ -6693,58 +6693,58 @@
        927 +        Some("yarasub") => {                                 
        928 +            let (Some(template), Some(path)) = (args.next(), 
            +args.next()) else {                                          
-       929 +                eprintln!("usage: agentdfir yarasub <template
+       929 +                eprintln!("usage: dfir-ai yarasub <template
            +> <values.json>");                                           
        930 +                std::process::exit(2);                       
        931 +            };                                               
        932 +            let values: serde_json::Value = serde_json::from_
            +str(&std::fs::read_to_string(&path)?)?;                      
-       933 +            println!("{}", agentdfir_yarasub::substitute(&tem
+       933 +            println!("{}", dfir_ai_yarasub::substitute(&tem
            +plate, &values));                                            
        934 +        }                                                    
        935 +        Some("decode-payload") => {                          
        936 +            let Some(path) = args.next() else {              
-       937 +                eprintln!("usage: agentdfir decode-payload <f
+       937 +                eprintln!("usage: dfir-ai decode-payload <f
            +ile>");                                                      
        938 +                std::process::exit(2);                       
        939 +            };                                               
-       940 +            println!("{}", agentdfir_decode::decode_payload(&
+       940 +            println!("{}", dfir_ai_decode::decode_payload(&
            +std::fs::read_to_string(&path)?)?);                          
        941 +        }                                                    
        942 +        Some("redact") => {                                  
        943 +            let Some(path) = args.next() else {              
-       944 +                eprintln!("usage: agentdfir redact <file>"); 
+       944 +                eprintln!("usage: dfir-ai redact <file>"); 
        945 +                std::process::exit(2);                       
        946 +            };                                               
-       947 +            println!("{}", agentdfir_redact::redact(&std::fs:
+       947 +            println!("{}", dfir_ai_redact::redact(&std::fs:
            +:read_to_string(&path)?));                                   
        948 +        }                                                    
        949 +        Some("sanitize") => {                                
        950 +            let Some(path) = args.next() else {              
-       951 +                eprintln!("usage: agentdfir sanitize <file>")
+       951 +                eprintln!("usage: dfir-ai sanitize <file>")
            +;                                                            
        952 +                std::process::exit(2);                       
        953 +            };                                               
-       954 +            println!("{}", agentdfir_sanitize::terminal(&std:
+       954 +            println!("{}", dfir_ai_sanitize::terminal(&std:
            +:fs::read_to_string(&path)?));                               
        955 +        }                                                    
        956 +        Some("secretpat") => {                               
        957 +            let Some(path) = args.next() else {              
-       958 +                eprintln!("usage: agentdfir secretpat <file>"
+       958 +                eprintln!("usage: dfir-ai secretpat <file>"
            +);                                                           
        959 +                std::process::exit(2);                       
        960 +            };                                               
-       961 +            for secret in agentdfir_secretpat::find_secrets(&
+       961 +            for secret in dfir_ai_secretpat::find_secrets(&
            +std::fs::read_to_string(&path)?) {                           
        962 +                println!("{} {}", secret.kind, secret.value);
        963 +            }                                                
        964 +        }                                                    
        965 +        Some("ioc") => {                                     
        966 +            let Some(path) = args.next() else {              
-       967 +                eprintln!("usage: agentdfir ioc <file>");    
+       967 +                eprintln!("usage: dfir-ai ioc <file>");    
        968 +                std::process::exit(2);                       
        969 +            };                                               
-       970 +            for ioc in agentdfir_ioc::parse_iocs(&std::fs::re
+       970 +            for ioc in dfir_ai_ioc::parse_iocs(&std::fs::re
            +ad_to_string(&path)?) {                                      
        971 +                println!("{} {} {}", ioc.kind, ioc.value, ioc
            +.source);                                                    
@@ -6752,13 +6752,13 @@
        973 +        }                                                    
        974 +        Some("shellshape") => {                              
        975 +            let Some(path) = args.next() else {              
-       976 +                eprintln!("usage: agentdfir shellshape <file>
+       976 +                eprintln!("usage: dfir-ai shellshape <file>
            +");                                                          
        977 +                std::process::exit(2);                       
        978 +            };                                               
        979 +            println!(                                        
        980 +                "{}",                                        
-       981 +                serde_json::to_string_pretty(&agentdfir_shell
+       981 +                serde_json::to_string_pretty(&dfir_ai_shell
            +shape::shape(                                                
        982 +                    &std::fs::read_to_string(&path)?         
        983 +                ))?                                          
@@ -6766,7 +6766,7 @@
        985 +        }                                                    
        986 +        Some("toolargs") => {                                
        987 +            let Some(path) = args.next() else {              
-       988 +                eprintln!("usage: agentdfir toolargs <input.j
+       988 +                eprintln!("usage: dfir-ai toolargs <input.j
            +son>");                                                      
        989 +                std::process::exit(2);                       
        990 +            };                                               
@@ -6774,53 +6774,53 @@
            +tr(&std::fs::read_to_string(&path)?)?;                       
        992 +            println!(                                        
        993 +                "{}",                                        
-       994 +                agentdfir_toolargs::primary_arg(&input).unwra
+       994 +                dfir_ai_toolargs::primary_arg(&input).unwra
            +p_or_default()                                               
        995 +            );                                               
        996 +        }                                                    
        997 +        Some("fingerprint") => {                             
        998 +            let Some(path) = args.next() else {              
-       999 +                eprintln!("usage: agentdfir fingerprint <file
+       999 +                eprintln!("usage: dfir-ai fingerprint <file
            +>");                                                         
       1000 +                std::process::exit(2);                       
       1001 +            };                                               
-      1002 +            println!("{}", agentdfir_fingerprint::fingerprint
+      1002 +            println!("{}", dfir_ai_fingerprint::fingerprint
            +(&std::fs::read(&path)?));                                   
       1003 +        }                                                    
       1004 +        Some("integrity") => {                               
       1005 +            let (Some(path), Some(expected)) = (args.next(), 
            +args.next()) else {                                          
-      1006 +                eprintln!("usage: agentdfir integrity <file> 
+      1006 +                eprintln!("usage: dfir-ai integrity <file> 
            +<expected-sha256>");                                         
       1007 +                std::process::exit(2);                       
       1008 +            };                                               
       1009 +            println!(                                        
       1010 +                "ok: {}",                                    
-      1011 +                agentdfir_integrity::verify_file(Path::new(&p
+      1011 +                dfir_ai_integrity::verify_file(Path::new(&p
            +ath), &expected)?                                            
       1012 +            );                                               
       1013 +        }                                                    
       1014 +        Some("unpack") => {                                  
       1015 +            let Some(pkg) = args.next() else {               
-      1016 +                eprintln!("usage: agentdfir unpack <pkg>");  
+      1016 +                eprintln!("usage: dfir-ai unpack <pkg>");  
       1017 +                std::process::exit(2);                       
       1018 +            };                                               
-      1019 +            println!("unpacked {} files", agentdfir_unpack::u
+      1019 +            println!("unpacked {} files", dfir_ai_unpack::u
            +npack(Path::new(&pkg))?);                                    
       1020 +        }                                                    
       1021 +        Some("live") => {                                    
-      1022 +            for stage in agentdfir_live::volatile_order() {  
+      1022 +            for stage in dfir_ai_live::volatile_order() {  
       1023 +                println!("{stage}");                         
       1024 +            }                                                
       1025 +        }                                                    
       1026 +        Some("realtime") => {                                
       1027 +            let Some(path) = args.next() else {              
-      1028 +                eprintln!("usage: agentdfir realtime <log>");
+      1028 +                eprintln!("usage: dfir-ai realtime <log>");
       1029 +                std::process::exit(2);                       
       1030 +            };                                               
       1031 +            for line in std::fs::read_to_string(&path)?.lines
            +() {                                                         
-      1032 +                for finding in agentdfir_realtime::detect_lin
+      1032 +                for finding in dfir_ai_realtime::detect_lin
            +e(line) {                                                    
       1033 +                    println!("{} [{}]", finding.rule_id, find
            +ing.severity);                                               
@@ -6830,25 +6830,25 @@
       1037 +        Some("repro") => {                                   
       1038 +            let (Some(expected), Some(actual)) = (args.next()
            +, args.next()) else {                                        
-      1039 +                eprintln!("usage: agentdfir repro <expected> 
+      1039 +                eprintln!("usage: dfir-ai repro <expected> 
            +<actual>");                                                  
       1040 +                std::process::exit(2);                       
       1041 +            };                                               
       1042 +            println!(                                        
       1043 +                "{}",                                        
-      1044 +                serde_json::to_string_pretty(&agentdfir_repro
+      1044 +                serde_json::to_string_pretty(&dfir_ai_repro
            +::reproduce(&expected, &actual))?                            
       1045 +            );                                               
       1046 +        }                                                    
       1047 +        Some("rulepack") => {                                
       1048 +            let Some(path) = args.next() else {              
-      1049 +                eprintln!("usage: agentdfir rulepack <pack.js
+      1049 +                eprintln!("usage: dfir-ai rulepack <pack.js
            +on>");                                                       
       1050 +                std::process::exit(2);                       
       1051 +            };                                               
       1052 +            println!(                                        
       1053 +                "{}",                                        
-      1054 +                serde_json::to_string_pretty(&agentdfir_rulep
+      1054 +                serde_json::to_string_pretty(&dfir_ai_rulep
            +ack::validate_pack(                                          
       1055 +                    &std::fs::read_to_string(&path)?         
       1056 +                ))?                                          
@@ -6856,13 +6856,13 @@
       1058 +        }                                                    
       1059 +        Some("productpack") => {                             
       1060 +            let Some(path) = args.next() else {              
-      1061 +                eprintln!("usage: agentdfir productpack <pack
+      1061 +                eprintln!("usage: dfir-ai productpack <pack
            +.json>");                                                    
       1062 +                std::process::exit(2);                       
       1063 +            };                                               
       1064 +            println!(                                        
       1065 +                "{}",                                        
-      1066 +                serde_json::to_string_pretty(&agentdfir_produ
+      1066 +                serde_json::to_string_pretty(&dfir_ai_produ
            +ctpack::parse_pack(                                          
       1067 +                    &std::fs::read_to_string(&path)?         
       1068 +                ))?                                          
@@ -6871,7 +6871,7 @@
       1071 +        Some("supportpkg") => {                              
       1072 +            let (Some(case_id), Some(path)) = (args.next(), a
            +rgs.next()) else {                                           
-      1073 +                eprintln!("usage: agentdfir supportpkg <case-
+      1073 +                eprintln!("usage: dfir-ai supportpkg <case-
            +id> <files.json>");                                          
       1074 +                std::process::exit(2);                       
       1075 +            };                                               
@@ -6879,51 +6879,51 @@
            +d::fs::read_to_string(&path)?)?;                             
       1077 +            println!(                                        
       1078 +                "{}",                                        
-      1079 +                serde_json::to_string_pretty(&agentdfir_suppo
+      1079 +                serde_json::to_string_pretty(&dfir_ai_suppo
            +rtpkg::build(&case_id, files))?                              
       1080 +            );                                               
       1081 +        }                                                    
       1082 +        Some("schema") => {                                  
       1083 +            let Some(path) = args.next() else {              
-      1084 +                eprintln!("usage: agentdfir schema <event.jso
+      1084 +                eprintln!("usage: dfir-ai schema <event.jso
            +n>");                                                        
       1085 +                std::process::exit(2);                       
       1086 +            };                                               
       1087 +            let value: serde_json::Value = serde_json::from_s
            +tr(&std::fs::read_to_string(&path)?)?;                       
-      1088 +            agentdfir_schema::validate_event(&value)?;       
+      1088 +            dfir_ai_schema::validate_event(&value)?;       
       1089 +            println!("valid");                               
       1090 +        }                                                    
       1091 +        Some("recorder") => {                                
       1092 +            let (Some(dir), Some(source), Some(line)) = (args
            +.next(), args.next(), args.next())                           
       1093 +            else {                                           
-      1094 +                eprintln!("usage: agentdfir recorder <dir> <s
+      1094 +                eprintln!("usage: dfir-ai recorder <dir> <s
            +ource> <line>");                                             
       1095 +                std::process::exit(2);                       
       1096 +            };                                               
       1097 +            println!(                                        
       1098 +                "{}",                                        
-      1099 +                agentdfir_recorder::capture(Path::new(&dir), 
+      1099 +                dfir_ai_recorder::capture(Path::new(&dir), 
            +&source, &line)?.display()                                   
       1100 +            );                                               
       1101 +        }                                                    
       1102 +        Some("watch") => {                                   
       1103 +            let Some(path) = args.next() else {              
-      1104 +                eprintln!("usage: agentdfir watch <dir>");   
+      1104 +                eprintln!("usage: dfir-ai watch <dir>");   
       1105 +                std::process::exit(2);                       
       1106 +            };                                               
       1107 +            println!(                                        
       1108 +                "watching {} ({} new files)",                
       1109 +                path,                                        
-      1110 +                agentdfir_watch::poll_new_files(Path::new(&pa
+      1110 +                dfir_ai_watch::poll_new_files(Path::new(&pa
            +th), &[]).len()                                              
       1111 +            );                                               
       1112 +        }                                                    
       1113 +        Some("progress") => {                                
       1114 +            let total: usize = args.next().and_then(|v| v.par
            +se().ok()).unwrap_or(0);                                     
-      1115 +            let mut progress = agentdfir_progress::Progress::
+      1115 +            let mut progress = dfir_ai_progress::Progress::
            +new(total);                                                  
       1116 +            for _ in 0..total {                              
       1117 +                progress.next("stage");                      
@@ -6933,15 +6933,15 @@
       1120 +        }                                                    
       1121 +        Some("verify-crate") => {                            
       1122 +            let Some(pkg) = args.next() else {               
-      1123 +                eprintln!("usage: agentdfir verify-crate <pkg
+      1123 +                eprintln!("usage: dfir-ai verify-crate <pkg
            +>");                                                         
       1124 +                std::process::exit(2);                       
       1125 +            };                                               
-      1126 +            println!("verified {} records", agentdfir_verify:
+      1126 +            println!("verified {} records", dfir_ai_verify:
            +:verify(Path::new(&pkg))?);                                  
       1127 +        }                                                    
       1128 +        Some("version-crate") => {                           
-      1129 +            println!("{}", agentdfir_version::version_string(
+      1129 +            println!("{}", dfir_ai_version::version_string(
            +));                                                          
       1130 +        }                                                    
       1131          Some(other) => {
@@ -6952,13 +6952,13 @@
 
 ● Update(crates\cli\src\main.rs)
   ⎿  Added 7 lines, removed 2 lines
-      929                  eprintln!("usage: agentdfir yarasub <template>
+      929                  eprintln!("usage: dfir-ai yarasub <template>
             <values.json>");
       930                  std::process::exit(2);
       931              };
       932 -            let values: serde_json::Value = serde_json::from_s
           -tr(&std::fs::read_to_string(&path)?)?;                        
-      933 -            println!("{}", agentdfir_yarasub::substitute(&temp
+      933 -            println!("{}", dfir_ai_yarasub::substitute(&temp
           -late, &values));                                              
       932 +            let values: std::collections::HashMap<String, Stri
           +ng> =                                                         
@@ -6968,7 +6968,7 @@
       935 +                .iter()                                       
       936 +                .map(|(k, v)| (k.as_str(), v.as_str()))       
       937 +                .collect();                                   
-      938 +            println!("{}", agentdfir_yarasub::substitute(&temp
+      938 +            println!("{}", dfir_ai_yarasub::substitute(&temp
           +late, &pairs));                                               
       939          }
       940          Some("decode-payload") => {
@@ -6976,16 +6976,16 @@
 
 ● Update(crates\cli\src\main.rs)
   ⎿  Added 2 lines, removed 1 line
-      1109                  eprintln!("usage: agentdfir watch <dir>");
+      1109                  eprintln!("usage: dfir-ai watch <dir>");
       1110                  std::process::exit(2);
       1111              };
       1112 +            let mut known = std::collections::HashSet::new();
       1113              println!(
       1114                  "watching {} ({} new files)",
       1115                  path,
-      1115 -                agentdfir_watch::poll_new_files(Path::new(&pa
+      1115 -                dfir_ai_watch::poll_new_files(Path::new(&pa
            -th), &[]).len()                                              
-      1116 +                agentdfir_watch::poll_new_files(Path::new(&pa
+      1116 +                dfir_ai_watch::poll_new_files(Path::new(&pa
            +th), &mut known).len()                                       
       1117              );
       1118          }
@@ -6995,28 +6995,28 @@
 
 ● Update(crates\cli\Cargo.toml)
   ⎿  Added 1 line
-      86  agentdfir-schema = { path = "../schema" }
-      87  agentdfir-recorder = { path = "../recorder" }
-      88  agentdfir-hashchain = { path = "../hashchain" }
-      89 +agentdfir-verify = { path = "../verify" }                      
+      86  dfir-ai-schema = { path = "../schema" }
+      87  dfir-ai-recorder = { path = "../recorder" }
+      88  dfir-ai-hashchain = { path = "../hashchain" }
+      89 +dfir-ai-verify = { path = "../verify" }                      
       90  base64.workspace = true
       91  serde_json.workspace = true
       92  tokio.workspace = true
 
 ● Update(crates\cli\src\main.rs)
   ⎿  Added 2 lines, removed 6 lines
-      1054                  eprintln!("usage: agentdfir rulepack <pack.js
+      1054                  eprintln!("usage: dfir-ai rulepack <pack.js
             on>");
       1055                  std::process::exit(2);
       1056              };
       1057 -            println!(                                        
       1058 -                "{}",                                        
-      1059 -                serde_json::to_string_pretty(&agentdfir_rulep
+      1059 -                serde_json::to_string_pretty(&dfir_ai_rulep
            -ack::validate_pack(                                          
       1060 -                    &std::fs::read_to_string(&path)?         
       1061 -                ))?                                          
       1062 -            );                                               
-      1057 +            let pack = agentdfir_rulepack::validate_pack(&std
+      1057 +            let pack = dfir_ai_rulepack::validate_pack(&std
            +::fs::read_to_string(&path)?)?;                              
       1058 +            println!("{}", serde_json::to_string_pretty(&pack
            +)?);                                                         
@@ -7026,18 +7026,18 @@
 
 ● Update(crates\cli\src\main.rs)
   ⎿  Added 2 lines, removed 6 lines
-      1062                  eprintln!("usage: agentdfir productpack <pack
+      1062                  eprintln!("usage: dfir-ai productpack <pack
             .json>");
       1063                  std::process::exit(2);
       1064              };
       1065 -            println!(                                        
       1066 -                "{}",                                        
-      1067 -                serde_json::to_string_pretty(&agentdfir_produ
+      1067 -                serde_json::to_string_pretty(&dfir_ai_produ
            -ctpack::parse_pack(                                          
       1068 -                    &std::fs::read_to_string(&path)?         
       1069 -                ))?                                          
       1070 -            );                                               
-      1065 +            let pack = agentdfir_productpack::parse_pack(&std
+      1065 +            let pack = dfir_ai_productpack::parse_pack(&std
            +::fs::read_to_string(&path)?)?;                              
       1066 +            println!("{}", serde_json::to_string_pretty(&pack
            +)?);                                                         
@@ -7050,7 +7050,7 @@
 
 ● Update(crates\cli\src\main.rs)
   ⎿  Added 4 lines, removed 4 lines
-      579                  eprintln!("usage: agentdfir diff <file-a> <fil
+      579                  eprintln!("usage: dfir-ai diff <file-a> <fil
            e-b>");
       580                  std::process::exit(2);
       581              };
@@ -7231,7 +7231,7 @@
       123 +  shellshape, toolargs, fingerprint, integrity, unpack, live, 
       124 +  realtime, repro, rulepack, productpack, supportpkg, schema, 
       125 +  recorder, watch, progress, verify-crate, version-crate).    
-      126  - `.upstream/` is the reference clone used for this audit.
+      126  - `.reference/` is the reference clone used for this audit.
 
   Thought for 2s, ran 1 shell command (ctrl+o to expand)
 ● Done. Everything is implemented, tested, and verified.
@@ -7293,4 +7293,4 @@
 
 ✻ Brewed for 39m 57s · done 9:01 AM
 
-※ recap: The goal is a complete Rust rewrite of AgentDFIR with abliteration detection, and all 79 crates, 20 chains, 2,664 rules, and the full CLI are implemented and passing. Next action is yours: tell me what to do next, or I can commit the work.
+※ recap: The goal is a complete Rust rewrite of dfir-AI with abliteration detection, and all 79 crates, 20 chains, 2,664 rules, and the full CLI are implemented and passing. Next action is yours: tell me what to do next, or I can commit the work.

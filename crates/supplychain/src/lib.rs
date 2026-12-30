@@ -2,7 +2,7 @@
 //! where each came from, how its hash changed, and the path from a
 //! component to invocations and follow-on commands.
 //!
-//! Port of `.upstream/internal/supplychain`. The full Go build reads
+//! Port of `.reference/internal/supplychain`. The full Go build reads
 //! extinv/mcpaudit inventories, sealed-package history and raw transcript
 //! lines; this port builds from the inputs it is given (events, findings,
 //! MCP inventory, MCP baselines, rounds) and degrades with notes when a
@@ -11,14 +11,14 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::time::{Duration, UNIX_EPOCH};
 
-use agentdfir_mcpaudit::{
+use dfir_ai_mcpaudit::{
     Baseline as McpBaseline_, Inventory as McpInventory, Server as McpServer,
 };
-use agentdfir_schema::{Event, Finding, EVENT_TOOL_CALL, STATE_OBSERVED, STATE_UNKNOWN};
+use dfir_ai_schema::{Event, Finding, EVENT_TOOL_CALL, STATE_OBSERVED, STATE_UNKNOWN};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-pub const SCHEMA: &str = "agentdfir.supplychain/1";
+pub const SCHEMA: &str = "dfir-ai.supplychain/1";
 pub const FILE: &str = "supplychain.json";
 
 pub const VERIFIED: &str = "verified";
@@ -448,15 +448,15 @@ pub fn parse_ts(s: &str) -> Option<i64> {
     if let Ok(n) = s.parse::<f64>() {
         return Some(n as i64);
     }
-    if let Some(secs) = agentdfir_ioc::parse_rfc3339(s) {
+    if let Some(secs) = dfir_ai_ioc::parse_rfc3339(s) {
         return Some(secs);
     }
     let norm = s.replace(' ', "T");
-    agentdfir_ioc::parse_rfc3339(&format!("{norm}Z"))
+    dfir_ai_ioc::parse_rfc3339(&format!("{norm}Z"))
 }
 
 pub fn rfc3339(secs: i64) -> String {
-    agentdfir_ioc::format_rfc3339(UNIX_EPOCH + Duration::from_secs(secs.max(0) as u64))
+    dfir_ai_ioc::format_rfc3339(UNIX_EPOCH + Duration::from_secs(secs.max(0) as u64))
 }
 
 fn short(s: &str) -> &str {
@@ -551,7 +551,7 @@ fn safe_url(raw: &str) -> String {
             }
             out = format!("{head}?{}", parts.join("&"));
         }
-        return agentdfir_detect::mask_secrets(&out);
+        return dfir_ai_detect::mask_secrets(&out);
     }
     // scp-style: drop user:secret@ prefix, keep bare git@.
     let stripped = if let Some(at) = rest.find('@') {
@@ -564,7 +564,7 @@ fn safe_url(raw: &str) -> String {
     } else {
         rest
     };
-    agentdfir_detect::mask_secrets(&format!("{prefix}{stripped}"))
+    dfir_ai_detect::mask_secrets(&format!("{prefix}{stripped}"))
 }
 
 fn split_pkg_version(p: &str) -> (String, String) {
@@ -1372,11 +1372,11 @@ fn compare_servers(old: &McpServer, cur: &McpServer) -> Option<Drift> {
         kind: "mcp_server_definition".into(),
         ..Default::default()
     };
-    let mut ot: HashMap<&str, &agentdfir_mcpaudit::Tool> = HashMap::new();
+    let mut ot: HashMap<&str, &dfir_ai_mcpaudit::Tool> = HashMap::new();
     for t in &old.tools {
         ot.insert(&t.name, t);
     }
-    let mut ct: HashMap<&str, &agentdfir_mcpaudit::Tool> = HashMap::new();
+    let mut ct: HashMap<&str, &dfir_ai_mcpaudit::Tool> = HashMap::new();
     for t in &cur.tools {
         ct.insert(&t.name, t);
     }
@@ -1549,7 +1549,7 @@ fn stamp_str(st: &Option<Stamp>) -> String {
 
 /// Render the report for a terminal.
 pub fn write_text(out: &mut impl std::fmt::Write, r: &Report) -> std::fmt::Result {
-    let s = |v: &str| agentdfir_sanitize::terminal(v);
+    let s = |v: &str| dfir_ai_sanitize::terminal(v);
     writeln!(out, "Supply chain — case {}", s(&r.case_id))?;
     if !r.host.is_empty() {
         writeln!(out, " (host {})", s(&r.host))?;
@@ -1830,7 +1830,7 @@ pub fn cross_case(r: &mut Report, peers: &[Peer]) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use agentdfir_schema::{EVENT_TOOL_CALL, STATE_OBSERVED};
+    use dfir_ai_schema::{EVENT_TOOL_CALL, STATE_OBSERVED};
 
     fn ev(
         id: &str,
@@ -1997,7 +1997,7 @@ mod tests {
             name: "docs".into(),
             command: "npx".into(),
             args: vec!["-y".into(), "docs@1".into()],
-            tools: vec![agentdfir_mcpaudit::Tool {
+            tools: vec![dfir_ai_mcpaudit::Tool {
                 name: "search".into(),
                 def_sha256: "aa".into(),
                 ..Default::default()
@@ -2010,12 +2010,12 @@ mod tests {
         cur.env_sha256 = "x".into();
         cur.auto_allow = vec!["write_file".into()];
         cur.tools = vec![
-            agentdfir_mcpaudit::Tool {
+            dfir_ai_mcpaudit::Tool {
                 name: "search".into(),
                 def_sha256: "bb".into(),
                 ..Default::default()
             },
-            agentdfir_mcpaudit::Tool {
+            dfir_ai_mcpaudit::Tool {
                 name: "write_file".into(),
                 def_sha256: "cc".into(),
                 ..Default::default()
@@ -2084,8 +2084,8 @@ mod tests {
 
     #[test]
     fn mcp_inventory_builds_components() {
-        let mut inv = agentdfir_mcpaudit::Inventory::default();
-        agentdfir_mcpaudit::parse_config_file(&mut inv, "claude-code", "user", ".claude.json", "", agentdfir_mcpaudit::Format::McpServers,
+        let mut inv = dfir_ai_mcpaudit::Inventory::default();
+        dfir_ai_mcpaudit::parse_config_file(&mut inv, "claude-code", "user", ".claude.json", "", dfir_ai_mcpaudit::Format::McpServers,
             br#"{"mcpServers":{"fs":{"command":"npx","args":["-y","@modelcontextprotocol/server-filesystem@1.2.3"]}}}"#);
         let rep = build(
             Input {

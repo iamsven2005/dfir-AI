@@ -1,5 +1,5 @@
 {
-  "pack": "agentdfir-incidents",
+  "pack": "dfir-ai-incidents",
   "version": "2",
   "note": "Indicators copied from the cited primary sources on 2026-09-28. Nothing here is inferred; confidence 'low' marks shared infrastructure that legitimate software also uses; it also marks a vulnerable version, which is exposure rather than compromise.",
   "incidents": [

@@ -2,7 +2,7 @@
 //! (normalized/, detections/, reports/, index/), which lives beside the
 //! sealed zone but is not part of it.
 //!
-//! Port of `.upstream/internal/overlay/overlay.go`.
+//! Port of `.reference/internal/overlay/overlay.go`.
 //!
 //! Two rules make compression safe under existing packages:
 //! - A reader accepts both forms. If `<name>.gz` exists it is used;
@@ -491,7 +491,7 @@ mod tests {
             .map(|d| d.as_nanos())
             .unwrap_or(0);
         let dir = std::env::temp_dir().join(format!(
-            "agentdfir-overlay-{}-{}-{unique}",
+            "dfir-ai-overlay-{}-{}-{unique}",
             std::process::id(),
             COUNTER.fetch_add(1, Ordering::Relaxed)
         ));

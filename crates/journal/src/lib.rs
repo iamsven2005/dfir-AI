@@ -1,4 +1,4 @@
-//! Tamper-evident journal of agent transcripts while `agentdfir monitor`
+//! Tamper-evident journal of agent transcripts while `dfir-ai monitor`
 //! runs. Port of `internal/journal`.
 //!
 //! The journal records, as the monitor watches each append-only JSONL
@@ -51,9 +51,9 @@ pub const STATE_UNKNOWN: &str = "unknown";
 pub const STATE_CONTRADICTED: &str = "contradicted";
 
 /// Where the monitor keeps its journal; the Claude manifest collects it
-/// (`agentdfir.monitor_journal`).
+/// (`dfir-ai.monitor_journal`).
 pub fn default_path(home: &Path) -> PathBuf {
-    home.join(".agentdfir")
+    home.join(".dfir-ai")
         .join("monitor")
         .join("journal.jsonl")
 }
@@ -242,7 +242,7 @@ impl ChainWriter {
             .open(path)?;
         Ok(Self {
             file,
-            prev: agentdfir_hashchain::GENESIS.to_string(),
+            prev: dfir_ai_hashchain::GENESIS.to_string(),
             seq: 0,
         })
     }
@@ -251,7 +251,7 @@ impl ChainWriter {
     /// refused so a correctly-linked tail cannot hide the break.
     fn appender(path: &Path) -> Result<Self, JournalError> {
         let data = std::fs::read(path)?;
-        let mut expect = agentdfir_hashchain::GENESIS.to_string();
+        let mut expect = dfir_ai_hashchain::GENESIS.to_string();
         let mut seq: u64 = 0;
         for line in data.split(|&b| b == b'\n') {
             if line.is_empty() {
@@ -720,7 +720,7 @@ impl Journal {
         self.last_seal = (self.now)();
         self.head = head(&self.path).unwrap_or_default();
         anchor_syslog(&format!(
-            "agentdfir journal {} head {} records {}",
+            "dfir-ai journal {} head {} records {}",
             self.path.display(),
             self.head,
             self.records
@@ -765,7 +765,7 @@ fn anchor_syslog(msg: &str) {
     use std::os::unix::net::UnixDatagram;
     if let Ok(sock) = UnixDatagram::unbound() {
         let _ = sock.connect("/dev/log");
-        let _ = sock.send(format!("<13>agentdfir-monitor: {msg}").as_bytes());
+        let _ = sock.send(format!("<13>dfir-ai-monitor: {msg}").as_bytes());
     }
 }
 
@@ -982,7 +982,7 @@ pub fn is_capture_name(base: &str) -> bool {
 }
 
 /// Whether `p` is a capture file the monitor itself wrote
-/// (`~/.agentdfir/monitor/<source>-<UTC>.<ext>`), as opposed to an agent
+/// (`~/.dfir-ai/monitor/<source>-<UTC>.<ext>`), as opposed to an agent
 /// transcript.
 pub fn is_recorder_capture(p: &str) -> bool {
     let p = p.replace('\\', "/");
@@ -990,7 +990,7 @@ pub fn is_recorder_capture(p: &str) -> bool {
         Some(i) => (&p[..=i], &p[i + 1..]),
         None => ("", p.as_str()),
     };
-    dir.ends_with("/.agentdfir/monitor/") && is_capture_name(base)
+    dir.ends_with("/.dfir-ai/monitor/") && is_capture_name(base)
 }
 
 // ---- VerifyFiles ----
@@ -1396,7 +1396,7 @@ pub fn check(manifest: &Manifest, store: &dyn Store) -> Vec<Finding> {
     let mut by_source: HashMap<String, ArtifactRecord> = HashMap::new();
     for a in manifest.current() {
         let lp = a.logical_path.replace('\\', "/");
-        if lp.ends_with(".agentdfir/monitor/journal.jsonl") && a.status.is_ok() {
+        if lp.ends_with(".dfir-ai/monitor/journal.jsonl") && a.status.is_ok() {
             journal = Some(a);
         }
         if a.status.is_ok() {
@@ -1412,7 +1412,7 @@ pub fn check(manifest: &Manifest, store: &dyn Store) -> Vec<Finding> {
     let jref = format!("{} (artifact {:.12})", ja.logical_path, ja.artifact_id);
     let mut out = Vec::new();
     // Chain verification over the raw bytes.
-    let mut expect = agentdfir_hashchain::GENESIS.to_string();
+    let mut expect = dfir_ai_hashchain::GENESIS.to_string();
     let mut n: usize = 0;
     let mut chain_err: Option<String> = None;
     for line in data.split(|&b| b == b'\n') {
@@ -1530,7 +1530,7 @@ fn check_path(
                     "HIGH",
                     "Prune Record for a File the Recorder Does Not Own",
                     format!(
-                        "The journal has a retention prune record for {p} at {}, but retention only deletes the recorder's own capture files (~/.agentdfir/monitor/<source>-<UTC>.<ext>). The record does not account for this file; treat its absence or change as unexplained.",
+                        "The journal has a retention prune record for {p} at {}, but retention only deletes the recorder's own capture files (~/.dfir-ai/monitor/<source>-<UTC>.<ext>). The record does not account for this file; treat its absence or change as unexplained.",
                         r.at
                     ),
                     vec![jref.to_string()],
@@ -1718,7 +1718,7 @@ mod tests {
         static COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
         let unique = COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         std::env::temp_dir().join(format!(
-            "agentdfir-journal-{}-{unique}-{name}",
+            "dfir-ai-journal-{}-{unique}-{name}",
             std::process::id()
         ))
     }
@@ -1911,10 +1911,10 @@ mod tests {
         assert!(!is_capture_name("session.jsonl"));
         assert!(!is_capture_name("claude-20260101T120000Z.txt"));
         assert!(is_recorder_capture(
-            "/home/u/.agentdfir/monitor/claude-20260101T120000Z.jsonl"
+            "/home/u/.dfir-ai/monitor/claude-20260101T120000Z.jsonl"
         ));
         assert!(!is_recorder_capture(
-            "/home/u/.agentdfir/monitor/journal-20260101T120000Z.jsonl"
+            "/home/u/.dfir-ai/monitor/journal-20260101T120000Z.jsonl"
         ));
         assert!(!is_recorder_capture(
             "/home/u/sessions/claude-20260101T120000Z.jsonl"
@@ -1981,7 +1981,7 @@ mod tests {
     fn default_path_layout() {
         assert_eq!(
             default_path(Path::new("/home/u")),
-            Path::new("/home/u/.agentdfir/monitor/journal.jsonl")
+            Path::new("/home/u/.dfir-ai/monitor/journal.jsonl")
         );
     }
 
@@ -2017,7 +2017,7 @@ mod tests {
         let manifest = Manifest {
             current: vec![
                 ArtifactRecord {
-                    logical_path: ".agentdfir/monitor/journal.jsonl".into(),
+                    logical_path: ".dfir-ai/monitor/journal.jsonl".into(),
                     source_path: jp.to_string_lossy().into_owned(),
                     artifact_id: "journal".into(),
                     status: ArtifactStatus::Ok,

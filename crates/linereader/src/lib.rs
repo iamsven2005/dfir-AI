@@ -1,6 +1,6 @@
 //! Bounded line reader for JSONL transcripts.
 //!
-//! Port of `.upstream/internal/parsers/linereader/linereader.go`.
+//! Port of `.reference/internal/parsers/linereader/linereader.go`.
 //!
 //! A single giant line (accidental or adversarial) must never blind a
 //! forensic parser to the evidence that follows it: an over-long line is

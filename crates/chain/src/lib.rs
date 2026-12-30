@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::path::Path;
 
-use agentdfir_detect::{Event, Finding};
+use dfir_ai_detect::{Event, Finding};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
@@ -1805,7 +1805,7 @@ mod tests {
 
     #[test]
     fn load_dir_round_trips() {
-        let dir = std::env::temp_dir().join(format!("agentdfir-chains-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfir-ai-chains-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(
             dir.join("extra.chains.json"),

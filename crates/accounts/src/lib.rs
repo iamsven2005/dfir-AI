@@ -10,7 +10,7 @@
 //! identity is read out of those files — email, organisation, plan.
 //! Tokens and keys never leave this package.
 //!
-//! Port of `.upstream/internal/accounts`.
+//! Port of `.reference/internal/accounts`.
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -18,8 +18,8 @@ use std::path::Path;
 use base64::Engine;
 use serde::{Deserialize, Serialize};
 
-use agentdfir_casepkg::{ArtifactRecord, Store};
-use agentdfir_sanitize::terminal;
+use dfir_ai_casepkg::{ArtifactRecord, Store};
+use dfir_ai_sanitize::terminal;
 
 /// One AI login found in the case.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -234,7 +234,7 @@ pub fn identities(
     let mut accts: HashMap<String, Account> = HashMap::new();
     let mut uuids: HashMap<String, String> = HashMap::new();
     for a in arts {
-        if a.status != agentdfir_casepkg::STATUS_OK {
+        if a.status != dfir_ai_casepkg::STATUS_OK {
             continue;
         }
         let base = Path::new(&a.logical_path)

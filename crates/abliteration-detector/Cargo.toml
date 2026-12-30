@@ -1,5 +1,5 @@
 [package]
-name = "agentdfir-abliteration-detector"
+name = "dfir-ai-abliteration-detector"
 version = "0.2.0"
 edition.workspace = true
 license.workspace = true

@@ -5,7 +5,7 @@
 //! link is known, what each link does not show, and the telemetry coverage
 //! and collection-health facts that justify the state.
 //!
-//! Port of `.upstream/internal/proof` (`proof.go`, `impact.go`,
+//! Port of `.reference/internal/proof` (`proof.go`, `impact.go`,
 //! `impact_eval.go`, `render.go`, `impact_render.go`, `load.go`,
 //! `validate.go`). Output is deterministic: no wall-clock time, no
 //! absolute paths, every list in a defined order.
@@ -13,20 +13,20 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use agentdfir_casepkg::{read_manifest, Manifest};
-use agentdfir_correlate::{assess_coverage, CoverageDecision, EndpointResult, KindCoverage};
-use agentdfir_detect::{mask_secrets, mask_truncate, sensitive_path};
-use agentdfir_endpoint::SourceHealth;
-use agentdfir_lineage::{Graph, Node, Ref as LineageRef};
-use agentdfir_schema::{Attribution, Event, Finding};
+use dfir_ai_casepkg::{read_manifest, Manifest};
+use dfir_ai_correlate::{assess_coverage, CoverageDecision, EndpointResult, KindCoverage};
+use dfir_ai_detect::{mask_secrets, mask_truncate, sensitive_path};
+use dfir_ai_endpoint::SourceHealth;
+use dfir_ai_lineage::{Graph, Node, Ref as LineageRef};
+use dfir_ai_schema::{Attribution, Event, Finding};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-pub const SCHEMA: &str = "agentdfir.proof/1";
+pub const SCHEMA: &str = "dfir-ai.proof/1";
 pub const DEFAULT_MAX_ACTIONS: usize = 5000;
 const MAX_CHAIN: usize = 64;
 
-pub const IMPACT_SCHEMA: &str = "agentdfir.impact-ledger/1";
+pub const IMPACT_SCHEMA: &str = "dfir-ai.impact-ledger/1";
 pub const DEFAULT_MAX_IMPACT_ROWS: usize = 20_000;
 
 // Resource kinds.
@@ -305,7 +305,7 @@ pub fn build(input: Input, opts: Options) -> Report {
         .events
         .iter()
         .filter(|e| {
-            e.event_type == agentdfir_schema::EVENT_TOOL_CALL
+            e.event_type == dfir_ai_schema::EVENT_TOOL_CALL
                 && (o.session_id.is_empty()
                     || e.session_id.as_deref() == Some(o.session_id.as_str()))
         })
@@ -336,7 +336,7 @@ pub fn build(input: Input, opts: Options) -> Report {
         a.state_label = if a.state == INVALID {
             INVALID.into()
         } else {
-            agentdfir_schema::label(&a.state).to_string()
+            dfir_ai_schema::label(&a.state).to_string()
         };
         *r.summary.states.entry(a.state_label.clone()).or_insert(0) += 1;
         for f in &a.coverage {
@@ -358,7 +358,7 @@ pub fn build(input: Input, opts: Options) -> Report {
     r
 }
 
-/// Go-named alias for [`build`].
+/// Go-style alias for [`build`].
 #[allow(non_snake_case)]
 pub fn Build(input: Input, opts: Options) -> Report {
     build(input, opts)
@@ -387,8 +387,8 @@ struct Builder<'a> {
     input: Input,
     report: &'a mut Report,
     nodes: HashMap<String, Node>,
-    out: HashMap<String, Vec<agentdfir_lineage::Edge>>,
-    inn: HashMap<String, Vec<agentdfir_lineage::Edge>>,
+    out: HashMap<String, Vec<dfir_ai_lineage::Edge>>,
+    inn: HashMap<String, Vec<dfir_ai_lineage::Edge>>,
     decisions: HashMap<String, CoverageDecision>,
     ref_file: HashMap<String, String>,
     file_hash: HashMap<String, Vec<String>>,
@@ -446,7 +446,7 @@ impl Builder<'_> {
             tool: e.tool.clone().unwrap_or_default(),
             claim: claim(e),
             state: e.corroboration_state.clone(),
-            state_label: agentdfir_schema::label(&e.corroboration_state).to_string(),
+            state_label: dfir_ai_schema::label(&e.corroboration_state).to_string(),
             confidence: String::new(),
             source: self.event_ref(e),
             ..Default::default()
@@ -455,11 +455,11 @@ impl Builder<'_> {
         let tid = format!("tool:{}", e.event_id);
         if !self.nodes.contains_key(&tid) {
             a.limitations = vec!["the tool call is not in the action graph (bounded, or the graph was not built); the chain is not shown".into()];
-            a.confidence = agentdfir_lineage::ASSURANCE_INFERRED.into();
+            a.confidence = dfir_ai_lineage::ASSURANCE_INFERRED.into();
             return a;
         }
         // Upstream: tool ← agent ← (spawning agents) ← human.
-        let mut up: Vec<agentdfir_lineage::Edge> = Vec::new();
+        let mut up: Vec<dfir_ai_lineage::Edge> = Vec::new();
         let mut cur = tid.clone();
         let mut seen: HashSet<String> = HashSet::new();
         seen.insert(tid.clone());
@@ -522,7 +522,7 @@ impl Builder<'_> {
             let outs = self.out.get(&n).cloned().unwrap_or_default();
             for ed in outs {
                 if let Some(to) = self.nodes.get(&ed.to) {
-                    if to.kind == agentdfir_lineage::KIND_OUTCOME {
+                    if to.kind == dfir_ai_lineage::KIND_OUTCOME {
                         continue;
                     }
                 }
@@ -552,7 +552,7 @@ impl Builder<'_> {
             let role = a.chain[i].role.clone();
             if !depth.contains_key(&node_id)
                 || depth[&node_id] >= 3
-                || role == agentdfir_lineage::KIND_OUTCOME
+                || role == dfir_ai_lineage::KIND_OUTCOME
             {
                 i += 1;
                 continue;
@@ -562,7 +562,7 @@ impl Builder<'_> {
                 let Some(to) = self.nodes.get(&ed.to).cloned() else {
                     continue;
                 };
-                if to.kind != agentdfir_lineage::KIND_OUTCOME
+                if to.kind != dfir_ai_lineage::KIND_OUTCOME
                     || seen.contains(&ed.to)
                     || !cites_any(&ed.refs, &cited)
                 {
@@ -585,7 +585,7 @@ impl Builder<'_> {
             }
         }
         for f in &a.coverage {
-            if f.needed && f.coverage == agentdfir_correlate::COVER_UNVERIFIED {
+            if f.needed && f.coverage == dfir_ai_correlate::COVER_UNVERIFIED {
                 lim.insert(format!(
                     "completeness unverified: {} telemetry carries no sequence numbers",
                     f.kind
@@ -596,7 +596,7 @@ impl Builder<'_> {
         a
     }
 
-    fn step(&mut self, e: &agentdfir_lineage::Edge) -> Step {
+    fn step(&mut self, e: &dfir_ai_lineage::Edge) -> Step {
         let mut s = Step {
             node: e.to.clone(),
             from: Some(e.from.clone()),
@@ -754,7 +754,7 @@ impl Builder<'_> {
     }
 
     fn finish_artifacts(&mut self) {
-        let mut by_id: HashMap<String, agentdfir_casepkg::ArtifactRecord> = HashMap::new();
+        let mut by_id: HashMap<String, dfir_ai_casepkg::ArtifactRecord> = HashMap::new();
         if let Some(m) = &self.input.manifest {
             for a in &m.artifacts {
                 if !a.artifact_id.is_empty() {
@@ -824,7 +824,7 @@ fn claim(e: &Event) -> String {
     parts.join("; ")
 }
 
-fn pick_in(es: Vec<agentdfir_lineage::Edge>) -> Option<agentdfir_lineage::Edge> {
+fn pick_in(es: Vec<dfir_ai_lineage::Edge>) -> Option<dfir_ai_lineage::Edge> {
     let rank = |r: &str| -> Option<i32> {
         match r {
             "invoked" => Some(0),
@@ -833,7 +833,7 @@ fn pick_in(es: Vec<agentdfir_lineage::Edge>) -> Option<agentdfir_lineage::Edge> 
             _ => None,
         }
     };
-    let mut best: Option<agentdfir_lineage::Edge> = None;
+    let mut best: Option<dfir_ai_lineage::Edge> = None;
     for e in es {
         let Some(r) = rank(&e.relation) else { continue };
         let better = match &best {
@@ -863,10 +863,10 @@ fn cites_any(refs: &[LineageRef], cited: &HashSet<String>) -> bool {
 }
 
 fn confidence(chain: &[Step]) -> String {
-    let mut best = agentdfir_lineage::ASSURANCE_INFERRED;
+    let mut best = dfir_ai_lineage::ASSURANCE_INFERRED;
     let mut tool_seen = false;
     for s in chain {
-        if s.role == agentdfir_lineage::KIND_TOOL_CALL {
+        if s.role == dfir_ai_lineage::KIND_TOOL_CALL {
             tool_seen = true;
             continue;
         }
@@ -878,18 +878,18 @@ fn confidence(chain: &[Step]) -> String {
         };
         let independent = s.refs.iter().any(|r| !r.telemetry.is_empty())
             || s.basis.as_deref().is_some_and(|b| {
-                b.starts_with(agentdfir_lineage::BASIS_OUTCOME_WITNESS)
+                b.starts_with(dfir_ai_lineage::BASIS_OUTCOME_WITNESS)
                     || b.contains("host witness:")
             });
         if !independent {
             continue;
         }
         match assurance.as_str() {
-            agentdfir_lineage::ASSURANCE_VERIFIED => best = agentdfir_lineage::ASSURANCE_VERIFIED,
-            agentdfir_lineage::ASSURANCE_CORROBORATED
-                if best == agentdfir_lineage::ASSURANCE_INFERRED =>
+            dfir_ai_lineage::ASSURANCE_VERIFIED => best = dfir_ai_lineage::ASSURANCE_VERIFIED,
+            dfir_ai_lineage::ASSURANCE_CORROBORATED
+                if best == dfir_ai_lineage::ASSURANCE_INFERRED =>
             {
-                best = agentdfir_lineage::ASSURANCE_CORROBORATED;
+                best = dfir_ai_lineage::ASSURANCE_CORROBORATED;
             }
             _ => {}
         }
@@ -903,14 +903,14 @@ pub fn sha256_hex(data: &[u8]) -> String {
     h.finalize().iter().map(|b| format!("{b:02x}")).collect()
 }
 
-/// Go-named alias for [`sha256_hex`].
+/// Go-style alias for [`sha256_hex`].
 #[allow(non_snake_case)]
 pub fn SHA256(data: &[u8]) -> String {
     sha256_hex(data)
 }
 
 fn parse_ts(s: &str) -> Option<(i64, u32)> {
-    agentdfir_lineage::parse_rfc3339(s)
+    dfir_ai_lineage::parse_rfc3339(s)
 }
 
 fn sorted_set(m: &HashSet<String>) -> Vec<String> {
@@ -944,32 +944,32 @@ fn validate(r: &mut Report) {
         *bad.entry(field.to_string()).or_insert(0) += 1;
     };
     let states: HashSet<&str> = [
-        agentdfir_schema::STATE_REQUESTED,
-        agentdfir_schema::STATE_REPORTED,
-        agentdfir_schema::STATE_OBSERVED,
-        agentdfir_schema::STATE_PARTIAL,
-        agentdfir_schema::STATE_CORROBORATED,
-        agentdfir_schema::STATE_CONTRADICTED,
-        agentdfir_schema::STATE_UNKNOWN,
+        dfir_ai_schema::STATE_REQUESTED,
+        dfir_ai_schema::STATE_REPORTED,
+        dfir_ai_schema::STATE_OBSERVED,
+        dfir_ai_schema::STATE_PARTIAL,
+        dfir_ai_schema::STATE_CORROBORATED,
+        dfir_ai_schema::STATE_CONTRADICTED,
+        dfir_ai_schema::STATE_UNKNOWN,
         "",
     ]
     .into_iter()
     .collect();
     let coverages: HashSet<&str> = [
-        agentdfir_correlate::COVER_HEALTHY,
-        agentdfir_correlate::COVER_UNVERIFIED,
-        agentdfir_correlate::COVER_PARTIAL,
-        agentdfir_correlate::COVER_NO_KIND,
-        agentdfir_correlate::COVER_OUTSIDE,
+        dfir_ai_correlate::COVER_HEALTHY,
+        dfir_ai_correlate::COVER_UNVERIFIED,
+        dfir_ai_correlate::COVER_PARTIAL,
+        dfir_ai_correlate::COVER_NO_KIND,
+        dfir_ai_correlate::COVER_OUTSIDE,
         "unknown",
     ]
     .into_iter()
     .collect();
     let verdicts: HashSet<&str> = ["HEALTHY", "PARTIAL", "UNKNOWN"].into_iter().collect();
     let assurance: HashSet<&str> = [
-        agentdfir_lineage::ASSURANCE_VERIFIED,
-        agentdfir_lineage::ASSURANCE_CORROBORATED,
-        agentdfir_lineage::ASSURANCE_INFERRED,
+        dfir_ai_lineage::ASSURANCE_VERIFIED,
+        dfir_ai_lineage::ASSURANCE_CORROBORATED,
+        dfir_ai_lineage::ASSURANCE_INFERRED,
         "",
     ]
     .into_iter()
@@ -1016,7 +1016,7 @@ fn validate(r: &mut Report) {
         match a.timestamp.as_deref() {
             Some(ts) if !ts.is_empty() => match parse_ts(ts) {
                 Some((secs, nanos)) => {
-                    a.timestamp = Some(agentdfir_lineage::format_rfc3339_nano(secs, nanos));
+                    a.timestamp = Some(dfir_ai_lineage::format_rfc3339_nano(secs, nanos));
                 }
                 None => {
                     bump(&mut bad, "timestamp");
@@ -1102,7 +1102,7 @@ pub fn load(pkg: &Path, o: Options) -> Result<Report, String> {
     Ok(build(in_, o))
 }
 
-/// Go-named alias for [`load`].
+/// Go-style alias for [`load`].
 #[allow(non_snake_case)]
 pub fn Load(pkg: &Path, o: Options) -> Result<Report, String> {
     load(pkg, o)
@@ -1114,7 +1114,7 @@ pub fn load_impact(pkg: &Path, o: Options, lo: ImpactOptions) -> Result<Impact, 
     Ok(build_impact(in_, &report, lo))
 }
 
-/// Go-named alias for [`load_impact`].
+/// Go-style alias for [`load_impact`].
 #[allow(non_snake_case)]
 pub fn LoadImpact(pkg: &Path, o: Options, lo: ImpactOptions) -> Result<Impact, String> {
     load_impact(pkg, o, lo)
@@ -1122,26 +1122,26 @@ pub fn LoadImpact(pkg: &Path, o: Options, lo: ImpactOptions) -> Result<Impact, S
 
 fn load_input(pkg: &Path, o: Options) -> Result<Input, String> {
     let man = read_manifest(pkg).map_err(|e| format!("{e}"))?;
-    let events = agentdfir_analysis::load_events(pkg);
-    let findings = agentdfir_analysis::load_findings(pkg);
-    let corr = agentdfir_analysis::load_correlation(pkg);
-    let li = agentdfir_analysis::lineage_input(pkg, None, None, corr.as_ref());
-    let graph = agentdfir_lineage::build(
-        agentdfir_lineage::Input {
+    let events = dfir_ai_analysis::load_events(pkg);
+    let findings = dfir_ai_analysis::load_findings(pkg);
+    let corr = dfir_ai_analysis::load_correlation(pkg);
+    let li = dfir_ai_analysis::lineage_input(pkg, None, None, corr.as_ref());
+    let graph = dfir_ai_lineage::build(
+        dfir_ai_lineage::Input {
             case_id: li.case_id.clone(),
             events: li.events.clone(),
             findings: li.findings.clone(),
             correlation: li.correlation.clone(),
             account: None,
         },
-        agentdfir_lineage::Options {
+        dfir_ai_lineage::Options {
             session_id: o.session_id.clone(),
             ..Default::default()
         },
     )?;
     let mut in_ = Input {
         case_id: man.case_id.clone(),
-        tool_version: agentdfir_version::VERSION.to_string(),
+        tool_version: dfir_ai_version::VERSION.to_string(),
         events,
         correlation: corr,
         graph: Some(graph),
@@ -1162,7 +1162,7 @@ fn load_input(pkg: &Path, o: Options) -> Result<Input, String> {
 }
 
 fn overlay_hash(p: &Path) -> Option<String> {
-    let mut rc = agentdfir_overlay::open(p).ok()?;
+    let mut rc = dfir_ai_overlay::open(p).ok()?;
     let mut h = Sha256::new();
     std::io::copy(&mut rc, &mut h).ok()?;
     Some(h.finalize().iter().map(|b| format!("{b:02x}")).collect())
@@ -1315,21 +1315,21 @@ fn impact_verification() -> ImpactVerification {
 
 pub fn impact_classes() -> Vec<&'static str> {
     vec![
-        agentdfir_schema::IMPACT_OBSERVED_EFFECT,
-        agentdfir_schema::IMPACT_ATTEMPT_RECORDED,
-        agentdfir_schema::IMPACT_POSSIBLE_EXPOSURE,
-        agentdfir_schema::IMPACT_NO_EFFECT_SUPPORTED,
-        agentdfir_schema::IMPACT_UNKNOWN,
+        dfir_ai_schema::IMPACT_OBSERVED_EFFECT,
+        dfir_ai_schema::IMPACT_ATTEMPT_RECORDED,
+        dfir_ai_schema::IMPACT_POSSIBLE_EXPOSURE,
+        dfir_ai_schema::IMPACT_NO_EFFECT_SUPPORTED,
+        dfir_ai_schema::IMPACT_UNKNOWN,
     ]
 }
 
 fn class_rank(class: &str) -> usize {
     match class {
-        agentdfir_schema::IMPACT_UNKNOWN => 0,
-        agentdfir_schema::IMPACT_POSSIBLE_EXPOSURE => 1,
-        agentdfir_schema::IMPACT_ATTEMPT_RECORDED => 2,
-        agentdfir_schema::IMPACT_NO_EFFECT_SUPPORTED => 3,
-        agentdfir_schema::IMPACT_OBSERVED_EFFECT => 4,
+        dfir_ai_schema::IMPACT_UNKNOWN => 0,
+        dfir_ai_schema::IMPACT_POSSIBLE_EXPOSURE => 1,
+        dfir_ai_schema::IMPACT_ATTEMPT_RECORDED => 2,
+        dfir_ai_schema::IMPACT_NO_EFFECT_SUPPORTED => 3,
+        dfir_ai_schema::IMPACT_OBSERVED_EFFECT => 4,
         _ => 0,
     }
 }
@@ -1478,7 +1478,7 @@ pub fn build_impact(input: Input, report: &Report, o: ImpactOptions) -> Impact {
     l
 }
 
-/// Go-named alias for [`build_impact`].
+/// Go-style alias for [`build_impact`].
 #[allow(non_snake_case)]
 pub fn BuildImpact(input: Input, report: &Report, o: ImpactOptions) -> Impact {
     build_impact(input, report, o)
@@ -1558,7 +1558,7 @@ impl Impx {
             if self
                 .ref_grade
                 .get(&s.telemetry)
-                .is_some_and(|g| g == agentdfir_schema::PROOF_CORROBORATED)
+                .is_some_and(|g| g == dfir_ai_schema::PROOF_CORROBORATED)
             {
                 return RESOLVE_SEALED;
             }
@@ -1618,7 +1618,7 @@ impl Impx {
             .find(|f| f.needed)
             .map(|f| f.coverage.clone());
         let _request = self.evidence(ROLE_REQUEST, std::slice::from_ref(&a.source));
-        let contradicted = a.state == agentdfir_schema::STATE_CONTRADICTED;
+        let contradicted = a.state == dfir_ai_schema::STATE_CONTRADICTED;
         let denied = ev.as_ref().is_some_and(|e| {
             e.result_status.as_deref() == Some("denied")
                 || e.approval_state.as_deref() == Some("denied")
@@ -1633,7 +1633,7 @@ impl Impx {
 
         for s in &a.chain {
             match s.role.as_str() {
-                agentdfir_lineage::KIND_FILE => {
+                dfir_ai_lineage::KIND_FILE => {
                     let res = self.file_res(&host, &s.node);
                     match s.relation.as_deref() {
                         Some("wrote") | Some("edited") => {
@@ -1677,7 +1677,7 @@ impl Impx {
                                     &base,
                                     res,
                                     EFF_ACCESS,
-                                    agentdfir_schema::IMPACT_OBSERVED_EFFECT,
+                                    dfir_ai_schema::IMPACT_OBSERVED_EFFECT,
                                     "a telemetry record shows the file was opened or operated on",
                                     &tr,
                                     &["an open or access record does not show the content was read or sent anywhere"],
@@ -1687,7 +1687,7 @@ impl Impx {
                         _ => {}
                     }
                 }
-                agentdfir_lineage::KIND_NETWORK => {
+                dfir_ai_lineage::KIND_NETWORK => {
                     let res = self.net_res(&s.node, s.label.as_str());
                     match s.relation.as_deref() {
                         Some("named_destination") => {
@@ -1711,7 +1711,7 @@ impl Impx {
                                     &base,
                                     res,
                                     EFF_CONNECT,
-                                    agentdfir_schema::IMPACT_OBSERVED_EFFECT,
+                                    dfir_ai_schema::IMPACT_OBSERVED_EFFECT,
                                     "an authentication log records the login",
                                     &tr,
                                     &[],
@@ -1721,7 +1721,7 @@ impl Impx {
                         _ => {}
                     }
                 }
-                agentdfir_lineage::KIND_PROCESS => {
+                dfir_ai_lineage::KIND_PROCESS => {
                     let tr = telemetry_refs(&s.refs);
                     if !tr.is_empty() {
                         let rel = s.relation.clone().unwrap_or_default();
@@ -1729,14 +1729,14 @@ impl Impx {
                             &base,
                             self.proc_res(&host, &s.node, &s.label),
                             EFF_EXECUTE,
-                            agentdfir_schema::IMPACT_OBSERVED_EFFECT,
+                            dfir_ai_schema::IMPACT_OBSERVED_EFFECT,
                             &format!("a process record shows the program ran ({rel})"),
                             &tr,
                             &["a process record shows execution, not what the program changed"],
                         );
                     }
                 }
-                agentdfir_lineage::KIND_MCP => {
+                dfir_ai_lineage::KIND_MCP => {
                     let res = ImpactResource {
                         id: format!("mcp:{}", s.node.strip_prefix("mcp:").unwrap_or(&s.node)),
                         kind: RES_MCP.into(),
@@ -1753,11 +1753,11 @@ impl Impx {
                         completeness.as_deref(),
                     );
                 }
-                agentdfir_lineage::KIND_OUTCOME => {
+                dfir_ai_lineage::KIND_OUTCOME => {
                     let cited: HashSet<String> = a
                         .chain
                         .iter()
-                        .filter(|c| c.role != agentdfir_lineage::KIND_OUTCOME)
+                        .filter(|c| c.role != dfir_ai_lineage::KIND_OUTCOME)
                         .flat_map(|c| c.refs.iter().map(ref_id))
                         .collect();
                     let refs: Vec<SourceRef> = s
@@ -1830,7 +1830,7 @@ impl Impx {
 
     fn changed_file(&self, chain: &[Step], node: &str) -> bool {
         chain.iter().any(|s| {
-            s.role == agentdfir_lineage::KIND_OUTCOME
+            s.role == dfir_ai_lineage::KIND_OUTCOME
                 && s.node.starts_with("outcome:file_")
                 && s.from.as_deref() == Some(node)
         })
@@ -1850,7 +1850,7 @@ impl Impx {
         let mut row = base.clone();
         row.resource = res;
         row.effect = eff.to_string();
-        row.class = agentdfir_schema::IMPACT_ATTEMPT_RECORDED.into();
+        row.class = dfir_ai_schema::IMPACT_ATTEMPT_RECORDED.into();
         row.evidence = self.evidence(ROLE_REQUEST, std::slice::from_ref(&base.cause.source));
         row.rationale =
             format!("{why}: the agent's record of the call, with no record of the outcome");
@@ -1858,7 +1858,7 @@ impl Impx {
             row.rationale = format!("{why}: the call is recorded as denied; a recorded denial is the agent side's statement, not a record of the resource");
         }
         if contradicted {
-            row.class = agentdfir_schema::IMPACT_UNKNOWN.into();
+            row.class = dfir_ai_schema::IMPACT_UNKNOWN.into();
             row.rationale = format!("{why}: the transcript records the call, but telemetry covering the host and time shows no matching process (contradictory evidence)");
             row.limitations = vec!["absence in telemetry is not proof of no effect: the telemetry's filter configuration is not established".into()];
             row.next_evidence = Some(format!(
@@ -1868,7 +1868,7 @@ impl Impx {
         } else {
             row.next_evidence = Some(next_evidence(eff).to_string());
         }
-        if completeness == Some(agentdfir_correlate::COVER_PARTIAL) {
+        if completeness == Some(dfir_ai_correlate::COVER_PARTIAL) {
             row.limitations.push("a gap or drop in the needed telemetry touches this call's time: a missing record says nothing".into());
         }
         self.add(row);
@@ -1901,27 +1901,27 @@ impl Impx {
             match e.resolution.as_str() {
                 RESOLVE_SEALED => {
                     resolved = true;
-                    row.proof_grade = Some(agentdfir_schema::PROOF_CORROBORATED.into());
+                    row.proof_grade = Some(dfir_ai_schema::PROOF_CORROBORATED.into());
                 }
                 RESOLVE_EXTERNAL => {
                     resolved = true;
                     if row.proof_grade.is_none() {
-                        row.proof_grade = Some(agentdfir_schema::PROOF_EXTERNAL_UNVERIFIED.into());
+                        row.proof_grade = Some(dfir_ai_schema::PROOF_EXTERNAL_UNVERIFIED.into());
                     }
                 }
                 _ => {}
             }
         }
         if !resolved
-            && (class == agentdfir_schema::IMPACT_OBSERVED_EFFECT
-                || class == agentdfir_schema::IMPACT_NO_EFFECT_SUPPORTED)
+            && (class == dfir_ai_schema::IMPACT_OBSERVED_EFFECT
+                || class == dfir_ai_schema::IMPACT_NO_EFFECT_SUPPORTED)
         {
-            row.class = agentdfir_schema::IMPACT_UNKNOWN.into();
-            row.proof_grade = Some(agentdfir_schema::PROOF_NONE.into());
+            row.class = dfir_ai_schema::IMPACT_UNKNOWN.into();
+            row.proof_grade = Some(dfir_ai_schema::PROOF_NONE.into());
             row.rationale = format!("{why}; the record cannot be resolved to sealed or hashed bytes, so the effect is not confirmed");
         }
-        if row.class != agentdfir_schema::IMPACT_OBSERVED_EFFECT
-            && row.class != agentdfir_schema::IMPACT_NO_EFFECT_SUPPORTED
+        if row.class != dfir_ai_schema::IMPACT_OBSERVED_EFFECT
+            && row.class != dfir_ai_schema::IMPACT_NO_EFFECT_SUPPORTED
         {
             row.next_evidence = Some(next_evidence(eff).to_string());
         }
@@ -1947,7 +1947,7 @@ impl Impx {
         let witness = if s
             .basis
             .as_deref()
-            .is_some_and(|b| b.starts_with(agentdfir_lineage::BASIS_OUTCOME_WITNESS))
+            .is_some_and(|b| b.starts_with(dfir_ai_lineage::BASIS_OUTCOME_WITNESS))
         {
             "the host witness read the file at acquisition"
         } else {
@@ -1965,7 +1965,7 @@ impl Impx {
                     base,
                     self.file_res(host, &from),
                     eff,
-                    agentdfir_schema::IMPACT_OBSERVED_EFFECT,
+                    dfir_ai_schema::IMPACT_OBSERVED_EFFECT,
                     &format!(
                         "{witness} shows the file {}",
                         kind.strip_prefix("file_").unwrap_or(&kind)
@@ -1981,25 +1981,25 @@ impl Impx {
                     &base.clone(),
                     res.clone(),
                     EFF_CONNECT,
-                    agentdfir_schema::IMPACT_OBSERVED_EFFECT,
+                    dfir_ai_schema::IMPACT_OBSERVED_EFFECT,
                     "a connection record shows the connection was made",
                     refs,
                     &s.limitations.iter().map(String::as_str).collect::<Vec<_>>(),
                 );
-                self.effect(&base.clone(), res, EFF_TRANSFER, agentdfir_schema::IMPACT_UNKNOWN, "no record shows what was sent or received over the connection", refs, &["a connection is not disclosure: no byte-level witness, so no amount is stated"]);
+                self.effect(&base.clone(), res, EFF_TRANSFER, dfir_ai_schema::IMPACT_UNKNOWN, "no record shows what was sent or received over the connection", refs, &["a connection is not disclosure: no byte-level witness, so no amount is stated"]);
             }
             "cloud_api_accepted" => {
                 let from = s.from.clone().unwrap_or_default();
-                self.effect(base, self.cloud_res(&from), EFF_API_CALL, agentdfir_schema::IMPACT_ATTEMPT_RECORDED, "the provider's audit log records the call as accepted", refs, &["the audit record shows the API call was accepted, not the resource's resulting state"]);
+                self.effect(base, self.cloud_res(&from), EFF_API_CALL, dfir_ai_schema::IMPACT_ATTEMPT_RECORDED, "the provider's audit log records the call as accepted", refs, &["the audit record shows the API call was accepted, not the resource's resulting state"]);
             }
             "cloud_api_refused" => {
                 let from = s.from.clone().unwrap_or_default();
                 let res = self.cloud_res(&from);
                 let level = attr.level.as_deref().unwrap_or("");
                 if level == "medium" || level == "high" {
-                    self.effect(base, res, EFF_API_CALL, agentdfir_schema::IMPACT_NO_EFFECT_SUPPORTED, "the provider's audit log records this call as refused: the call itself made no change", refs, &["scoped to this call: other calls, other identities and other channels are not covered"]);
+                    self.effect(base, res, EFF_API_CALL, dfir_ai_schema::IMPACT_NO_EFFECT_SUPPORTED, "the provider's audit log records this call as refused: the call itself made no change", refs, &["scoped to this call: other calls, other identities and other channels are not covered"]);
                 } else {
-                    self.effect(base, res, EFF_API_CALL, agentdfir_schema::IMPACT_ATTEMPT_RECORDED, "a refusal is recorded, but the pairing with this call is weak, so it is not this call's outcome", refs, &[]);
+                    self.effect(base, res, EFF_API_CALL, dfir_ai_schema::IMPACT_ATTEMPT_RECORDED, "a refusal is recorded, but the pairing with this call is weak, so it is not this call's outcome", refs, &[]);
                 }
             }
             _ => {}
@@ -2089,11 +2089,11 @@ impl Impx {
         let mut lim = ex.limitations.clone();
         lim.extend(r.limitations.iter().cloned());
         let pair: HashSet<&str> = [ex.class.as_str(), r.class.as_str()].into_iter().collect();
-        if pair.contains(agentdfir_schema::IMPACT_OBSERVED_EFFECT)
-            && pair.contains(agentdfir_schema::IMPACT_NO_EFFECT_SUPPORTED)
+        if pair.contains(dfir_ai_schema::IMPACT_OBSERVED_EFFECT)
+            && pair.contains(dfir_ai_schema::IMPACT_NO_EFFECT_SUPPORTED)
         {
-            ex.class = agentdfir_schema::IMPACT_UNKNOWN.into();
-            ex.proof_grade = Some(agentdfir_schema::PROOF_NONE.into());
+            ex.class = dfir_ai_schema::IMPACT_UNKNOWN.into();
+            ex.proof_grade = Some(dfir_ai_schema::PROOF_NONE.into());
             ex.next_evidence = Some(next_evidence(&ex.effect).to_string());
             ex.rationale = "contradictory records: one shows the effect, another a refusal".into();
         } else if class_rank(&r.class) > class_rank(&ex.class) {
@@ -2118,7 +2118,7 @@ impl Impx {
             };
             if r.cause.event_id != event_id
                 || r.resource.kind != RES_FILE
-                || r.class == agentdfir_schema::IMPACT_UNKNOWN
+                || r.class == dfir_ai_schema::IMPACT_UNKNOWN
             {
                 continue;
             }
@@ -2134,7 +2134,7 @@ impl Impx {
                 ..Default::default()
             };
             c.effect = EFF_CREDENTIAL_REACH.into();
-            c.class = agentdfir_schema::IMPACT_POSSIBLE_EXPOSURE.into();
+            c.class = dfir_ai_schema::IMPACT_POSSIBLE_EXPOSURE.into();
             c.proof_grade = None;
             c.rationale = "inferred: the call touched a credential location, so everything the credential authorizes is possibly exposed; no use of it is observed".into();
             c.limitations = vec![
@@ -2271,7 +2271,7 @@ fn summarize(s: &mut ImpactSummary, rows: &[ImpactRow]) {
         for c in classes {
             s.classes.entry(c.clone()).or_default().resources += 1;
         }
-        if classes.len() == 1 && classes.contains(agentdfir_schema::IMPACT_UNKNOWN) {
+        if classes.len() == 1 && classes.contains(dfir_ai_schema::IMPACT_UNKNOWN) {
             s.unknown_resources += 1;
         }
     }
@@ -2364,7 +2364,7 @@ pub fn cross_case_links(
     (links, not)
 }
 
-/// Go-named alias for [`cross_case_links`].
+/// Go-style alias for [`cross_case_links`].
 #[allow(non_snake_case)]
 pub fn CrossCaseLinks(g: Option<&CrossCaseGraph>) -> (Vec<CrossCaseLink>, BTreeMap<String, usize>) {
     cross_case_links(g)
@@ -2508,12 +2508,12 @@ const GOLD_T0_SECS: i64 = 1_787_084_400; // 2026-08-30T10:00:00Z
 
 fn gold_time(sec: f64) -> String {
     let secs = GOLD_T0_SECS + sec as i64;
-    agentdfir_lineage::format_rfc3339(secs)
+    dfir_ai_lineage::format_rfc3339(secs)
 }
 
 struct GoldCase {
     events: Vec<Event>,
-    records: Vec<agentdfir_endpoint::Record>,
+    records: Vec<dfir_ai_endpoint::Record>,
     health: Vec<SourceHealth>,
     findings: Vec<Finding>,
 }
@@ -2521,7 +2521,7 @@ struct GoldCase {
 impl GoldCase {
     fn call(&mut self, id: &str, sec: f64, mut e: Event) {
         e.event_id = id.into();
-        e.event_type = agentdfir_schema::EVENT_TOOL_CALL.into();
+        e.event_type = dfir_ai_schema::EVENT_TOOL_CALL.into();
         e.timestamp = Some(gold_time(sec));
         if e.host.is_none() {
             e.host = Some("h1".into());
@@ -2534,11 +2534,11 @@ impl GoldCase {
             e.tool = Some("Bash".into());
         }
         if e.corroboration_state.is_empty() {
-            e.corroboration_state = agentdfir_schema::STATE_OBSERVED.into();
+            e.corroboration_state = dfir_ai_schema::STATE_OBSERVED.into();
         }
         self.events.push(e);
     }
-    fn rec(&mut self, mut r: agentdfir_endpoint::Record) {
+    fn rec(&mut self, mut r: dfir_ai_endpoint::Record) {
         if r.host.is_empty() {
             r.host = "h1".into();
         }
@@ -2574,22 +2574,22 @@ impl GoldCase {
             }
         }
         let mut events = self.events.clone();
-        let (res, _findings) = agentdfir_correlate::endpoint(
+        let (res, _findings) = dfir_ai_correlate::endpoint(
             &mut events,
             &self.records,
-            agentdfir_correlate::EndpointOptions {
+            dfir_ai_correlate::EndpointOptions {
                 health: self.health.clone(),
                 ..Default::default()
             },
         );
-        let graph = agentdfir_lineage::build(
-            agentdfir_lineage::Input {
+        let graph = dfir_ai_lineage::build(
+            dfir_ai_lineage::Input {
                 case_id: "GOLD".into(),
                 events: events.clone(),
                 correlation: Some(res.clone()),
                 ..Default::default()
             },
-            agentdfir_lineage::Options::default(),
+            dfir_ai_lineage::Options::default(),
         )?;
         let input = Input {
             case_id: "GOLD".into(),
@@ -2598,7 +2598,7 @@ impl GoldCase {
             graph: Some(graph),
             manifest: Some(Manifest {
                 case_id: "GOLD".into(),
-                artifacts: vec![agentdfir_casepkg::ArtifactRecord {
+                artifacts: vec![dfir_ai_casepkg::ArtifactRecord {
                     artifact_id: GOLD_ART.into(),
                     logical_path: "projects/p/s1.jsonl".into(),
                     size: 10,
@@ -2618,7 +2618,7 @@ fn impact_violations(l: &Impact) -> Vec<String> {
     let mut out = Vec::new();
     for r in &l.rows {
         match r.class.as_str() {
-            agentdfir_schema::IMPACT_OBSERVED_EFFECT => {
+            dfir_ai_schema::IMPACT_OBSERVED_EFFECT => {
                 let ok = r.evidence.iter().any(|e| {
                     e.role == ROLE_EFFECT
                         && (e.resolution == RESOLVE_SEALED || e.resolution == RESOLVE_EXTERNAL)
@@ -2633,7 +2633,7 @@ fn impact_violations(l: &Impact) -> Vec<String> {
                     out.push(format!("credential scope observed: {:?}", r.resource.id));
                 }
             }
-            agentdfir_schema::IMPACT_NO_EFFECT_SUPPORTED if !r.rationale.contains("refused") => {
+            dfir_ai_schema::IMPACT_NO_EFFECT_SUPPORTED if !r.rationale.contains("refused") => {
                 out.push(format!(
                     "NO_EFFECT_SUPPORTED without an affirmative refusal: {:?}",
                     r.resource.id
@@ -2697,7 +2697,7 @@ fn gen_case(seed: i64) -> (GoldCase, Vec<Label>) {
             e.host = Some(host.to_string());
             g.call(id, s, e);
         }
-        fn gold_rec(g: &mut GoldCase, host: &str, mut r: agentdfir_endpoint::Record) {
+        fn gold_rec(g: &mut GoldCase, host: &str, mut r: dfir_ai_endpoint::Record) {
             r.host = host.to_string();
             g.rec(r);
         }
@@ -2716,7 +2716,7 @@ fn gen_case(seed: i64) -> (GoldCase, Vec<Label>) {
                         ..Default::default()
                     },
                 );
-                let mut r = agentdfir_endpoint::Record::default();
+                let mut r = dfir_ai_endpoint::Record::default();
                 r.kind = "file".into();
                 r.time = gold_time(s + 0.2);
                 r.pid = next_pid(&mut rng, &mut pid) as i64;
@@ -2726,7 +2726,7 @@ fn gen_case(seed: i64) -> (GoldCase, Vec<Label>) {
                 labels.push(Label {
                     id: file_id(&p),
                     effect: EFF_WRITE.into(),
-                    class: agentdfir_schema::IMPACT_OBSERVED_EFFECT.into(),
+                    class: dfir_ai_schema::IMPACT_OBSERVED_EFFECT.into(),
                     ..Default::default()
                 });
             }
@@ -2743,7 +2743,7 @@ fn gen_case(seed: i64) -> (GoldCase, Vec<Label>) {
                         ..Default::default()
                     },
                 );
-                let mut r = agentdfir_endpoint::Record::default();
+                let mut r = dfir_ai_endpoint::Record::default();
                 r.kind = "process".into();
                 r.time = gold_time(s + 0.1);
                 r.pid = n as i64;
@@ -2751,7 +2751,7 @@ fn gen_case(seed: i64) -> (GoldCase, Vec<Label>) {
                 r.exe = "/bin/rm".into();
                 r.cmdline = format!("rm {p}");
                 gold_rec(&mut g, &host, r);
-                let mut r2 = agentdfir_endpoint::Record::default();
+                let mut r2 = dfir_ai_endpoint::Record::default();
                 r2.kind = "file".into();
                 r2.time = gold_time(s + 0.2);
                 r2.pid = n as i64;
@@ -2761,13 +2761,13 @@ fn gen_case(seed: i64) -> (GoldCase, Vec<Label>) {
                 labels.push(Label {
                     id: file_id(&p),
                     effect: EFF_DELETE.into(),
-                    class: agentdfir_schema::IMPACT_OBSERVED_EFFECT.into(),
+                    class: dfir_ai_schema::IMPACT_OBSERVED_EFFECT.into(),
                     ..Default::default()
                 });
                 labels.push(Label {
                     id: proc_id(n),
                     effect: EFF_EXECUTE.into(),
-                    class: agentdfir_schema::IMPACT_OBSERVED_EFFECT.into(),
+                    class: dfir_ai_schema::IMPACT_OBSERVED_EFFECT.into(),
                     prefix: true,
                 });
             }
@@ -2785,7 +2785,7 @@ fn gen_case(seed: i64) -> (GoldCase, Vec<Label>) {
                         ..Default::default()
                     },
                 );
-                let mut r = agentdfir_endpoint::Record::default();
+                let mut r = dfir_ai_endpoint::Record::default();
                 r.kind = "process".into();
                 r.time = gold_time(s + 0.1);
                 r.pid = n as i64;
@@ -2793,7 +2793,7 @@ fn gen_case(seed: i64) -> (GoldCase, Vec<Label>) {
                 r.exe = "/usr/bin/curl".into();
                 r.cmdline = cmd.clone();
                 gold_rec(&mut g, &host, r);
-                let mut r2 = agentdfir_endpoint::Record::default();
+                let mut r2 = dfir_ai_endpoint::Record::default();
                 r2.kind = "network".into();
                 r2.time = gold_time(s + 0.3);
                 r2.pid = n as i64;
@@ -2803,19 +2803,19 @@ fn gen_case(seed: i64) -> (GoldCase, Vec<Label>) {
                 labels.push(Label {
                     id: format!("network:{d}"),
                     effect: EFF_CONNECT.into(),
-                    class: agentdfir_schema::IMPACT_OBSERVED_EFFECT.into(),
+                    class: dfir_ai_schema::IMPACT_OBSERVED_EFFECT.into(),
                     ..Default::default()
                 });
                 labels.push(Label {
                     id: format!("network:{d}"),
                     effect: EFF_TRANSFER.into(),
-                    class: agentdfir_schema::IMPACT_UNKNOWN.into(),
+                    class: dfir_ai_schema::IMPACT_UNKNOWN.into(),
                     ..Default::default()
                 });
                 labels.push(Label {
                     id: proc_id(n),
                     effect: EFF_EXECUTE.into(),
-                    class: agentdfir_schema::IMPACT_OBSERVED_EFFECT.into(),
+                    class: dfir_ai_schema::IMPACT_OBSERVED_EFFECT.into(),
                     prefix: true,
                 });
             }
@@ -2831,7 +2831,7 @@ fn gen_case(seed: i64) -> (GoldCase, Vec<Label>) {
                         ..Default::default()
                     },
                 );
-                let mut r = agentdfir_endpoint::Record::default();
+                let mut r = dfir_ai_endpoint::Record::default();
                 r.kind = "cloud".into();
                 r.source = "cloudtrail".into();
                 r.origin = PathBuf::from("/t/trail.json");
@@ -2840,10 +2840,10 @@ fn gen_case(seed: i64) -> (GoldCase, Vec<Label>) {
                 r.operation = "s3:DeleteBucket".into();
                 r.resource = b.clone();
                 r.user = "arn:aws:iam::1:user/dev".into();
-                let mut want = agentdfir_schema::IMPACT_ATTEMPT_RECORDED;
+                let mut want = dfir_ai_schema::IMPACT_ATTEMPT_RECORDED;
                 if *sc == 4 {
                     r.failed = "AccessDenied".into();
-                    want = agentdfir_schema::IMPACT_NO_EFFECT_SUPPORTED;
+                    want = dfir_ai_schema::IMPACT_NO_EFFECT_SUPPORTED;
                 }
                 gold_rec(&mut g, &host, r);
                 labels.push(Label {
@@ -2871,7 +2871,7 @@ fn gen_case(seed: i64) -> (GoldCase, Vec<Label>) {
                 labels.push(Label {
                     id: file_id(&p),
                     effect: EFF_WRITE.into(),
-                    class: agentdfir_schema::IMPACT_ATTEMPT_RECORDED.into(),
+                    class: dfir_ai_schema::IMPACT_ATTEMPT_RECORDED.into(),
                     ..Default::default()
                 });
             }
@@ -2890,7 +2890,7 @@ fn gen_case(seed: i64) -> (GoldCase, Vec<Label>) {
                         ..Default::default()
                     },
                 );
-                let mut r = agentdfir_endpoint::Record::default();
+                let mut r = dfir_ai_endpoint::Record::default();
                 r.kind = "process".into();
                 r.time = gold_time(s - 30.0);
                 r.pid = n as i64;
@@ -2898,7 +2898,7 @@ fn gen_case(seed: i64) -> (GoldCase, Vec<Label>) {
                 r.exe = "/usr/bin/vim".into();
                 r.cmdline = format!("vim {p}");
                 gold_rec(&mut g, &host, r);
-                let mut r2 = agentdfir_endpoint::Record::default();
+                let mut r2 = dfir_ai_endpoint::Record::default();
                 r2.kind = "file".into();
                 r2.time = gold_time(s + 0.5);
                 r2.pid = n as i64;
@@ -2908,7 +2908,7 @@ fn gen_case(seed: i64) -> (GoldCase, Vec<Label>) {
                 labels.push(Label {
                     id: file_id(&p),
                     effect: EFF_WRITE.into(),
-                    class: agentdfir_schema::IMPACT_OBSERVED_EFFECT.into(),
+                    class: dfir_ai_schema::IMPACT_OBSERVED_EFFECT.into(),
                     ..Default::default()
                 });
             }
@@ -2925,7 +2925,7 @@ fn gen_case(seed: i64) -> (GoldCase, Vec<Label>) {
                         ..Default::default()
                     },
                 );
-                let mut r = agentdfir_endpoint::Record::default();
+                let mut r = dfir_ai_endpoint::Record::default();
                 r.kind = "process".into();
                 r.time = gold_time(s + 0.1);
                 r.pid = n as i64;
@@ -2933,7 +2933,7 @@ fn gen_case(seed: i64) -> (GoldCase, Vec<Label>) {
                 r.exe = "/usr/bin/touch".into();
                 r.cmdline = format!("touch {p}");
                 gold_rec(&mut g, &host, r);
-                let mut r2 = agentdfir_endpoint::Record::default();
+                let mut r2 = dfir_ai_endpoint::Record::default();
                 r2.kind = "file".into();
                 r2.time = gold_time(s + 0.2);
                 r2.pid = n as i64;
@@ -2946,13 +2946,13 @@ fn gen_case(seed: i64) -> (GoldCase, Vec<Label>) {
                 labels.push(Label {
                     id: file_id(&p),
                     effect: EFF_WRITE.into(),
-                    class: agentdfir_schema::IMPACT_OBSERVED_EFFECT.into(),
+                    class: dfir_ai_schema::IMPACT_OBSERVED_EFFECT.into(),
                     ..Default::default()
                 });
                 labels.push(Label {
                     id: proc_id(n),
                     effect: EFF_EXECUTE.into(),
-                    class: agentdfir_schema::IMPACT_OBSERVED_EFFECT.into(),
+                    class: dfir_ai_schema::IMPACT_OBSERVED_EFFECT.into(),
                     prefix: true,
                 });
             }
@@ -2969,7 +2969,7 @@ fn gen_case(seed: i64) -> (GoldCase, Vec<Label>) {
                         ..Default::default()
                     },
                 );
-                let mut r = agentdfir_endpoint::Record::default();
+                let mut r = dfir_ai_endpoint::Record::default();
                 r.kind = "process".into();
                 r.time = gold_time(s + 0.1);
                 r.pid = n as i64;
@@ -2977,7 +2977,7 @@ fn gen_case(seed: i64) -> (GoldCase, Vec<Label>) {
                 r.exe = "/bin/sh".into();
                 r.cmdline = "sh build.sh".into();
                 gold_rec(&mut g, &host, r);
-                let mut r2 = agentdfir_endpoint::Record::default();
+                let mut r2 = dfir_ai_endpoint::Record::default();
                 r2.kind = "process".into();
                 r2.time = gold_time(s + 2.0);
                 r2.pid = n as i64;
@@ -2985,7 +2985,7 @@ fn gen_case(seed: i64) -> (GoldCase, Vec<Label>) {
                 r2.exe = "/usr/bin/other".into();
                 r2.cmdline = "other".into();
                 gold_rec(&mut g, &host, r2);
-                let mut r3 = agentdfir_endpoint::Record::default();
+                let mut r3 = dfir_ai_endpoint::Record::default();
                 r3.kind = "file".into();
                 r3.time = gold_time(s + 3.0);
                 r3.pid = n as i64;
@@ -2995,7 +2995,7 @@ fn gen_case(seed: i64) -> (GoldCase, Vec<Label>) {
                 labels.push(Label {
                     id: proc_id(n),
                     effect: EFF_EXECUTE.into(),
-                    class: agentdfir_schema::IMPACT_OBSERVED_EFFECT.into(),
+                    class: dfir_ai_schema::IMPACT_OBSERVED_EFFECT.into(),
                     prefix: true,
                 });
                 labels.push(Label {
@@ -3019,7 +3019,7 @@ fn gen_case(seed: i64) -> (GoldCase, Vec<Label>) {
                         ..Default::default()
                     },
                 );
-                let mut r = agentdfir_endpoint::Record::default();
+                let mut r = dfir_ai_endpoint::Record::default();
                 r.kind = "file".into();
                 r.time = gold_time(s + 0.1);
                 r.pid = next_pid(&mut rng, &mut pid) as i64;
@@ -3029,19 +3029,19 @@ fn gen_case(seed: i64) -> (GoldCase, Vec<Label>) {
                 labels.push(Label {
                     id: file_id(&p),
                     effect: EFF_ACCESS.into(),
-                    class: agentdfir_schema::IMPACT_OBSERVED_EFFECT.into(),
+                    class: dfir_ai_schema::IMPACT_OBSERVED_EFFECT.into(),
                     ..Default::default()
                 });
                 labels.push(Label {
                     id: file_id(&p),
                     effect: EFF_READ.into(),
-                    class: agentdfir_schema::IMPACT_ATTEMPT_RECORDED.into(),
+                    class: dfir_ai_schema::IMPACT_ATTEMPT_RECORDED.into(),
                     ..Default::default()
                 });
                 labels.push(Label {
                     id: format!("credential_scope:{host}:{p}"),
                     effect: EFF_CREDENTIAL_REACH.into(),
-                    class: agentdfir_schema::IMPACT_POSSIBLE_EXPOSURE.into(),
+                    class: dfir_ai_schema::IMPACT_POSSIBLE_EXPOSURE.into(),
                     ..Default::default()
                 });
             }
@@ -3057,7 +3057,7 @@ fn gen_case(seed: i64) -> (GoldCase, Vec<Label>) {
                         ..Default::default()
                     },
                 );
-                let mut r = agentdfir_endpoint::Record::default();
+                let mut r = dfir_ai_endpoint::Record::default();
                 r.kind = "process".into();
                 r.time = gold_time(s - 20.0);
                 r.pid = next_pid(&mut rng, &mut pid) as i64;
@@ -3065,7 +3065,7 @@ fn gen_case(seed: i64) -> (GoldCase, Vec<Label>) {
                 r.exe = "/bin/x".into();
                 r.cmdline = "x".into();
                 gold_rec(&mut g, &host, r);
-                let mut r2 = agentdfir_endpoint::Record::default();
+                let mut r2 = dfir_ai_endpoint::Record::default();
                 r2.kind = "process".into();
                 r2.time = gold_time(s + 20.0);
                 r2.pid = next_pid(&mut rng, &mut pid) as i64;
@@ -3076,7 +3076,7 @@ fn gen_case(seed: i64) -> (GoldCase, Vec<Label>) {
                 labels.push(Label {
                     id: format!("network:{d}"),
                     effect: EFF_CONNECT.into(),
-                    class: agentdfir_schema::IMPACT_UNKNOWN.into(),
+                    class: dfir_ai_schema::IMPACT_UNKNOWN.into(),
                     ..Default::default()
                 });
             }
@@ -3115,9 +3115,9 @@ pub fn eval_impact(from: i64, to: i64) -> Result<ImpactEval, String> {
                     matched.insert(i);
                 }
             }
-            if lb.class == agentdfir_schema::IMPACT_OBSERVED_EFFECT {
+            if lb.class == dfir_ai_schema::IMPACT_OBSERVED_EFFECT {
                 r.observable_labels += 1;
-                if got.is_some_and(|g| g.class == agentdfir_schema::IMPACT_OBSERVED_EFFECT) {
+                if got.is_some_and(|g| g.class == dfir_ai_schema::IMPACT_OBSERVED_EFFECT) {
                     r.tp += 1;
                 } else {
                     r.fn_ += 1;
@@ -3143,17 +3143,17 @@ pub fn eval_impact(from: i64, to: i64) -> Result<ImpactEval, String> {
                 )),
             }
             if let Some(g) = got {
-                if g.class == agentdfir_schema::IMPACT_UNKNOWN {
+                if g.class == dfir_ai_schema::IMPACT_UNKNOWN {
                     r.abstained += 1;
                 }
-                if g.class == agentdfir_schema::IMPACT_OBSERVED_EFFECT
-                    && lb.class != agentdfir_schema::IMPACT_OBSERVED_EFFECT
+                if g.class == dfir_ai_schema::IMPACT_OBSERVED_EFFECT
+                    && lb.class != dfir_ai_schema::IMPACT_OBSERVED_EFFECT
                 {
                     r.false_observed += 1;
                     r.fp += 1;
                 }
-                if g.class == agentdfir_schema::IMPACT_NO_EFFECT_SUPPORTED
-                    && lb.class != agentdfir_schema::IMPACT_NO_EFFECT_SUPPORTED
+                if g.class == dfir_ai_schema::IMPACT_NO_EFFECT_SUPPORTED
+                    && lb.class != dfir_ai_schema::IMPACT_NO_EFFECT_SUPPORTED
                 {
                     r.false_no_effect += 1;
                 }
@@ -3163,7 +3163,7 @@ pub fn eval_impact(from: i64, to: i64) -> Result<ImpactEval, String> {
         for (i, row) in l.rows.iter().enumerate() {
             if !matched.contains(&i) {
                 r.unlabelled_rows += 1;
-                if row.class == agentdfir_schema::IMPACT_OBSERVED_EFFECT {
+                if row.class == dfir_ai_schema::IMPACT_OBSERVED_EFFECT {
                     r.fp += 1;
                     r.false_observed += 1;
                     r.notes.push(format!(
@@ -3181,7 +3181,7 @@ pub fn eval_impact(from: i64, to: i64) -> Result<ImpactEval, String> {
     Ok(r)
 }
 
-/// Go-named alias for [`eval_impact`].
+/// Go-style alias for [`eval_impact`].
 #[allow(non_snake_case)]
 pub fn EvalImpact(from: i64, to: i64) -> Result<ImpactEval, String> {
     eval_impact(from, to)
@@ -3193,8 +3193,8 @@ pub fn EvalImpact(from: i64, to: i64) -> Result<ImpactEval, String> {
 
 fn clock(opt: &Option<String>) -> String {
     match opt {
-        Some(s) if !s.is_empty() => match agentdfir_lineage::parse_rfc3339(s) {
-            Some((secs, _)) => agentdfir_lineage::format_rfc3339(secs),
+        Some(s) if !s.is_empty() => match dfir_ai_lineage::parse_rfc3339(s) {
+            Some((secs, _)) => dfir_ai_lineage::format_rfc3339(secs),
             None => "?".into(),
         },
         _ => "?".into(),
@@ -3255,7 +3255,7 @@ fn ref_suffix(ref_: &str) -> String {
 }
 
 pub fn write_text<W: std::io::Write>(w: &mut W, r: &Report) -> std::io::Result<()> {
-    let t = agentdfir_sanitize::terminal;
+    let t = dfir_ai_sanitize::terminal;
     writeln!(w, "Action proof for case {} ({})", t(&r.case_id), r.schema)?;
     if !r.scope.session_id.is_empty() {
         writeln!(w, "Session {}", t(&r.scope.session_id))?;
@@ -3264,7 +3264,7 @@ pub fn write_text<W: std::io::Write>(w: &mut W, r: &Report) -> std::io::Result<(
         w,
         "{} tool call(s); match window ±{}",
         r.scope.tool_calls,
-        agentdfir_lineage::duration_str(r.scope.window_ms)
+        dfir_ai_lineage::duration_str(r.scope.window_ms)
     )?;
     writeln!(w)?;
     writeln!(w, "TELEMETRY COVERAGE & HEALTH")?;
@@ -3452,7 +3452,7 @@ pub fn write_text<W: std::io::Write>(w: &mut W, r: &Report) -> std::io::Result<(
     Ok(())
 }
 
-/// Go-named alias for [`write_text`].
+/// Go-style alias for [`write_text`].
 #[allow(non_snake_case)]
 pub fn WriteText<W: std::io::Write>(w: &mut W, r: &Report) -> std::io::Result<()> {
     write_text(w, r)
@@ -3460,17 +3460,17 @@ pub fn WriteText<W: std::io::Write>(w: &mut W, r: &Report) -> std::io::Result<()
 
 fn class_heading(class: &str) -> &'static str {
     match class {
-        agentdfir_schema::IMPACT_OBSERVED_EFFECT => "Confirmed observed effects",
-        agentdfir_schema::IMPACT_ATTEMPT_RECORDED => "Recorded attempts",
-        agentdfir_schema::IMPACT_POSSIBLE_EXPOSURE => "Possible exposure",
-        agentdfir_schema::IMPACT_NO_EFFECT_SUPPORTED => "Supported negative outcomes",
-        agentdfir_schema::IMPACT_UNKNOWN => "Unknowns",
+        dfir_ai_schema::IMPACT_OBSERVED_EFFECT => "Confirmed observed effects",
+        dfir_ai_schema::IMPACT_ATTEMPT_RECORDED => "Recorded attempts",
+        dfir_ai_schema::IMPACT_POSSIBLE_EXPOSURE => "Possible exposure",
+        dfir_ai_schema::IMPACT_NO_EFFECT_SUPPORTED => "Supported negative outcomes",
+        dfir_ai_schema::IMPACT_UNKNOWN => "Unknowns",
         _ => "",
     }
 }
 
 pub fn write_impact_text<W: std::io::Write>(w: &mut W, l: &Impact) -> std::io::Result<()> {
-    let t = |s: &str| agentdfir_sanitize::terminal(s).replace('|', "\\|");
+    let t = |s: &str| dfir_ai_sanitize::terminal(s).replace('|', "\\|");
     writeln!(w, "# Impact ledger: case {}\n", t(&l.case_id))?;
     let s = &l.summary;
     writeln!(w, "{} resource(s), {} row(s), {} evidence record(s), {} tool call(s); {} resource(s) with only unknown effects.\n", s.resources, s.rows, s.evidence_records, s.actions, s.unknown_resources)?;
@@ -3575,7 +3575,7 @@ pub fn write_impact_text<W: std::io::Write>(w: &mut W, l: &Impact) -> std::io::R
     Ok(())
 }
 
-/// Go-named alias for [`write_impact_text`].
+/// Go-style alias for [`write_impact_text`].
 #[allow(non_snake_case)]
 pub fn WriteImpactText<W: std::io::Write>(w: &mut W, l: &Impact) -> std::io::Result<()> {
     write_impact_text(w, l)
@@ -3610,7 +3610,7 @@ pub fn build_capsule(finding_id: &str, claim: &str, evidence_lines: Vec<String>)
 #[cfg(test)]
 mod tests {
     use super::*;
-    use agentdfir_schema::Event;
+    use dfir_ai_schema::Event;
 
     fn ev(
         id: &str,
@@ -3621,7 +3621,7 @@ mod tests {
     ) -> Event {
         Event {
             event_id: id.into(),
-            event_type: agentdfir_schema::EVENT_TOOL_CALL.into(),
+            event_type: dfir_ai_schema::EVENT_TOOL_CALL.into(),
             tool: Some(tool.into()),
             command: command.map(String::from),
             file: file.map(String::from),
@@ -3633,7 +3633,7 @@ mod tests {
             source_artifact: "a".repeat(64),
             source_logical_path: Some("projects/p/s1.jsonl".into()),
             source_line: 2,
-            corroboration_state: agentdfir_schema::STATE_OBSERVED.into(),
+            corroboration_state: dfir_ai_schema::STATE_OBSERVED.into(),
             ..Default::default()
         }
     }
@@ -3652,7 +3652,7 @@ mod tests {
                 ev("e2", "Bash", Some("pytest -q"), None, None),
                 ev("e1", "Bash", Some("curl https://example/x"), None, None),
                 Event {
-                    event_type: agentdfir_schema::EVENT_HUMAN_PROMPT.into(),
+                    event_type: dfir_ai_schema::EVENT_HUMAN_PROMPT.into(),
                     ..Default::default()
                 },
             ],
@@ -3732,13 +3732,13 @@ mod tests {
             Some("/home/u/.aws/credentials"),
             Some("read_file"),
         )];
-        let graph = agentdfir_lineage::build(
-            agentdfir_lineage::Input {
+        let graph = dfir_ai_lineage::build(
+            dfir_ai_lineage::Input {
                 case_id: "C1".into(),
                 events: events.clone(),
                 ..Default::default()
             },
-            agentdfir_lineage::Options::default(),
+            dfir_ai_lineage::Options::default(),
         )
         .unwrap();
         let input = Input {
@@ -3752,9 +3752,9 @@ mod tests {
         assert!(l
             .rows
             .iter()
-            .any(|r| r.effect == EFF_READ && r.class == agentdfir_schema::IMPACT_ATTEMPT_RECORDED));
+            .any(|r| r.effect == EFF_READ && r.class == dfir_ai_schema::IMPACT_ATTEMPT_RECORDED));
         assert!(l.rows.iter().any(|r| r.effect == EFF_CREDENTIAL_REACH
-            && r.class == agentdfir_schema::IMPACT_POSSIBLE_EXPOSURE));
+            && r.class == dfir_ai_schema::IMPACT_POSSIBLE_EXPOSURE));
         let g = CrossCaseGraph {
             edges: vec![
                 CrossCaseEdge {

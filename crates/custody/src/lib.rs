@@ -10,15 +10,15 @@
 //! against. A record that cites a seal digest the case no longer has, or a
 //! chain that no longer links, is visible to anyone who reads the file.
 //!
-//! Ported from `.upstream/internal/custody`.
+//! Ported from `.reference/internal/custody`.
 
 use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use agentdfir_casepkg::{read_case_info, CasePkgError};
-use agentdfir_hashchain::{append_chain, verify_chain, HashChainError};
+use dfir_ai_casepkg::{read_case_info, CasePkgError};
+use dfir_ai_hashchain::{append_chain, verify_chain, HashChainError};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
@@ -134,7 +134,7 @@ pub fn log(pkg: &Path, record: CustodyRecord) -> Result<(), CustodyError> {
     Ok(())
 }
 
-pub fn verify(pkg: &Path) -> Result<agentdfir_hashchain::ChainState, CustodyError> {
+pub fn verify(pkg: &Path) -> Result<dfir_ai_hashchain::ChainState, CustodyError> {
     Ok(verify_chain(pkg.join("chain-of-custody.jsonl"))?)
 }
 
@@ -200,7 +200,7 @@ pub fn append(pkg: &Path, event: &str, fields: Map<String, Value>) -> Result<Rec
         case_id: ci.case_id.clone(),
         actor_os_user: os_user(),
         actor_host: hostname(),
-        tool_version: agentdfir_version::VERSION.to_string(),
+        tool_version: dfir_ai_version::VERSION.to_string(),
         tool_binary_sha256: self_hash(),
         local_time: rfc3339_utc(now),
         timezone: "UTC".to_string(),
@@ -392,7 +392,7 @@ fn rfc3339_utc(t: SystemTime) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use agentdfir_casepkg::{Builder, CaseInfo};
+    use dfir_ai_casepkg::{Builder, CaseInfo};
     use std::sync::atomic::{AtomicU64, Ordering};
 
     fn unique_root(tag: &str) -> PathBuf {
@@ -403,7 +403,7 @@ mod tests {
             .map(|d| d.as_nanos())
             .unwrap_or(0);
         let dir = std::env::temp_dir().join(format!(
-            "agentdfir-custody-{tag}-{}-{n}-{nanos}",
+            "dfir-ai-custody-{tag}-{}-{n}-{nanos}",
             std::process::id()
         ));
         std::fs::create_dir_all(&dir).unwrap();
@@ -414,7 +414,7 @@ mod tests {
     /// SHA256SUMS to read.
     fn sealed_case() -> PathBuf {
         let root = unique_root("sealed");
-        let pkg = root.join("c.adfir");
+        let pkg = root.join("c.dfirai");
         let mut b = Builder::new(&pkg, "CUST-1", CaseInfo::default()).unwrap();
         b.seal().unwrap();
         pkg
@@ -511,7 +511,7 @@ mod tests {
     #[test]
     fn read_missing_file_is_empty_log() {
         let root = unique_root("missing");
-        let (recs, chain_err) = read(&root.join("nope.adfir")).unwrap();
+        let (recs, chain_err) = read(&root.join("nope.dfirai")).unwrap();
         assert!(recs.is_empty());
         assert_eq!(chain_err, "");
         let _ = std::fs::remove_dir_all(&root);

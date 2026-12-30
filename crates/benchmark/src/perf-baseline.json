@@ -11,5 +11,5 @@
   "platform": "darwin/arm64",
   "cpus": 11,
   "recorded_utc": "2026-10-25T12:34:34Z",
-  "agentdfir_version": "3.2.0"
+  "dfir_ai_version": "3.2.0"
 }

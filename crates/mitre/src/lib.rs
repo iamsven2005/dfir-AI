@@ -1,4 +1,4 @@
-//! Pinned threat catalogs AgentDFIR maps its detections to, plus the ATLAS
+//! Pinned threat catalogs dfir-AI maps its detections to, plus the ATLAS
 //! relevance inventory that says, for every ATLAS technique, whether an
 //! endpoint and agent forensic tool can observe it and which rules and
 //! chains answer it.
@@ -11,7 +11,7 @@
 //!   techniques, revoked -> replacement, deprecated
 //! - `data/owasp.json` — OWASP Top 10 for LLM Applications 2025 and for
 //!   Agentic Applications 2026 (hand-maintained)
-//! - `data/migrations.json` — every catalog ID AgentDFIR stopped citing, and
+//! - `data/migrations.json` — every catalog ID dfir-AI stopped citing, and
 //!   what replaced it
 //! - `data/atlas-relevance.json` — one record per ATLAS technique
 //!   (hand-maintained)
@@ -42,10 +42,10 @@ pub const STATUS_DEPRECATED: &str = "deprecated";
 pub const STATUS_UNKNOWN: &str = "unknown";
 
 // ATLAS relevance classes.
-pub const CLASS_DIRECT: &str = "direct"; // the technique itself leaves agent/endpoint evidence AgentDFIR reads
+pub const CLASS_DIRECT: &str = "direct"; // the technique itself leaves agent/endpoint evidence dfir-AI reads
 pub const CLASS_SUPPORTING: &str = "supporting"; // only its precursors or effects are observable
-pub const CLASS_OUT_OF_SCOPE: &str = "out_of_scope"; // happens outside the systems AgentDFIR examines
-pub const CLASS_UNOBSERVABLE: &str = "unobservable"; // in scope, but leaves no evidence AgentDFIR can read
+pub const CLASS_OUT_OF_SCOPE: &str = "out_of_scope"; // happens outside the systems dfir-AI examines
+pub const CLASS_UNOBSERVABLE: &str = "unobservable"; // in scope, but leaves no evidence dfir-AI can read
 
 /// An ATLAS tactic.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -114,7 +114,7 @@ pub struct OwaspList {
     pub items: Vec<OwaspItem>,
 }
 
-/// An ID AgentDFIR used to cite and what replaced it.
+/// An ID dfir-AI used to cite and what replaced it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Migration {
     pub old: String,
@@ -145,7 +145,7 @@ pub struct RelevanceEntry {
 }
 
 impl RelevanceEntry {
-    /// Whether the class is one AgentDFIR can see evidence of.
+    /// Whether the class is one dfir-AI can see evidence of.
     pub fn observable(&self) -> bool {
         self.class == CLASS_DIRECT || self.class == CLASS_SUPPORTING
     }

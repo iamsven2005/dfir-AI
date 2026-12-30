@@ -1,8 +1,8 @@
 {
-  "adfir_version": "0.1",
+  "dfirai_version": "0.1",
   "case_id": "V1-COMPAT",
   "created_utc": "2026-09-18T22:32:03Z",
-  "collector_name": "agentdfir",
+  "collector_name": "dfir-ai",
   "collector_version": "1.0.0",
   "collector_binary_sha256": "107060c695a47561bfa602f567d1baeaad490eba27c3e0ba289252e5f1333acd",
   "host": "Efi-Jeremiah-IL.local",
@@ -11,7 +11,7 @@
   "artifacts": [
     {
       "artifact_id": "6c9ec6b7d6d89ab11383eeba3e531186197da14960c46a42613d268aadca65de",
-      "source_path": "/tmp/claude-501/-Users-efi-jeremiah-projects-AgentDFIR/920e0243-313b-4b4e-aecb-1edf7a2ea1fc/scratchpad/legacyprofile/.claude.json",
+      "source_path": "/tmp/claude-501/-Users-efi-jeremiah-projects-dfir-AI/920e0243-313b-4b4e-aecb-1edf7a2ea1fc/scratchpad/legacyprofile/.claude.json",
       "logical_path": ".claude.json",
       "host": "Efi-Jeremiah-IL.local",
       "user": "efi.jeremiah",
@@ -28,7 +28,7 @@
     },
     {
       "artifact_id": "12c0a124b18cec278914e666bd9e04ce0f8c84e8cec4b502e1e49b134e302e64",
-      "source_path": "/tmp/claude-501/-Users-efi-jeremiah-projects-AgentDFIR/920e0243-313b-4b4e-aecb-1edf7a2ea1fc/scratchpad/legacyprofile/.claude/projects/-repo/session.jsonl",
+      "source_path": "/tmp/claude-501/-Users-efi-jeremiah-projects-dfir-AI/920e0243-313b-4b4e-aecb-1edf7a2ea1fc/scratchpad/legacyprofile/.claude/projects/-repo/session.jsonl",
       "logical_path": ".claude/projects/-repo/session.jsonl",
       "host": "Efi-Jeremiah-IL.local",
       "user": "efi.jeremiah",
@@ -45,7 +45,7 @@
     },
     {
       "artifact_id": "d98556ec077cc98f9ae41e5460513d4635ccb48ab2c10ae19dc7231823b81d3a",
-      "source_path": "/tmp/claude-501/-Users-efi-jeremiah-projects-AgentDFIR/920e0243-313b-4b4e-aecb-1edf7a2ea1fc/scratchpad/legacyprofile/.claude/settings.json",
+      "source_path": "/tmp/claude-501/-Users-efi-jeremiah-projects-dfir-AI/920e0243-313b-4b4e-aecb-1edf7a2ea1fc/scratchpad/legacyprofile/.claude/settings.json",
       "logical_path": ".claude/settings.json",
       "host": "Efi-Jeremiah-IL.local",
       "user": "efi.jeremiah",
@@ -62,7 +62,7 @@
     },
     {
       "artifact_id": "b05873eb2f06874691081892f899a93eed3d0ef6646048c1bdf5dcc0bd3a0707",
-      "source_path": "/tmp/claude-501/-Users-efi-jeremiah-projects-AgentDFIR/920e0243-313b-4b4e-aecb-1edf7a2ea1fc/scratchpad/legacyprofile/.claude/CLAUDE.md",
+      "source_path": "/tmp/claude-501/-Users-efi-jeremiah-projects-dfir-AI/920e0243-313b-4b4e-aecb-1edf7a2ea1fc/scratchpad/legacyprofile/.claude/CLAUDE.md",
       "logical_path": ".claude/CLAUDE.md",
       "host": "Efi-Jeremiah-IL.local",
       "user": "efi.jeremiah",

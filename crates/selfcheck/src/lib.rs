@@ -1,8 +1,8 @@
-//! Prove, on their own machine, that an AgentDFIR collection and
+//! Prove, on their own machine, that an dfir-AI collection and
 //! analysis opens no network socket, spawns no child process, and
 //! writes only inside the case and state directories.
 //!
-//! It does that by running the AgentDFIR binary itself as the subject,
+//! It does that by running the dfir-AI binary itself as the subject,
 //! on a synthetic profile, under whatever containment the platform
 //! offers — a network+exec+write sandbox on macOS (`sandbox-exec`), a
 //! network namespace and syscall trace on Linux (`unshare`/`strace`),
@@ -10,7 +10,7 @@
 //! states which level of proof it reached: kernel-enforced, traced, or
 //! in-process.
 //!
-//! Port of `.upstream/internal/selfcheck`.
+//! Port of `.reference/internal/selfcheck`.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -23,9 +23,9 @@ pub const LEVEL_TRACED: &str = "traced"; // a syscall tracer recorded every netw
 pub const LEVEL_IN_PROCESS: &str = "in-process"; // the binary's own guard recorded and refused dials
 
 /// When set, a process installs the in-process guard on startup.
-pub const ENV_GUARD: &str = "AGENTDFIR_SELFCHECK";
+pub const ENV_GUARD: &str = "DFIR_AI_SELFCHECK";
 /// Names the file the guard appends its observations to.
-pub const ENV_LOG: &str = "AGENTDFIR_SELFCHECK_LOG";
+pub const ENV_LOG: &str = "DFIR_AI_SELFCHECK_LOG";
 
 /// The public address the canary tries to reach from inside the
 /// sandbox. Reaching it means the sandbox is not enforcing.
@@ -146,7 +146,7 @@ fn canonicalize(p: &Path) -> PathBuf {
 }
 
 /// Perform a self-check and return its report. `self_` is the path to
-/// the AgentDFIR binary to use as the subject (normally the current
+/// the dfir-AI binary to use as the subject (normally the current
 /// executable).
 pub fn run(self_: &str, opts: Options) -> Result<Report, String> {
     let mut opts = opts;
@@ -155,7 +155,7 @@ pub fn run(self_: &str, opts: Options) -> Result<Report, String> {
     }
     let self_path = canonicalize(Path::new(self_));
     let work = if opts.work_dir.is_empty() {
-        let d = std::env::temp_dir().join(format!("agentdfir-selfcheck-{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("dfir-ai-selfcheck-{}", std::process::id()));
         std::fs::create_dir_all(&d).map_err(|e| e.to_string())?;
         d
     } else {
@@ -171,7 +171,7 @@ pub fn run(self_: &str, opts: Options) -> Result<Report, String> {
         PathBuf::from(&opts.profile)
     };
     let home = work.join("home");
-    let out_case = work.join("case.adfir");
+    let out_case = work.join("case.dfirai");
     let tmp = work.join("tmp");
     let guard_log = work.join("guard.jsonl");
     for d in [&home, &tmp] {
@@ -187,11 +187,11 @@ pub fn run(self_: &str, opts: Options) -> Result<Report, String> {
     env.push(("HOME".into(), profile.to_string_lossy().into_owned()));
     env.push(("USERPROFILE".into(), profile.to_string_lossy().into_owned()));
     env.push(("CLAUDE_CONFIG_DIR".into(), String::new()));
-    env.push(("AGENTDFIR_HOME".into(), home.to_string_lossy().into_owned()));
+    env.push(("DFIR_AI_HOME".into(), home.to_string_lossy().into_owned()));
     env.push(("TMPDIR".into(), tmp.to_string_lossy().into_owned()));
     env.push(("TEMP".into(), tmp.to_string_lossy().into_owned()));
     env.push(("TMP".into(), tmp.to_string_lossy().into_owned()));
-    env.push(("AGENTDFIR_MIN_FREE_GB".into(), "1".into()));
+    env.push(("DFIR_AI_MIN_FREE_GB".into(), "1".into()));
     env.push((ENV_GUARD.into(), "1".into()));
     env.push((ENV_LOG.into(), guard_log.to_string_lossy().into_owned()));
 
@@ -743,7 +743,7 @@ pub fn guard_dial(network: &str, address: &str) -> Result<std::net::TcpStream, S
     } else {
         record("dial", network, address, false);
         Err(format!(
-            "agentdfir selfcheck: outbound connection to {address} refused (in-process guard)"
+            "dfir-ai selfcheck: outbound connection to {address} refused (in-process guard)"
         ))
     }
 }
@@ -830,18 +830,18 @@ mod tests {
     use super::*;
     #[test]
     fn parse_trace_flags_dial_exec_write() {
-        let dir = std::env::temp_dir().join(format!("agentdfir-selfcheck-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfir-ai-selfcheck-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let p = dir.join("trace.out");
         std::fs::write(
             &p,
-            "1 execve(\"/tmp/agentdfir\", [\"agentdfir\", \"run\"], 0x7ff) = 0\n\
+            "1 execve(\"/tmp/dfir-ai\", [\"dfir-ai\", \"run\"], 0x7ff) = 0\n\
              2 connect(7, {sa_family=AF_UNIX, sun_path=\"/var/run/x\"}, 110) = 0\n\
              3 connect(8, {sa_family=AF_INET, sin_port=htons(443), sin_addr=inet_addr(\"1.1.1.1\")}, 16) = -1 EINPROGRESS\n\
              4 connect(9, {sa_family=AF_INET, sin_port=htons(53), sin_addr=inet_addr(\"127.0.0.53\")}, 16) = 0\n\
              5 execve(\"/bin/sh\", [\"sh\", \"-c\", \"curl evil\"], 0x1) = 0\n\
              6 openat(AT_FDCWD, \"/home/u/.ssh/evil\", O_WRONLY|O_CREAT, 0600) = 11\n\
-             7 openat(AT_FDCWD, \"/work/case.adfir/raw/ab\", O_WRONLY|O_CREAT, 0600) = 12\n",
+             7 openat(AT_FDCWD, \"/work/case.dfirai/raw/ab\", O_WRONLY|O_CREAT, 0600) = 12\n",
         )
         .unwrap();
         let (dials, execs, writes) = parse_trace(&p, &["/work".into()]);
@@ -855,13 +855,13 @@ mod tests {
     }
     #[test]
     fn mac_profile_denies_the_three() {
-        let p = mac_profile(Path::new("/bin/agentdfir"), Path::new("/work"));
+        let p = mac_profile(Path::new("/bin/dfir-ai"), Path::new("/work"));
         for want in [
             "(deny network*)",
             "(deny process-exec*)",
             "(deny file-write*)",
             "(subpath \"/work\")",
-            "(literal \"/bin/agentdfir\")",
+            "(literal \"/bin/dfir-ai\")",
         ] {
             assert!(p.contains(want), "missing {want}:\n{p}");
         }
@@ -876,7 +876,7 @@ mod tests {
     }
     #[test]
     fn checks_empty_dir() {
-        let dir = std::env::temp_dir().join(format!("agentdfir-self-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfir-ai-self-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         assert!(run_checks(&dir).iter().all(|c| c.passed));
         let _ = std::fs::remove_dir_all(&dir);

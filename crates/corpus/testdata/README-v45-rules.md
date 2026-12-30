@@ -3,7 +3,7 @@
 **All synthetic, machine-written.** The files of the cases below are the
 output of `TestGenerateV45RuleFixtures` (`internal/corpus/gen_v45_test.go`):
 
-    AGENTDFIR_REGEN_V45=1 go test ./internal/corpus -run TestGenerateV45RuleFixtures
+    DFIR_AI_REGEN_V45=1 go test ./internal/corpus -run TestGenerateV45RuleFixtures
 
 Nothing was copied from a real host. Paths, pids, users and buckets are invented.
 

@@ -1,11 +1,11 @@
 [package]
-name = "agentdfir-agentcli"
+name = "dfir-ai-agentcli"
 version = "0.2.0"
 edition.workspace = true
 license.workspace = true
 
 [dependencies]
-agentdfir-shellshape = { path = "../shellshape" }
+dfir-ai-shellshape = { path = "../shellshape" }
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true

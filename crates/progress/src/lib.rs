@@ -16,7 +16,7 @@
 //! when a step starts and every ten seconds. Log lines written through
 //! it print above the display without tearing it.
 //!
-//! Port of `.upstream/internal/progress`.
+//! Port of `.reference/internal/progress`.
 
 use std::io::Write;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -481,7 +481,7 @@ impl Tracker {
         let tty = o.tty.unwrap_or(false);
         let inner = Inner {
             out: o.out.unwrap_or_else(|| Box::new(std::io::stdout())),
-            title: o.title.unwrap_or_else(|| "AgentDFIR".into()),
+            title: o.title.unwrap_or_else(|| "dfir-AI".into()),
             key: o.key,
             model,
             now: now.clone(),
@@ -736,7 +736,7 @@ mod tests {
 
     #[test]
     fn model_learns_from_history() {
-        let dir = std::env::temp_dir().join(format!("agentdfir-progress-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfir-ai-progress-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("perf.jsonl");
         let mut m = Model::load(&path);

@@ -7,7 +7,7 @@ pub struct SecretMatch {
     pub value: String,
 }
 
-/// One credential format, ported from `.upstream/internal/secretpat/secretpat.go`.
+/// One credential format, ported from `.reference/internal/secretpat/secretpat.go`.
 ///
 /// `lit` is a literal every match contains and is used as a cheap prefilter
 /// before the regex is run. `re` is the exact regex from the Go source.

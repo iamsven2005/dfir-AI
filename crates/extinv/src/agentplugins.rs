@@ -1,5 +1,5 @@
 //! Claude Code plugins, marketplaces, skills, Gemini CLI extensions and
-//! Codex plugin stores. Port of `.upstream/internal/extinv/agentplugins.go`.
+//! Codex plugin stores. Port of `.reference/internal/extinv/agentplugins.go`.
 
 use super::*;
 use serde_json::Value;

@@ -67,7 +67,7 @@ mod tests {
 
     #[test]
     fn adapter_reads_history_file() {
-        let dir = std::env::temp_dir().join(format!("agentdfir-hist-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfir-ai-hist-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("history");
         let mut f = std::fs::File::create(&path).unwrap();

@@ -4,7 +4,7 @@
 //! records categories/counts/offsets only, never values, and binds the
 //! derived package to its source by hash.
 //!
-//! Port of `.upstream/internal/supportpkg`.
+//! Port of `.reference/internal/supportpkg`.
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -13,7 +13,7 @@ use regex::Regex;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use agentdfir_casepkg::{ArtifactRecord, Builder, CaseInfo, Store};
+use dfir_ai_casepkg::{ArtifactRecord, Builder, CaseInfo, Store};
 
 /// Redaction happens over each artifact blob. Order matters only in
 /// that all are applied.
@@ -101,9 +101,9 @@ fn hex(bytes: &[u8]) -> String {
 /// Rebuilds a fresh sealed package containing redacted copies, so the
 /// support package is itself verifiable.
 pub fn export(src_pkg: &Path, dst_pkg: &Path) -> Result<RedactionManifest, String> {
-    let man = agentdfir_casepkg::read_manifest(src_pkg).map_err(|e| e.to_string())?;
+    let man = dfir_ai_casepkg::read_manifest(src_pkg).map_err(|e| e.to_string())?;
     let store = Store::new(src_pkg, &man);
-    let ci = agentdfir_casepkg::read_case_info(src_pkg).ok();
+    let ci = dfir_ai_casepkg::read_case_info(src_pkg).ok();
 
     let mut info = CaseInfo {
         notes: HashMap::from([
@@ -132,7 +132,7 @@ pub fn export(src_pkg: &Path, dst_pkg: &Path) -> Result<RedactionManifest, Strin
     };
 
     let tmp_dir = std::env::temp_dir().join(format!(
-        "adfir-support-{}-{}",
+        "dfirai-support-{}-{}",
         std::process::id(),
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -142,7 +142,7 @@ pub fn export(src_pkg: &Path, dst_pkg: &Path) -> Result<RedactionManifest, Strin
     std::fs::create_dir_all(&tmp_dir).map_err(|e| e.to_string())?;
 
     for a in man.current() {
-        if a.status != agentdfir_casepkg::STATUS_OK {
+        if a.status != dfir_ai_casepkg::STATUS_OK {
             let _ = b.record_non_file(a);
             continue;
         }
@@ -159,7 +159,7 @@ pub fn export(src_pkg: &Path, dst_pkg: &Path) -> Result<RedactionManifest, Strin
             collector_rule: a.collector_rule.clone(),
             artifact_type: a.artifact_type.clone(),
             sensitivity: a.sensitivity.clone(),
-            status: agentdfir_casepkg::STATUS_OK.into(),
+            status: dfir_ai_casepkg::STATUS_OK.into(),
             ..Default::default()
         };
         // Ingest from the plaintext we hold rather than from the source

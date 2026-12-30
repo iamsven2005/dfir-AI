@@ -2,7 +2,7 @@
 //! files are ever deleted, oldest first; journal records are never
 //! pruned, and every deletion is journaled before it happens.
 //!
-//! Port of `.upstream/internal/recorder/retention.go`.
+//! Port of `.reference/internal/recorder/retention.go`.
 
 use std::collections::{HashMap, HashSet};
 use std::io::Read;
@@ -241,7 +241,7 @@ impl Retention {
     pub fn prune(
         &self,
         dir: &Path,
-        known: &HashMap<PathBuf, agentdfir_journal::JournaledFile>,
+        known: &HashMap<PathBuf, dfir_ai_journal::JournaledFile>,
         active: &HashSet<PathBuf>,
         jn: &mut dyn Journal,
         now: SystemTime,
@@ -406,12 +406,12 @@ mod tests {
 
     #[test]
     fn prune_without_journal_deletes_nothing() {
-        let dir = std::env::temp_dir().join(format!("adfir-ret-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfirai-ret-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("auditd-20200101T000000Z.log"), b"data").unwrap();
         let r = parse_retention("1d").unwrap();
-        let mut jn = agentdfir_journal::Journal::open(&dir.join("journal.jsonl")).unwrap();
+        let mut jn = dfir_ai_journal::Journal::open(&dir.join("journal.jsonl")).unwrap();
         let (pruned, problems) = r.prune(
             &dir,
             &HashMap::new(),

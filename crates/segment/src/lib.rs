@@ -1,7 +1,7 @@
 //! The contract between a product parser and the incremental events
 //! overlay.
 //!
-//! Port of `.upstream/internal/parsers/segment/segment.go`.
+//! Port of `.reference/internal/parsers/segment/segment.go`.
 //!
 //! A parser hands one artifact's worth of normalized output to a cache,
 //! and skips an artifact the cache has already normalized in an earlier
@@ -24,8 +24,8 @@
 //!   exactly the graph a full parse would have built, because both
 //!   merges are order-sensitive in the same way and idempotent on repeats.
 
-use agentdfir_casepkg::ArtifactRecord;
-use agentdfir_schema::{Entity, Event, Relationship};
+use dfir_ai_casepkg::ArtifactRecord;
+use dfir_ai_schema::{Entity, Event, Relationship};
 use std::collections::{HashMap, HashSet};
 use std::error::Error as StdError;
 

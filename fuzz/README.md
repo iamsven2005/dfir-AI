@@ -1,6 +1,6 @@
 # Fuzzing
 
-Coverage-guided fuzzing for the untrusted-input parsers in AgentDFIR,
+Coverage-guided fuzzing for the untrusted-input parsers in dfir-AI,
 using [cargo-fuzz](https://github.com/rust-fuzz/cargo-fuzz) (libFuzzer).
 
 ## Install
@@ -52,15 +52,15 @@ non-UTF-8 input). Targets use `match` on the `Result` and never `unwrap`,
 
 | Target | Parser | Input |
 |---|---|---|
-| `parse_jsonl` | `agentdfir_abliteration_detector::parse_jsonl` | JSONL bytes via `std::io::Cursor` |
-| `parse_ntfs_boot` | `agentdfir_diskimage::parse_ntfs_boot` | raw 512-byte boot sector |
-| `parse_mft_record` | `agentdfir_diskimage::parse_mft_record` | raw MFT record |
-| `parse_ext_superblock` | `agentdfir_diskimage::parse_ext_superblock` | raw image prefix (superblock at offset 1024) |
-| `parse_apfs_container` | `agentdfir_diskimage::parse_apfs_container` | raw 512-byte container superblock |
-| `parse_fat_boot` | `agentdfir_diskimage::parse_fat_boot` | raw 512-byte FAT boot sector |
-| `parse_claude_line` | `agentdfir_normalize::parse_claude_line` | UTF-8 line (non-UTF-8 input is skipped) |
-| `parse_codex_line` | `agentdfir_normalize::parse_codex_line` | UTF-8 line (non-UTF-8 input is skipped) |
-| `parse_cline_roo_line` | `agentdfir_normalize::parse_cline_roo_line` | UTF-8 line (non-UTF-8 input is skipped) |
+| `parse_jsonl` | `dfir_ai_abliteration_detector::parse_jsonl` | JSONL bytes via `std::io::Cursor` |
+| `parse_ntfs_boot` | `dfir_ai_diskimage::parse_ntfs_boot` | raw 512-byte boot sector |
+| `parse_mft_record` | `dfir_ai_diskimage::parse_mft_record` | raw MFT record |
+| `parse_ext_superblock` | `dfir_ai_diskimage::parse_ext_superblock` | raw image prefix (superblock at offset 1024) |
+| `parse_apfs_container` | `dfir_ai_diskimage::parse_apfs_container` | raw 512-byte container superblock |
+| `parse_fat_boot` | `dfir_ai_diskimage::parse_fat_boot` | raw 512-byte FAT boot sector |
+| `parse_claude_line` | `dfir_ai_normalize::parse_claude_line` | UTF-8 line (non-UTF-8 input is skipped) |
+| `parse_codex_line` | `dfir_ai_normalize::parse_codex_line` | UTF-8 line (non-UTF-8 input is skipped) |
+| `parse_cline_roo_line` | `dfir_ai_normalize::parse_cline_roo_line` | UTF-8 line (non-UTF-8 input is skipped) |
 
 A crash found by libFuzzer is saved under `fuzz/artifacts/<target>/` and can
 be reproduced with `cargo fuzz run <target> <artifact-file>`.

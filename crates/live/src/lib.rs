@@ -1,4 +1,4 @@
-//! Live volatile-evidence acquisition, ported from `.upstream/internal/live`.
+//! Live volatile-evidence acquisition, ported from `.reference/internal/live`.
 //!
 //! Runs OS-supplied utilities in RFC 3227 order of volatility (clock,
 //! logged-in users, processes, network state) and ingests each output
@@ -10,7 +10,7 @@ use std::path::Path;
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use agentdfir_casepkg::{ArtifactRecord, Builder, CasePkgError, STATUS_ERROR};
+use dfir_ai_casepkg::{ArtifactRecord, Builder, CasePkgError, STATUS_ERROR};
 use serde::{Deserialize, Serialize};
 
 /// Per-step timeout: a hung utility must not stall later evidence.
@@ -120,7 +120,7 @@ pub struct Stats {
 pub fn collect(builder: &mut Builder, host: &str, user: &str) -> Result<Stats, CasePkgError> {
     let mut st = Stats::default();
     let tmp_dir = std::env::temp_dir().join(format!(
-        "adfir-live-{}-{}",
+        "dfirai-live-{}-{}",
         std::process::id(),
         SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -172,7 +172,7 @@ fn collect_inner(
         match result {
             Ok(out) => {
                 let header = format!(
-                    "# agentdfir live acquisition\n# command: {:?}\n# collected_utc: {}\n\n",
+                    "# dfir-ai live acquisition\n# command: {:?}\n# collected_utc: {}\n\n",
                     step.argv,
                     format_rfc3339_nano(SystemTime::now())
                 );
@@ -330,7 +330,7 @@ mod tests {
     #[test]
     fn run_bounded_missing_binary() {
         let err = run_bounded(
-            &["adfir-no-such-binary-xyz".to_string()],
+            &["dfirai-no-such-binary-xyz".to_string()],
             Duration::from_secs(2),
         )
         .unwrap_err();

@@ -2,7 +2,7 @@ use std::fs::File;
 use std::io::{BufRead, BufReader, Seek, SeekFrom};
 use std::path::Path;
 
-use agentdfir_hashchain::{append_chain, verify_chain, HashChainError};
+use dfir_ai_hashchain::{append_chain, verify_chain, HashChainError};
 use serde::Serialize;
 use thiserror::Error;
 
@@ -44,7 +44,7 @@ pub fn append_event(
 
 pub fn verify_journal(
     journal_path: &Path,
-) -> Result<agentdfir_hashchain::ChainState, MonitorError> {
+) -> Result<dfir_ai_hashchain::ChainState, MonitorError> {
     Ok(verify_chain(journal_path)?)
 }
 
@@ -67,7 +67,7 @@ mod tests {
 
     #[test]
     fn journal_append_and_verify() {
-        let dir = std::env::temp_dir().join(format!("agentdfir-monitor-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfir-ai-monitor-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let journal = dir.join("journal.jsonl");
         append_event(&journal, 1, "transcript", "hello").unwrap();
@@ -79,7 +79,7 @@ mod tests {
 
     #[test]
     fn read_new_lines_tracks_offset() {
-        let dir = std::env::temp_dir().join(format!("agentdfir-monitor2-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfir-ai-monitor2-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("log.txt");
         std::fs::write(&path, "one\ntwo\n").unwrap();

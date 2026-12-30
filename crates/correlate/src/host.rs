@@ -8,8 +8,8 @@ use crate::{
     agent_binary_names, build_lineage, cmp_key, exe_name, finding, first_token, key_of_record,
     time_key,
 };
-use agentdfir_endpoint::{base_name, Record};
-use agentdfir_schema::{Event, Finding};
+use dfir_ai_endpoint::{base_name, Record};
+use dfir_ai_schema::{Event, Finding};
 use serde::{Deserialize, Serialize};
 
 /// Whether a host rule could be evaluated with the telemetry imported.
@@ -55,7 +55,7 @@ pub fn host_rules(
     (out, cov)
 }
 
-/// Go-named alias for [`host_rules`].
+/// Go-style alias for [`host_rules`].
 #[allow(non_snake_case)]
 pub fn HostRules(
     events: &[Event],
@@ -153,7 +153,7 @@ fn powershell(records: &[Record], lineage: &[bool]) -> (Vec<Finding>, HostRuleCo
     );
     f.mitre_attack = Some("T1059.001".into());
     f.mitre_atlas = Some("AML.T0050".into());
-    f.execution_state = Some(agentdfir_schema::EXEC_OBSERVED.into());
+    f.execution_state = Some(dfir_ai_schema::EXEC_OBSERVED.into());
     (vec![f], c)
 }
 
@@ -212,7 +212,7 @@ fn privilege(records: &[Record], lineage: &[bool]) -> (Vec<Finding>, HostRuleCov
         hits.iter().take(5).map(|r| r.ref_.clone()).collect(),
     );
     f.mitre_attack = Some("T1548.001".into());
-    f.execution_state = Some(agentdfir_schema::EXEC_OBSERVED.into());
+    f.execution_state = Some(dfir_ai_schema::EXEC_OBSERVED.into());
     (vec![f], c)
 }
 
@@ -270,7 +270,7 @@ fn logging(records: &[Record], lineage: &[bool]) -> (Vec<Finding>, HostRuleCover
         hits.iter().take(5).map(|r| r.ref_.clone()).collect(),
     );
     f.mitre_attack = Some("T1070.001".into());
-    f.execution_state = Some(agentdfir_schema::EXEC_OBSERVED.into());
+    f.execution_state = Some(dfir_ai_schema::EXEC_OBSERVED.into());
     (vec![f], c)
 }
 
@@ -329,7 +329,7 @@ fn evidence_deletion(records: &[Record], lineage: &[bool]) -> (Vec<Finding>, Hos
         hits.iter().take(5).map(|r| r.ref_.clone()).collect(),
     );
     f.mitre_attack = Some("T1070.003".into());
-    f.execution_state = Some(agentdfir_schema::EXEC_OBSERVED.into());
+    f.execution_state = Some(dfir_ai_schema::EXEC_OBSERVED.into());
     (vec![f], c)
 }
 
@@ -377,7 +377,7 @@ fn package_scripts(records: &[Record], lineage: &[bool]) -> (Vec<Finding>, HostR
         hits.iter().take(5).map(|r| r.ref_.clone()).collect(),
     );
     f.mitre_attack = Some("T1059".into());
-    f.execution_state = Some(agentdfir_schema::EXEC_OBSERVED.into());
+    f.execution_state = Some(dfir_ai_schema::EXEC_OBSERVED.into());
     (vec![f], c)
 }
 
@@ -549,7 +549,7 @@ pub fn host_state(events: &[Event], records: &[Record]) -> Vec<Finding> {
     tcc_during_session(events, &rows, "TCC.db row")
 }
 
-/// Go-named alias for [`host_state`].
+/// Go-style alias for [`host_state`].
 #[allow(non_snake_case)]
 pub fn HostState(events: &[Event], records: &[Record]) -> Vec<Finding> {
     host_state(events, records)
@@ -558,7 +558,7 @@ pub fn HostState(events: &[Event], records: &[Record]) -> Vec<Finding> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use agentdfir_endpoint::Record;
+    use dfir_ai_endpoint::Record;
 
     fn rec(kind: &str, exe: &str, cmd: &str, pid: i64, ppid: i64) -> Record {
         let mut r = Record::default();

@@ -3,20 +3,20 @@
 //! deterministically from case packages. No narrative is generated here:
 //! any narrative produced from this document is not evidence.
 //!
-//! Port of `.upstream/internal/reconstruct` (`reconstruct.go`, `stages.go`,
+//! Port of `.reference/internal/reconstruct` (`reconstruct.go`, `stages.go`,
 //! `render.go`, `load.go`).
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use agentdfir_casepkg::read_manifest;
-use agentdfir_correlate::EndpointResult;
-use agentdfir_detect::{mask_secrets, mask_truncate};
-use agentdfir_lineage::Graph;
-use agentdfir_schema::{Event, Finding};
+use dfir_ai_casepkg::read_manifest;
+use dfir_ai_correlate::EndpointResult;
+use dfir_ai_detect::{mask_secrets, mask_truncate};
+use dfir_ai_lineage::Graph;
+use dfir_ai_schema::{Event, Finding};
 use serde::{Deserialize, Serialize};
 
-pub const SCHEMA: &str = "agentdfir.reconstruct/1";
+pub const SCHEMA: &str = "dfir-ai.reconstruct/1";
 pub const OVERLAY_FILE: &str = "reconstruct.json";
 
 pub const LINK_VERIFIED: &str = "verified";
@@ -95,7 +95,7 @@ pub fn technique_stage_pub(t: &str) -> Option<&'static str> {
     technique_stage(t)
 }
 
-/// Go-named alias for [`technique_stage_pub`].
+/// Go-style alias for [`technique_stage_pub`].
 #[allow(non_snake_case)]
 pub fn TechniqueStage(t: &str) -> Option<&'static str> {
     technique_stage_pub(t)
@@ -152,7 +152,7 @@ pub fn step_stage(name: &str) -> Option<&'static str> {
     None
 }
 
-/// Go-named alias for [`step_stage`].
+/// Go-style alias for [`step_stage`].
 #[allow(non_snake_case)]
 pub fn StepStage(name: &str) -> Option<&'static str> {
     step_stage(name)
@@ -274,7 +274,7 @@ pub struct Options {
     pub max_timeline: usize,
     pub max_stage_items: usize,
     pub max_missing: usize,
-    pub verify: Option<fn(&Path) -> agentdfir_crosscase::Integrity>,
+    pub verify: Option<fn(&Path) -> dfir_ai_crosscase::Integrity>,
 }
 
 #[allow(dead_code)]
@@ -646,7 +646,7 @@ pub struct Narrative {
 fn narrative() -> Narrative {
     Narrative {
         implemented: false,
-        input: "this document (schema agentdfir.reconstruct/1): segments, timeline, delegations, handoffs, cross_host_links, stage_items, stage_edges, missing_evidence".into(),
+        input: "this document (schema dfir-ai.reconstruct/1): segments, timeline, delegations, handoffs, cross_host_links, stage_items, stage_edges, missing_evidence".into(),
         requirement: "Any narrative produced from this document is not evidence. It must be labeled NON-EVIDENCE wherever it is shown, cite the segment, timeline seq, stage item and edge ids it rests on, keep verified and inferred links distinct, and never state as fact anything this document lists as inferred or missing.".into(),
     }
 }
@@ -660,11 +660,11 @@ fn s(o: &Option<String>) -> &str {
 }
 
 fn parse_ts(s: &str) -> Option<(i64, u32)> {
-    agentdfir_lineage::parse_rfc3339(s)
+    dfir_ai_lineage::parse_rfc3339(s)
 }
 
 fn rfc(secs: i64) -> String {
-    agentdfir_lineage::format_rfc3339(secs)
+    dfir_ai_lineage::format_rfc3339(secs)
 }
 
 #[allow(dead_code)]
@@ -686,7 +686,7 @@ fn or_dash(s: &str) -> &str {
 
 fn or_unknown(s: &str) -> String {
     if s.is_empty() {
-        agentdfir_schema::STATE_UNKNOWN.into()
+        dfir_ai_schema::STATE_UNKNOWN.into()
     } else {
         s.to_string()
     }
@@ -824,7 +824,7 @@ pub fn build(input: Input) -> Report {
     b.finish()
 }
 
-/// Go-named alias for [`build`].
+/// Go-style alias for [`build`].
 #[allow(non_snake_case)]
 pub fn Build(input: Input) -> Report {
     build(input)
@@ -1008,7 +1008,7 @@ impl Builder {
         seg.events = events.len();
         let mut times: Vec<(i64, u32)> = Vec::new();
         for e in events {
-            if e.event_type == agentdfir_schema::EVENT_TOOL_CALL {
+            if e.event_type == dfir_ai_schema::EVENT_TOOL_CALL {
                 seg.tool_calls += 1;
             }
             if let Some(ts) = &e.timestamp {
@@ -1041,7 +1041,7 @@ impl Builder {
         seg.activity = events
             .iter()
             .filter(|e| {
-                e.event_type != agentdfir_schema::EVENT_SESSION_META && e.event_type != "trace_gap"
+                e.event_type != dfir_ai_schema::EVENT_SESSION_META && e.event_type != "trace_gap"
             })
             .count();
         seg.telemetry = "unknown".into();
@@ -1053,17 +1053,17 @@ impl Builder {
         let mut by_host: HashMap<String, HashSet<String>> = HashMap::new();
         for ci in &self.input.cases {
             for e in &ci.events {
-                if e.event_type != agentdfir_schema::EVENT_TOOL_CALL {
+                if e.event_type != dfir_ai_schema::EVENT_TOOL_CALL {
                     continue;
                 }
-                let mut dests = agentdfir_netdest::extract(e.full_command());
+                let mut dests = dfir_ai_netdest::extract(e.full_command());
                 if let Some(d) = &e.network_destination {
                     if !dests.contains(d) {
                         dests.push(d.clone());
                     }
                 }
                 for d in dests {
-                    let h = agentdfir_netdest::host(&d).to_ascii_lowercase();
+                    let h = dfir_ai_netdest::host(&d).to_ascii_lowercase();
                     by_host.entry(h).or_default().insert(ci.label.clone());
                 }
             }
@@ -1081,10 +1081,10 @@ impl Builder {
             for e in &ci.events {
                 if !matches!(
                     e.event_type.as_str(),
-                    agentdfir_schema::EVENT_HUMAN_PROMPT
-                        | agentdfir_schema::EVENT_AGENT_MESSAGE
-                        | agentdfir_schema::EVENT_TOOL_CALL
-                        | agentdfir_schema::EVENT_AGENT_SPAWN
+                    dfir_ai_schema::EVENT_HUMAN_PROMPT
+                        | dfir_ai_schema::EVENT_AGENT_MESSAGE
+                        | dfir_ai_schema::EVENT_TOOL_CALL
+                        | dfir_ai_schema::EVENT_AGENT_SPAWN
                 ) {
                     continue;
                 }
@@ -1232,7 +1232,7 @@ impl Builder {
         // CLI launches.
         for ci in &self.input.cases {
             for e in &ci.events {
-                if e.event_type != agentdfir_schema::EVENT_TOOL_CALL
+                if e.event_type != dfir_ai_schema::EVENT_TOOL_CALL
                     || s(&e.action) != "shell_execution"
                 {
                     continue;
@@ -1356,7 +1356,7 @@ impl Builder {
         let mut refs: Vec<(String, String, String, String, i64)> = Vec::new(); // case, seg, verb, arg, secs
         for ci in &self.input.cases {
             for e in &ci.events {
-                if e.event_type != agentdfir_schema::EVENT_TOOL_CALL
+                if e.event_type != dfir_ai_schema::EVENT_TOOL_CALL
                     || s(&e.action) != "shell_execution"
                 {
                     continue;
@@ -1524,16 +1524,16 @@ impl Builder {
     fn segments_naming(&self, key: &str) -> Vec<String> {
         let mut out: BTreeSet<String> = BTreeSet::new();
         for e in self.by_id.values() {
-            if e.event_type != agentdfir_schema::EVENT_TOOL_CALL {
+            if e.event_type != dfir_ai_schema::EVENT_TOOL_CALL {
                 continue;
             }
-            let mut dests = agentdfir_netdest::extract(e.full_command());
+            let mut dests = dfir_ai_netdest::extract(e.full_command());
             if let Some(d) = &e.network_destination {
                 dests.push(d.clone());
             }
             if dests
                 .iter()
-                .any(|d| agentdfir_netdest::host(d).eq_ignore_ascii_case(key))
+                .any(|d| dfir_ai_netdest::host(d).eq_ignore_ascii_case(key))
             {
                 if let Some(seg) = self.seg_of.get(&e.event_id) {
                     out.insert(seg.clone());
@@ -1843,7 +1843,7 @@ impl Builder {
             let calls = ci
                 .events
                 .iter()
-                .filter(|e| e.event_type == agentdfir_schema::EVENT_TOOL_CALL)
+                .filter(|e| e.event_type == dfir_ai_schema::EVENT_TOOL_CALL)
                 .count();
             if no_telemetry && calls > 0 {
                 out.push(Missing {
@@ -1854,7 +1854,7 @@ impl Builder {
                     status: "verify_next".into(),
                     category: "second_witness".into(),
                     text: format!("host {} ({}) has no endpoint telemetry or other second witness: {calls} tool call(s) can be neither confirmed nor refuted", ci.host, ci.label),
-                    collect: format!("process and network telemetry from {} covering the case's activity, then: agentdfir analyze {}", ci.host, ci.path),
+                    collect: format!("process and network telemetry from {} covering the case's activity, then: dfir-ai analyze {}", ci.host, ci.path),
                     ..Default::default()
                 });
             }
@@ -1897,7 +1897,7 @@ impl Builder {
         for it in &self.report.stage_items {
             if !matches!(
                 it.state.as_str(),
-                agentdfir_schema::STATE_CORROBORATED | agentdfir_schema::STATE_PARTIAL
+                dfir_ai_schema::STATE_CORROBORATED | dfir_ai_schema::STATE_PARTIAL
             ) {
                 out.push(Missing {
                     scope: "stage_item".into(),
@@ -1912,7 +1912,7 @@ impl Builder {
                         it.stage.replace('_', " "),
                         it.rule_id,
                         or_dash(&it.segment),
-                        agentdfir_schema::label(&or_unknown(&it.state))
+                        dfir_ai_schema::label(&or_unknown(&it.state))
                     ),
                     collect: format!(
                         "{} on {}{}",
@@ -2081,7 +2081,7 @@ fn finding_event(by_id: &HashMap<String, Event>, f: &Finding) -> Option<Event> {
 
 fn event_summary(e: &Event) -> String {
     match e.event_type.as_str() {
-        agentdfir_schema::EVENT_TOOL_CALL => {
+        dfir_ai_schema::EVENT_TOOL_CALL => {
             let full = e.full_command();
             if !full.is_empty() {
                 format!("{}: {}", s(&e.tool), mask_truncate(full, 160))
@@ -2095,7 +2095,7 @@ fn event_summary(e: &Event) -> String {
                 s(&e.tool).to_string()
             }
         }
-        agentdfir_schema::EVENT_AGENT_SPAWN => {
+        dfir_ai_schema::EVENT_AGENT_SPAWN => {
             if let Some(t) = &e.task_id {
                 format!("spawned {t}")
             } else {
@@ -2155,7 +2155,7 @@ pub fn run(pkgs: &[PathBuf], o: Options) -> Result<Report, String> {
     Ok(build(input))
 }
 
-/// Go-named alias for [`run`].
+/// Go-style alias for [`run`].
 #[allow(non_snake_case)]
 pub fn Run(pkgs: &[PathBuf], o: Options) -> Result<Report, String> {
     run(pkgs, o)
@@ -2170,10 +2170,10 @@ pub fn load_input(pkgs: &[PathBuf], o: Options) -> Result<Input, String> {
     let mut integrity: HashMap<String, String> = HashMap::new();
     if pkgs.len() >= 2 {
         let refs: Vec<&Path> = pkgs.iter().map(PathBuf::as_path).collect();
-        let verify = o.verify.unwrap_or(agentdfir_crosscase::verify_package);
-        let rep = agentdfir_crosscase::run(
+        let verify = o.verify.unwrap_or(dfir_ai_crosscase::verify_package);
+        let rep = dfir_ai_crosscase::run(
             &refs,
-            &agentdfir_crosscase::Options {
+            &dfir_ai_crosscase::Options {
                 allow_unverified: o.allow_unverified,
                 include_common: o.include_common,
                 verify: Some(verify),
@@ -2239,15 +2239,15 @@ pub fn load_input(pkgs: &[PathBuf], o: Options) -> Result<Input, String> {
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_else(|| "C1".into());
-    let why = agentdfir_analysis::stale_reason(pkg);
+    let why = dfir_ai_analysis::stale_reason(pkg);
     if !why.is_empty() {
         return Err(format!(
-            "{label} ({}) : analysis is not current ({why}). Run: agentdfir analyze {}",
+            "{label} ({}) : analysis is not current ({why}). Run: dfir-ai analyze {}",
             pkg.display(),
             pkg.display()
         ));
     }
-    let verify = o.verify.unwrap_or(agentdfir_crosscase::verify_package);
+    let verify = o.verify.unwrap_or(dfir_ai_crosscase::verify_package);
     let res = verify(pkg);
     if res.result != "VERIFIED" && !o.allow_unverified {
         return Err(format!("{label} ({}) : seal does not verify ({}). Pass --allow-unverified to reconstruct it anyway; every result is then marked.", pkg.display(), res.problems.join("; ")));
@@ -2261,7 +2261,7 @@ pub fn load_input(pkgs: &[PathBuf], o: Options) -> Result<Input, String> {
     })
 }
 
-/// Go-named alias for [`load_input`].
+/// Go-style alias for [`load_input`].
 #[allow(non_snake_case)]
 pub fn LoadInput(pkgs: &[PathBuf], o: Options) -> Result<Input, String> {
     load_input(pkgs, o)
@@ -2284,10 +2284,10 @@ pub fn load_case(label: &str, pkg: &Path) -> Result<CaseInput, String> {
         }
     }
     ci.os_users = users.into_iter().collect();
-    ci.events = agentdfir_analysis::load_events(pkg);
-    ci.findings = agentdfir_analysis::load_findings(pkg);
-    ci.correlation = agentdfir_analysis::load_correlation(pkg);
-    ci.coverage = agentdfir_analysis::load_coverage(pkg).map(|c| Coverage {
+    ci.events = dfir_ai_analysis::load_events(pkg);
+    ci.findings = dfir_ai_analysis::load_findings(pkg);
+    ci.correlation = dfir_ai_analysis::load_correlation(pkg);
+    ci.coverage = dfir_ai_analysis::load_coverage(pkg).map(|c| Coverage {
         witness_sources: Vec::new(),
         items: c
             .gaps
@@ -2302,36 +2302,36 @@ pub fn load_case(label: &str, pkg: &Path) -> Result<CaseInput, String> {
             .collect(),
     });
     ci.lineage = stored_lineage(pkg).or_else(|| {
-        let li = agentdfir_analysis::lineage_input(pkg, None, None, ci.correlation.as_ref());
-        agentdfir_lineage::build(
-            agentdfir_lineage::Input {
+        let li = dfir_ai_analysis::lineage_input(pkg, None, None, ci.correlation.as_ref());
+        dfir_ai_lineage::build(
+            dfir_ai_lineage::Input {
                 case_id: li.case_id.clone(),
                 events: li.events.clone(),
                 findings: li.findings.clone(),
                 correlation: li.correlation.clone(),
                 account: None,
             },
-            agentdfir_lineage::Options::default(),
+            dfir_ai_lineage::Options::default(),
         )
         .ok()
     });
     Ok(ci)
 }
 
-/// Go-named alias for [`load_case`].
+/// Go-style alias for [`load_case`].
 #[allow(non_snake_case)]
 pub fn LoadCase(label: &str, pkg: &Path) -> Result<CaseInput, String> {
     load_case(label, pkg)
 }
 
 fn stored_lineage(pkg: &Path) -> Option<Graph> {
-    let data = agentdfir_overlay::read_file(
+    let data = dfir_ai_overlay::read_file(
         &pkg.join("normalized")
-            .join(agentdfir_analysis::LINEAGE_FILE),
+            .join(dfir_ai_analysis::LINEAGE_FILE),
     )
     .ok()?;
     let g: Graph = serde_json::from_slice(&data).ok()?;
-    if g.schema == agentdfir_lineage::SCHEMA {
+    if g.schema == dfir_ai_lineage::SCHEMA {
         Some(g)
     } else {
         None
@@ -2339,18 +2339,18 @@ fn stored_lineage(pkg: &Path) -> Option<Graph> {
 }
 
 pub fn write_overlay(pkg: &Path, r: &Report) -> Result<(), String> {
-    agentdfir_overlay::write_json(&pkg.join("normalized").join(OVERLAY_FILE), r)
+    dfir_ai_overlay::write_json(&pkg.join("normalized").join(OVERLAY_FILE), r)
         .map_err(|e| e.to_string())
 }
 
-/// Go-named alias for [`write_overlay`].
+/// Go-style alias for [`write_overlay`].
 #[allow(non_snake_case)]
 pub fn WriteOverlay(pkg: &Path, r: &Report) -> Result<(), String> {
     write_overlay(pkg, r)
 }
 
 pub fn load_overlay(pkg: &Path) -> Option<Report> {
-    let data = agentdfir_overlay::read_file(&pkg.join("normalized").join(OVERLAY_FILE)).ok()?;
+    let data = dfir_ai_overlay::read_file(&pkg.join("normalized").join(OVERLAY_FILE)).ok()?;
     let r: Report = serde_json::from_slice(&data).ok()?;
     if r.schema == SCHEMA {
         Some(r)
@@ -2359,7 +2359,7 @@ pub fn load_overlay(pkg: &Path) -> Option<Report> {
     }
 }
 
-/// Go-named alias for [`load_overlay`].
+/// Go-style alias for [`load_overlay`].
 #[allow(non_snake_case)]
 pub fn LoadOverlay(pkg: &Path) -> Option<Report> {
     load_overlay(pkg)
@@ -2370,7 +2370,7 @@ pub fn LoadOverlay(pkg: &Path) -> Option<Report> {
 // ---------------------------------------------------------------------------
 
 fn t(s: &str) -> String {
-    agentdfir_sanitize::terminal(&mask_secrets(s))
+    dfir_ai_sanitize::terminal(&mask_secrets(s))
 }
 
 pub fn write_text<W: std::io::Write>(w: &mut W, r: &Report) -> std::io::Result<()> {
@@ -2503,7 +2503,7 @@ pub fn write_text<W: std::io::Write>(w: &mut W, r: &Report) -> std::io::Result<(
                     t(&it.case),
                     t(&it.rule_id),
                     t(&it.segment),
-                    agentdfir_schema::label(&or_unknown(&it.state)),
+                    dfir_ai_schema::label(&or_unknown(&it.state)),
                     t(&it.title)
                 )?;
             }
@@ -2539,14 +2539,14 @@ pub fn write_text<W: std::io::Write>(w: &mut W, r: &Report) -> std::io::Result<(
     Ok(())
 }
 
-/// Go-named alias for [`write_text`].
+/// Go-style alias for [`write_text`].
 #[allow(non_snake_case)]
 pub fn WriteText<W: std::io::Write>(w: &mut W, r: &Report) -> std::io::Result<()> {
     write_text(w, r)
 }
 
 fn m_text(s: &str) -> String {
-    let mut out = mask_truncate(&agentdfir_sanitize::terminal(s), 90);
+    let mut out = mask_truncate(&dfir_ai_sanitize::terminal(s), 90);
     out = out
         .replace('#', "#35;")
         .replace('"', "#quot;")
@@ -2559,7 +2559,7 @@ fn m_text(s: &str) -> String {
 }
 
 fn d_text(s: &str) -> String {
-    let mut out = mask_truncate(&agentdfir_sanitize::terminal(s), 90);
+    let mut out = mask_truncate(&dfir_ai_sanitize::terminal(s), 90);
     out = out
         .replace('\\', "\\\\")
         .replace('"', "\\\"")
@@ -2633,7 +2633,7 @@ pub fn write_mermaid<W: std::io::Write>(w: &mut W, r: &Report) -> std::io::Resul
     Ok(())
 }
 
-/// Go-named alias for [`write_mermaid`].
+/// Go-style alias for [`write_mermaid`].
 #[allow(non_snake_case)]
 pub fn WriteMermaid<W: std::io::Write>(w: &mut W, r: &Report) -> std::io::Result<()> {
     write_mermaid(w, r)
@@ -2709,7 +2709,7 @@ pub fn write_dot<W: std::io::Write>(w: &mut W, r: &Report) -> std::io::Result<()
     Ok(())
 }
 
-/// Go-named alias for [`write_dot`].
+/// Go-style alias for [`write_dot`].
 #[allow(non_snake_case)]
 pub fn WriteDOT<W: std::io::Write>(w: &mut W, r: &Report) -> std::io::Result<()> {
     write_dot(w, r)
@@ -2750,7 +2750,7 @@ pub fn reconstruct(id: &str, mut events: Vec<TimelineEvent>) -> Incident {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use agentdfir_schema::Event;
+    use dfir_ai_schema::Event;
 
     fn ev(id: &str, etype: &str, ts: &str, session: &str, agent: &str, path: &str) -> Event {
         Event {
@@ -2762,7 +2762,7 @@ mod tests {
             host: Some("h1".into()),
             source_logical_path: Some(path.into()),
             source_line: 1,
-            corroboration_state: agentdfir_schema::STATE_OBSERVED.into(),
+            corroboration_state: dfir_ai_schema::STATE_OBSERVED.into(),
             ..Default::default()
         }
     }
@@ -2791,7 +2791,7 @@ mod tests {
                 events: vec![
                     ev(
                         "e1",
-                        agentdfir_schema::EVENT_HUMAN_PROMPT,
+                        dfir_ai_schema::EVENT_HUMAN_PROMPT,
                         "2026-08-30T10:00:00Z",
                         "s1",
                         "main:s1",
@@ -2799,7 +2799,7 @@ mod tests {
                     ),
                     ev(
                         "e2",
-                        agentdfir_schema::EVENT_TOOL_CALL,
+                        dfir_ai_schema::EVENT_TOOL_CALL,
                         "2026-08-30T10:00:05Z",
                         "s1",
                         "main:s1",

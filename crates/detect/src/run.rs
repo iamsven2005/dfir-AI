@@ -1,4 +1,4 @@
-//! Package-aware entry points, ported from `.upstream/internal/detect`:
+//! Package-aware entry points, ported from `.reference/internal/detect`:
 //! `run` / `run_all` / `run_package` / `run_package_with_options`,
 //! streaming `run_stream`, agent-behaviour `run_agent_rules`, and the
 //! stateful `Live` evaluator. Built on `builtin_rules` / `detect_events`
@@ -1162,7 +1162,7 @@ mod tests {
 
     #[test]
     fn run_package_scans_files() {
-        let dir = std::env::temp_dir().join(format!("agentdfir-detect-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfir-ai-detect-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("transcript.txt"), "key AKIAQWERTYUIOPASDFGH end").unwrap();
         let findings = run_package(&[], &dir);
@@ -1174,7 +1174,7 @@ mod tests {
 
     #[test]
     fn run_stream_reads_jsonl() {
-        let dir = std::env::temp_dir().join(format!("agentdfir-stream-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfir-ai-stream-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("events.jsonl");
         std::fs::write(

@@ -1,13 +1,13 @@
 [package]
-name = "agentdfir-genericchat"
+name = "dfir-ai-genericchat"
 version = "0.2.0"
 edition.workspace = true
 license.workspace = true
 
 [dependencies]
-agentdfir-casepkg = { path = "../casepkg" }
-agentdfir-schema = { path = "../schema" }
-agentdfir-toolargs = { path = "../toolargs" }
+dfir-ai-casepkg = { path = "../casepkg" }
+dfir-ai-schema = { path = "../schema" }
+dfir-ai-toolargs = { path = "../toolargs" }
 serde = { workspace = true, features = ["derive"] }
 serde_json = "1"
 thiserror.workspace = true

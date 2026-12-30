@@ -1,7 +1,7 @@
 /// Sanitize text for terminal display, neutralizing hostile content in
 /// evidence-derived strings before they reach a terminal or log.
 ///
-/// Port of `.upstream/internal/sanitize/sanitize.go` (`Terminal`):
+/// Port of `.reference/internal/sanitize/sanitize.go` (`Terminal`):
 ///
 /// * `\t`, `\n` and `\r` become a single space.
 /// * C0/C1 control characters (U+0000..U+001F and U+007F..U+009F, including
@@ -26,7 +26,7 @@ pub fn terminal(text: &str) -> String {
 }
 
 /// Whether `c` is an invisible / reordering Unicode character that should be
-/// dropped entirely. Mirrors `isInvisible` in the Go original, including its
+/// dropped entirely. Mirrors `isInvisible` in the original Go implementation, including its
 /// `unicode.Is(unicode.Cf, r)` catch-all for remaining format characters.
 fn is_invisible(c: char) -> bool {
     let cp = c as u32;

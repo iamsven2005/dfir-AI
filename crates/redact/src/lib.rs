@@ -13,7 +13,7 @@
 //! rules recognize), emails, paths (absolute filesystem paths), ips
 //! (IPv4/IPv6 literals) and custom (a file of regular expressions).
 //!
-//! Port of `.upstream/internal/redact`.
+//! Port of `.reference/internal/redact`.
 
 use std::collections::BTreeMap;
 use std::io::Read as _;
@@ -236,7 +236,7 @@ impl Redactor {
         }
         let mut out = s.to_string();
         if self.on.contains(SECRET) {
-            for p in agentdfir_secretpat::patterns() {
+            for p in dfir_ai_secretpat::patterns() {
                 if p.name == "PRIVATE_KEY_BLOCK" {
                     out = self.private_keys(&out, &p.re, location);
                     continue;
@@ -583,7 +583,7 @@ mod tests {
     }
     #[test]
     fn custom_file() {
-        let dir = std::env::temp_dir().join(format!("agentdfir-redact-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfir-ai-redact-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let p = dir.join("re.txt");
         std::fs::write(&p, "# project codenames\nPROJECT-[A-Z]+\n\n").unwrap();

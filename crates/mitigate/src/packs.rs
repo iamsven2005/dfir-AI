@@ -199,7 +199,7 @@ pub fn packs() -> &'static [Pack] {
         id: "download-exec".to_string(),
         title: "Ask before running downloaded scripts".to_string(),
         why: "The agent must ask before it pipes something from the internet straight into a shell.".to_string(),
-        cost: "One prompt when you install tools with curl | sh (AgentDFIR's own installer is one).".to_string(),
+        cost: "One prompt when you install tools with curl | sh (dfir-AI's own installer is one).".to_string(),
         level: Level::Ask,
         friction: 1,
         confidence: 70,

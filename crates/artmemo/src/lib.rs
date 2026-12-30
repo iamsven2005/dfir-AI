@@ -16,7 +16,7 @@
 //! Without a key it is neither read nor written, and every scan runs.
 //! A tampered memo is a re-scan, never a hidden finding.
 //!
-//! Port of `.upstream/internal/artmemo`.
+//! Port of `.reference/internal/artmemo`.
 
 use std::collections::HashMap;
 use std::io::{Read, Write as _};
@@ -29,8 +29,8 @@ use flate2::Compression;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use agentdfir_casepkg::ArtifactRecord;
-use agentdfir_fingerprint::analysis;
+use dfir_ai_casepkg::ArtifactRecord;
+use dfir_ai_fingerprint::analysis;
 
 /// One scan's remembered results, by artifact.
 pub struct Memo<T> {
@@ -70,7 +70,7 @@ pub fn add_memo(artifact_id: &str, note: &str) -> MemoNote {
 fn cache_key() -> Option<Vec<u8>> {
     // The machine sealing key, if one exists. Never creates one, so
     // opening a case somewhere else leaves no trace in that home.
-    let home = std::env::var("AGENTDFIR_HOME")
+    let home = std::env::var("DFIR_AI_HOME")
         .ok()
         .filter(|v| !v.is_empty())
         .or_else(|| std::env::var("HOME").ok())
@@ -83,7 +83,7 @@ fn cache_key() -> Option<Vec<u8>> {
     // HMAC-SHA256 over the key material, domain-separated.
     Some(hmac_sha256(
         &bytes,
-        b"agentdfir derived-cache authentication v1",
+        b"dfir-ai derived-cache authentication v1",
     ))
 }
 
@@ -284,7 +284,7 @@ mod tests {
     fn with_key() -> (PathBuf, std::sync::MutexGuard<'static, ()>) {
         let guard = ENV_LOCK.lock().unwrap();
         let home =
-            std::env::temp_dir().join(format!("agentdfir-artmemo-home-{}", std::process::id()));
+            std::env::temp_dir().join(format!("dfir-ai-artmemo-home-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&home);
         std::fs::create_dir_all(home.join("keys")).unwrap();
         std::fs::write(
@@ -292,7 +292,7 @@ mod tests {
             b"test-seed-0123456789abcdef",
         )
         .unwrap();
-        std::env::set_var("AGENTDFIR_HOME", &home);
+        std::env::set_var("DFIR_AI_HOME", &home);
         (home, guard)
     }
 
@@ -301,7 +301,7 @@ mod tests {
             artifact_id: "abc".into(),
             logical_path: "t.jsonl".into(),
             artifact_type: "agent_session".into(),
-            status: agentdfir_casepkg::STATUS_OK.into(),
+            status: dfir_ai_casepkg::STATUS_OK.into(),
             ..Default::default()
         }
     }
@@ -310,7 +310,7 @@ mod tests {
     fn round_trip_and_scope() {
         let (_home, _guard) = with_key();
         let pkg =
-            std::env::temp_dir().join(format!("agentdfir-artmemo-pkg-{}", std::process::id()));
+            std::env::temp_dir().join(format!("dfir-ai-artmemo-pkg-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&pkg);
         std::fs::create_dir_all(&pkg).unwrap();
         let m = Memo::open(&pkg, "x", "rules-v1");
@@ -334,7 +334,7 @@ mod tests {
     fn tampered_memo_is_ignored() {
         let (_home, _guard) = with_key();
         let pkg =
-            std::env::temp_dir().join(format!("agentdfir-artmemo-tamper-{}", std::process::id()));
+            std::env::temp_dir().join(format!("dfir-ai-artmemo-tamper-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&pkg);
         std::fs::create_dir_all(&pkg).unwrap();
         let m = Memo::open(&pkg, "x", "s");
@@ -353,13 +353,13 @@ mod tests {
     fn no_key_no_memo() {
         let (_home, _guard) = with_key();
         std::fs::remove_file(
-            Path::new(&std::env::var("AGENTDFIR_HOME").unwrap())
+            Path::new(&std::env::var("DFIR_AI_HOME").unwrap())
                 .join("keys")
                 .join("seal.ed25519"),
         )
         .ok();
         let pkg =
-            std::env::temp_dir().join(format!("agentdfir-artmemo-nokey-{}", std::process::id()));
+            std::env::temp_dir().join(format!("dfir-ai-artmemo-nokey-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&pkg);
         std::fs::create_dir_all(&pkg).unwrap();
         let m = Memo::open(&pkg, "x", "s");

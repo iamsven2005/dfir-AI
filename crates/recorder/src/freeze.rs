@@ -5,7 +5,7 @@
 //! `holds.json` in the state directory; retention never deletes a
 //! held capture.
 //!
-//! Port of `.upstream/internal/recorder/freeze.go`.
+//! Port of `.reference/internal/recorder/freeze.go`.
 
 use std::collections::HashMap;
 use std::fs::File;
@@ -22,7 +22,7 @@ use crate::timefmt::{format_rfc3339, format_rfc3339_nano, format_stamp, parse_rf
 
 pub const HOLDS_FILE: &str = "holds.json";
 pub const REQUEST_DIR: &str = "freeze-requests";
-pub const FREEZE_SCHEMA: &str = "agentdfir.autofreeze/1";
+pub const FREEZE_SCHEMA: &str = "dfir-ai.autofreeze/1";
 
 pub const STATE_PENDING: &str = "PENDING";
 pub const STATE_SEALED: &str = "SEALED";
@@ -173,9 +173,9 @@ pub trait FreezeJournal: Send {
     fn freeze(&mut self, kind: &str, fields: &serde_json::Map<String, serde_json::Value>);
 }
 
-impl FreezeJournal for agentdfir_journal::Journal {
+impl FreezeJournal for dfir_ai_journal::Journal {
     fn freeze(&mut self, kind: &str, fields: &serde_json::Map<String, serde_json::Value>) {
-        agentdfir_journal::Journal::freeze(self, kind, fields)
+        dfir_ai_journal::Journal::freeze(self, kind, fields)
     }
 }
 
@@ -1276,7 +1276,7 @@ pub fn write_freeze_request(dir: &Path, mut r: FreezeRequest) -> std::io::Result
 
 /// The monitor state directory under a user's home.
 pub fn dir(home: &Path) -> PathBuf {
-    home.join(".agentdfir").join("monitor")
+    home.join(".dfir-ai").join("monitor")
 }
 
 /// The home directory of the effective user.
@@ -1314,7 +1314,7 @@ mod tests {
     use super::*;
 
     fn tmp(name: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("adfir-freeze-{name}-{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("dfirai-freeze-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
         d

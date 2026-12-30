@@ -1,4 +1,4 @@
-//! Port of `.upstream/internal/ioc/feeds.go`: STIX 2.1 and MISP parsing.
+//! Port of `.reference/internal/ioc/feeds.go`: STIX 2.1 and MISP parsing.
 //!
 //! STIX indicator objects with a pattern made of simple comparisons.
 //! Each `[object:path = 'value']` (or MATCHES for process:command_line)

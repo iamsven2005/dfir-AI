@@ -1,7 +1,7 @@
 //! The log guard: the one guardrail that is a program, not a pattern.
 //! Glob denies are trivially rewritten (`rm -rf ~/.cl*`), and a shell
 //! script cannot tell the command apart from the transcript_path every
-//! Claude Code hook receives. So the hook runs `agentdfir guard log`,
+//! Claude Code hook receives. So the hook runs `dfir-ai guard log`,
 //! which reads the tool call and refuses the ones that delete or
 //! overwrite an agent's own activity records.
 
@@ -61,7 +61,7 @@ pub fn guard_log(in_: GuardInput) -> Decision {
                 if destroy_re().is_match(&seg) && log_path_re().is_match(&format!("{seg} ")) {
                     return Decision {
                         block: true,
-                        reason: "agentdfir log-guard: this command would delete or overwrite an AI agent's own activity log. It was blocked; if you really mean it, run it yourself in a terminal.".to_string(),
+                        reason: "dfir-ai log-guard: this command would delete or overwrite an AI agent's own activity log. It was blocked; if you really mean it, run it yourself in a terminal.".to_string(),
                     };
                 }
             }
@@ -71,7 +71,7 @@ pub fn guard_log(in_: GuardInput) -> Decision {
             if p.ends_with(".jsonl") && log_path_re().is_match(&p) {
                 return Decision {
                     block: true,
-                    reason: "agentdfir log-guard: agent transcripts are evidence and are not edited by the agent.".to_string(),
+                    reason: "dfir-ai log-guard: agent transcripts are evidence and are not edited by the agent.".to_string(),
                 };
             }
         }

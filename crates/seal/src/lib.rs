@@ -206,8 +206,8 @@ fn hex_encode(bytes: &[u8]) -> String {
 }
 
 pub const SIG_FILE: &str = "SEAL.sig";
-const PUB_BLOCK: &str = "AGENTDFIR ED25519 PUBLIC KEY";
-const PRIV_BLOCK: &str = "AGENTDFIR ED25519 PRIVATE KEY";
+const PUB_BLOCK: &str = "DFIR_AI ED25519 PUBLIC KEY";
+const PRIV_BLOCK: &str = "DFIR_AI ED25519 PRIVATE KEY";
 
 pub fn sign_file(data_path: &Path, key_path: &Path, sig_path: &Path) -> Result<(), SealError> {
     let signing_key = load_private_key(key_path)?;
@@ -503,8 +503,8 @@ mod tests {
             .map(|d| d.as_nanos())
             .unwrap_or(0);
         let root =
-            std::env::temp_dir().join(format!("agentdfir-seal-{}-{unique}", std::process::id()));
-        let pkg = root.join("case.adfir");
+            std::env::temp_dir().join(format!("dfir-ai-seal-{}-{unique}", std::process::id()));
+        let pkg = root.join("case.dfirai");
         std::fs::create_dir_all(&pkg).unwrap();
         std::fs::write(pkg.join("SHA256SUMS"), "abc123  raw/abc123\n").unwrap();
 
@@ -537,7 +537,7 @@ mod tests {
     #[test]
     fn sign_file_and_verify_file_sig_roundtrip() {
         let root = std::env::temp_dir().join(format!(
-            "agentdfir-seal-file-{}-{}",
+            "dfir-ai-seal-file-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -559,7 +559,7 @@ mod tests {
     #[test]
     fn verify_file_sig_key_pinned_and_unpinned() {
         let root = std::env::temp_dir().join(format!(
-            "agentdfir-seal-key-{}-{}",
+            "dfir-ai-seal-key-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -585,7 +585,7 @@ mod tests {
     #[test]
     fn verify_digest_and_fingerprint() {
         let root = std::env::temp_dir().join(format!(
-            "agentdfir-seal-digest-{}-{}",
+            "dfir-ai-seal-digest-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -613,7 +613,7 @@ mod tests {
     #[test]
     fn digest_and_load_private_key() {
         let root = std::env::temp_dir().join(format!(
-            "agentdfir-seal-digest2-{}-{}",
+            "dfir-ai-seal-digest2-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)

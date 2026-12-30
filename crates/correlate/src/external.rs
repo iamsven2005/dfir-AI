@@ -4,9 +4,9 @@
 //! becomes one `EXTERNAL_ALERT` finding carrying the engine's claim.
 
 use crate::{cmp_key, key_of_record, short_id, trim_str, unknown_attribution, HostRuleCoverage};
-use agentdfir_endpoint::{alert_meta, is_external_alert, Record};
-use agentdfir_rulepack::{self as rp, Event as RpEvent, Pack, Rule};
-use agentdfir_schema::{Event, Finding, STATE_OBSERVED, STATE_UNKNOWN};
+use dfir_ai_endpoint::{alert_meta, is_external_alert, Record};
+use dfir_ai_rulepack::{self as rp, Event as RpEvent, Pack, Rule};
+use dfir_ai_schema::{Event, Finding, STATE_OBSERVED, STATE_UNKNOWN};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
 use std::time::Duration;
@@ -71,7 +71,7 @@ impl ExternalOptions {
 pub struct Corroboration {
     pub event_ref: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub attribution: Option<agentdfir_schema::Attribution>,
+    pub attribution: Option<dfir_ai_schema::Attribution>,
 }
 
 /// Index the endpoint matches by record reference.
@@ -105,7 +105,7 @@ pub fn corroboration_index(
     out
 }
 
-/// Go-named alias for [`corroboration_index`].
+/// Go-style alias for [`corroboration_index`].
 #[allow(non_snake_case)]
 pub fn CorroborationIndex(
     matches: &[crate::Match],
@@ -218,7 +218,7 @@ impl ExternalEngine {
             severity: rule.severity.clone(),
             title: rule.title.clone(),
             description: format!(
-                "{} {} Evaluated by AgentDFIR on {} telemetry; no agent transcript was involved.",
+                "{} {} Evaluated by dfir-AI on {} telemetry; no agent transcript was involved.",
                 rule.description.trim(),
                 detail,
                 rec.source
@@ -238,9 +238,9 @@ impl ExternalEngine {
         if let Some(sealed) = &self.opts.sealed {
             f.proof_grade = Some(
                 if sealed(&rec.ref_) {
-                    agentdfir_schema::PROOF_VERIFIED
+                    dfir_ai_schema::PROOF_VERIFIED
                 } else {
-                    agentdfir_schema::PROOF_EXTERNAL_UNVERIFIED
+                    dfir_ai_schema::PROOF_EXTERNAL_UNVERIFIED
                 }
                 .into(),
             );
@@ -287,16 +287,16 @@ impl ExternalEngine {
             severity: sev,
             title: format!("External engine alert: {engine} {}", trim_str(&rule_id, 80)),
             description: format!(
-                "Another engine's verdict, imported as a lead and not matched by AgentDFIR: {}",
+                "Another engine's verdict, imported as a lead and not matched by dfir-AI: {}",
                 trim_str(&rec.detection, 300)
             ),
             evidence_refs: vec![rec.ref_.clone()],
             status: STATE_UNKNOWN.into(),
             endpoint_corroboration: STATE_UNKNOWN.into(),
             source_kind: Some("external_alert".into()),
-            proof_grade: Some(agentdfir_schema::PROOF_EXTERNAL_UNVERIFIED.into()),
+            proof_grade: Some(dfir_ai_schema::PROOF_EXTERNAL_UNVERIFIED.into()),
             attribution: Some(unknown_attribution()),
-            external: Some(agentdfir_schema::ExternalAlert {
+            external: Some(dfir_ai_schema::ExternalAlert {
                 engine: Some(engine),
                 engine_version: Some(engine_version).filter(|s| !s.is_empty()),
                 rule_id: Some(rule_id).filter(|s| !s.is_empty()),
@@ -361,7 +361,7 @@ impl ExternalEngine {
                 severity: rule.severity.clone(),
                 title: rule.title.clone(),
                 description: format!(
-                    "{} Matched on an imported alert, not on bytes AgentDFIR read: {}",
+                    "{} Matched on an imported alert, not on bytes dfir-AI read: {}",
                     rule.description.trim(),
                     trim_str(&rec.detection, 300)
                 )
@@ -371,7 +371,7 @@ impl ExternalEngine {
                 status: STATE_UNKNOWN.into(),
                 endpoint_corroboration: STATE_UNKNOWN.into(),
                 source_kind: Some("external_alert".into()),
-                proof_grade: Some(agentdfir_schema::PROOF_EXTERNAL_UNVERIFIED.into()),
+                proof_grade: Some(dfir_ai_schema::PROOF_EXTERNAL_UNVERIFIED.into()),
                 attribution: Some(unknown_attribution()),
                 mitre_atlas: rule.mitre_atlas.clone(),
                 mitre_attack: rule.mitre_attack.clone(),
@@ -517,7 +517,7 @@ fn event_identity(rec: &Record) -> String {
 }
 
 fn raw_digest(rec: &Record) -> String {
-    use agentdfir_endpoint::sha256_hex;
+    use dfir_ai_endpoint::sha256_hex;
     let mut s = format!("{} \0 {} \0", rec.host, rec.time);
     if rec.raw.is_empty() {
         s.push_str(&format!(
@@ -647,7 +647,7 @@ pub fn new_external_engine(packs: &[Pack], opts: ExternalOptions) -> ExternalEng
     engine
 }
 
-/// Go-named alias for [`new_external_engine`].
+/// Go-style alias for [`new_external_engine`].
 #[allow(non_snake_case)]
 pub fn NewExternalEngine(packs: &[Pack], opts: ExternalOptions) -> ExternalEngine {
     new_external_engine(packs, opts)
@@ -696,7 +696,7 @@ pub fn evaluate_external(recs: &[Record], packs: &[Pack], opts: ExternalOptions)
     res
 }
 
-/// Go-named alias for [`evaluate_external`].
+/// Go-style alias for [`evaluate_external`].
 #[allow(non_snake_case)]
 pub fn EvaluateExternal(recs: &[Record], packs: &[Pack], opts: ExternalOptions) -> ExternalResult {
     evaluate_external(recs, packs, opts)
@@ -705,7 +705,7 @@ pub fn EvaluateExternal(recs: &[Record], packs: &[Pack], opts: ExternalOptions) 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use agentdfir_rulepack::{FieldCond, Logsource, Match, Pack, Rule};
+    use dfir_ai_rulepack::{FieldCond, Logsource, Match, Pack, Rule};
 
     fn fields_rule(id: &str, product: &str, field: &str, value: &str) -> Rule {
         Rule {

@@ -1,5 +1,5 @@
 [package]
-name = "agentdfir-custody"
+name = "dfir-ai-custody"
 version = "0.2.0"
 edition.workspace = true
 license.workspace = true
@@ -9,6 +9,6 @@ serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 sha2.workspace = true
-agentdfir-hashchain = { path = "../hashchain" }
-agentdfir-casepkg = { path = "../casepkg" }
-agentdfir-version = { path = "../version" }
+dfir-ai-hashchain = { path = "../hashchain" }
+dfir-ai-casepkg = { path = "../casepkg" }
+dfir-ai-version = { path = "../version" }

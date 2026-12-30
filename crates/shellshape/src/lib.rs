@@ -1,9 +1,9 @@
-//! Shell-shape helpers ported from `.upstream/internal/shellshape`.
+//! Shell-shape helpers ported from `.reference/internal/shellshape`.
 //!
 //! Answers shape questions about a shell command line that several detection
 //! rules share: what the shell would actually run once heredoc bodies and
 //! quoted strings are set aside, which paths are scratch space, and which
-//! evidence paths belong to agentdfir itself.
+//! evidence paths belong to dfir-ai itself.
 //!
 //! Rules that match a verb or a pipe anywhere in the line saw `curl … | sh`
 //! inside a `git commit -m "…"` message, a URL inside a Python docstring
@@ -50,7 +50,7 @@ pub struct Stage {
 
 /// Split a command line into stages.
 ///
-/// Unlike the Go original, splitting is quote- and escape-aware: separators
+/// Unlike the original Go implementation, splitting is quote- and escape-aware: separators
 /// inside single- or double-quoted strings (and escaped characters) do not
 /// split, and heredoc bodies are consumed whole — a `;` or `|` inside a
 /// heredoc body is data, not a stage boundary. Heredoc bodies are kept as
@@ -350,7 +350,7 @@ fn shell_dash_c(prefix: &str) -> bool {
 
 /// Expand `$VAR` / `${VAR}` in `cmd` from `env`, in the order given.
 ///
-/// Only the forms the Go original substituted are handled: `${VAR}`,
+/// Only the forms the original Go implementation substituted are handled: `${VAR}`,
 /// `$VAR/` (path prefix), `$VAR ` (followed by a space) and a trailing
 /// `$VAR`. A bare `$VAR` followed by any other character is left alone.
 /// Entries whose value contains `$` are skipped, so a value that itself
@@ -484,7 +484,7 @@ pub fn is_scratch_path(p: &str) -> bool {
     l.starts_with("/tmp") || l.ends_with("/dist") || l.ends_with("/build")
 }
 
-/// Report whether an evidence path belongs to agentdfir's own rules, fixtures
+/// Report whether an evidence path belongs to dfir-ai's own rules, fixtures
 /// or development, where the phrases and markers the rules look for appear
 /// because someone was writing the rule.
 pub fn self_referential_path(p: &str) -> bool {
@@ -499,7 +499,7 @@ pub fn self_referential_path(p: &str) -> bool {
         "/fixtures/",
         "/testdata/",
         "_test.",
-        "agentdfir",
+        "dfir-ai",
         "runwall",
     ] {
         if l.contains(frag) {
@@ -525,7 +525,7 @@ pub fn download_then_execute(cmd: &str) -> bool {
         if v == "curl" || v == "wget" {
             for (i, a) in f.iter().enumerate() {
                 match *a {
-                    // `&&` binds tighter than `||` in the Go original:
+                    // `&&` binds tighter than `||` in the original Go implementation:
                     // -O counts only for wget here.
                     "-o" | "--output" => {
                         if i + 1 < f.len() {
@@ -1018,7 +1018,7 @@ mod tests {
         assert!(is_scratch_path("/home/u/proj/build"));
         assert!(!is_scratch_path("/home/u/.claude.json"));
         assert!(self_referential_path(
-            "/home/u/AgentDFIR/internal/rules/x.go"
+            "/home/u/dfir-AI/internal/rules/x.go"
         ));
         assert!(self_referential_path("/home/u/proj/testdata/fixture"));
         assert!(self_referential_path("/home/u/proj/foo_test.go"));

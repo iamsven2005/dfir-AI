@@ -1,4 +1,4 @@
-//! Helpers ported from `.upstream/internal/detect`: credential
+//! Helpers ported from `.reference/internal/detect`: credential
 //! patterns / fingerprints / masking, sensitive paths, shell-shape
 //! predicates, and injection phrases. The existing `builtin_rules` /
 //! `detect_events` engine in `lib.rs` is untouched.

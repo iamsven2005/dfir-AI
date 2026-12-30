@@ -3,7 +3,7 @@
 //! reached out to. Deterministic regex extraction; never resolves or
 //! contacts anything.
 //!
-//! Ported from `.upstream/internal/netdest/{netdest,category}.go`.
+//! Ported from `.reference/internal/netdest/{netdest,category}.go`.
 //! The Go code depends on `shellshape` (`Strip`/`ExpandVars`/`Stages`/
 //! `Verb`); the Rust `shellshape` crate does not yet expose those, so the
 //! helpers are ported privately here with identical semantics.

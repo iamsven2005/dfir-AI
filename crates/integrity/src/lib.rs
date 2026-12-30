@@ -13,19 +13,19 @@
 //! rather than re-deriving them, so a swapped blob stays detectable by any
 //! later verify.
 //!
-//! Ported from `.upstream/internal/integrity`. The Rust `store` crate is
+//! Ported from `.reference/internal/integrity`. The Rust `store` crate is
 //! a content-addressed blob store, not the Go anchor store, so the machine
-//! key and anchor log live here, in the AgentDFIR home
-//! (`AGENTDFIR_HOME`, else `LOCALAPPDATA\AgentDFIR` on Windows or
-//! `~/.agentdfir`).
+//! key and anchor log live here, in the dfir-AI home
+//! (`DFIR_AI_HOME`, else `LOCALAPPDATA\dfir-AI` on Windows or
+//! `~/.dfir-ai`).
 
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use agentdfir_casepkg::{read_case_info, verify, Builder, CasePkgError, VerifyResult};
-use agentdfir_hashchain::{append_chain, verify_chain, HashChainError};
-use agentdfir_seal::{self as seal, SealError};
+use dfir_ai_casepkg::{read_case_info, verify, Builder, CasePkgError, VerifyResult};
+use dfir_ai_hashchain::{append_chain, verify_chain, HashChainError};
+use dfir_ai_seal::{self as seal, SealError};
 use ed25519_dalek::SigningKey;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -36,7 +36,7 @@ pub const VERIFIED: &str = "verified";
 pub const UNSIGNED: &str = "unsigned";
 pub const FAILED: &str = "FAILED";
 
-pub const ENV_HOME: &str = "AGENTDFIR_HOME";
+pub const ENV_HOME: &str = "DFIR_AI_HOME";
 const KEYS_DIR: &str = "keys";
 const SEAL_KEY: &str = "seal.ed25519";
 const SEAL_PUB: &str = "seal.ed25519.pub";
@@ -292,7 +292,7 @@ pub fn finish(
     Ok(out)
 }
 
-/// What `agentdfir verify` found: the package verification and the
+/// What `dfir-ai verify` found: the package verification and the
 /// signature result, with every problem in `package.problems`.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Check {
@@ -301,7 +301,7 @@ pub struct Check {
     pub sig_err: Option<String>,
 }
 
-/// Run the full `agentdfir verify` check: every sealed file and blob
+/// Run the full `dfir-ai verify` check: every sealed file and blob
 /// re-hashed, content addresses, both hash chains, and SEAL.sig (pinned to
 /// `pubkey` when one is given).
 ///
@@ -310,7 +310,7 @@ pub struct Check {
 /// recorded the key it was sealed for. Deleting SEAL.sig is otherwise a
 /// silent downgrade from "signed" to "unsigned". A valid signature by a
 /// different key is not a problem here unless a key is pinned, because
-/// `agentdfir sign` legitimately re-signs a package; `check_prior`, which
+/// `dfir-ai sign` legitimately re-signs a package; `check_prior`, which
 /// guards adding a round, is stricter.
 pub fn verify_package(pkg: &Path, pubkey: Option<&str>) -> Result<Check, IntegrityError> {
     let res = verify(pkg, true)?;
@@ -398,13 +398,13 @@ fn home() -> Result<PathBuf, IntegrityError> {
     }
     if let Ok(local) = std::env::var("LOCALAPPDATA") {
         if !local.is_empty() {
-            return Ok(PathBuf::from(local).join("AgentDFIR"));
+            return Ok(PathBuf::from(local).join("dfir-AI"));
         }
     }
     let home = std::env::var("HOME")
         .or_else(|_| std::env::var("USERPROFILE"))
         .map_err(|_| IntegrityError::msg("no home directory"))?;
-    Ok(PathBuf::from(home).join(".agentdfir"))
+    Ok(PathBuf::from(home).join(".dfir-ai"))
 }
 
 /// This machine's sealing key, creating it on first use.
@@ -442,7 +442,7 @@ fn check_key_file(path: &Path) -> Result<(), IntegrityError> {
 }
 
 /// Append a sealed round to the anchor log, a hash chain of its own in
-/// the AgentDFIR home.
+/// the dfir-AI home.
 pub fn record_anchor(a: &Anchor) -> Result<(), IntegrityError> {
     let path = home()?.join(ANCHOR_FILE);
     if let Some(parent) = path.parent() {
@@ -568,11 +568,11 @@ fn rfc3339_utc(t: SystemTime) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use agentdfir_casepkg::{ArtifactRecord, Builder, CaseInfo};
+    use dfir_ai_casepkg::{ArtifactRecord, Builder, CaseInfo};
     use std::sync::atomic::{AtomicU64, Ordering};
     use std::sync::Mutex;
 
-    // AGENTDFIR_HOME is process-global; serialize tests that set it.
+    // DFIR_AI_HOME is process-global; serialize tests that set it.
     static HOME_LOCK: Mutex<()> = Mutex::new(());
 
     fn unique_root(tag: &str) -> PathBuf {
@@ -583,7 +583,7 @@ mod tests {
             .map(|d| d.as_nanos())
             .unwrap_or(0);
         let dir = std::env::temp_dir().join(format!(
-            "agentdfir-integrity-{tag}-{}-{n}-{nanos}",
+            "dfir-ai-integrity-{tag}-{}-{n}-{nanos}",
             std::process::id()
         ));
         std::fs::create_dir_all(&dir).unwrap();
@@ -634,7 +634,7 @@ mod tests {
     fn new_case() -> (std::sync::MutexGuard<'static, ()>, PathBuf, PathBuf) {
         let guard = set_home();
         let root = unique_root("case");
-        let pkg = root.join("c.adfir");
+        let pkg = root.join("c.dfirai");
         let sealed = round(&root, &pkg, "one\n", None);
         assert!(sealed.signed && sealed.anchored, "{sealed:?}");
         (guard, root, pkg)
@@ -827,7 +827,7 @@ mod tests {
     fn apply_logs_prior_integrity_check() {
         let _guard = set_home();
         let root = unique_root("apply");
-        let pkg = root.join("c.adfir");
+        let pkg = root.join("c.dfirai");
         let mut b = Builder::new(&pkg, "CASE-1", CaseInfo::default()).unwrap();
         let p = Prior {
             status: UNSIGNED.to_string(),

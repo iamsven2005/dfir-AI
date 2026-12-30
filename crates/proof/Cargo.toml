@@ -1,5 +1,5 @@
 [package]
-name = "agentdfir-proof"
+name = "dfir-ai-proof"
 version = "0.2.0"
 edition.workspace = true
 license.workspace = true
@@ -9,13 +9,13 @@ serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
 regex = "1"
-agentdfir-schema = { path = "../schema" }
-agentdfir-correlate = { path = "../correlate" }
-agentdfir-endpoint = { path = "../endpoint" }
-agentdfir-lineage = { path = "../lineage" }
-agentdfir-casepkg = { path = "../casepkg" }
-agentdfir-detect = { path = "../detect" }
-agentdfir-sanitize = { path = "../sanitize" }
-agentdfir-analysis = { path = "../analysis" }
-agentdfir-overlay = { path = "../overlay" }
-agentdfir-version = { path = "../version" }
+dfir-ai-schema = { path = "../schema" }
+dfir-ai-correlate = { path = "../correlate" }
+dfir-ai-endpoint = { path = "../endpoint" }
+dfir-ai-lineage = { path = "../lineage" }
+dfir-ai-casepkg = { path = "../casepkg" }
+dfir-ai-detect = { path = "../detect" }
+dfir-ai-sanitize = { path = "../sanitize" }
+dfir-ai-analysis = { path = "../analysis" }
+dfir-ai-overlay = { path = "../overlay" }
+dfir-ai-version = { path = "../version" }

@@ -1,6 +1,6 @@
-# AgentDFIR Go → Rust Conversion — Complete
+# dfir-AI Go → Rust Conversion — Complete
 
-Upstream: `efij/AgentDFIR` (module `github.com/efij/AgentDFIR/v5`, 830 Go files, 70+ `internal/` packages).
+Upstream: `efij/dfir-AI` (module `github.com/efij/dfir-AI/v5`, 830 Go files, 70+ `internal/` packages).
 
 ## Result
 
@@ -12,7 +12,7 @@ new `abliteration-detector` crate. 89 crates, all tests passing,
 
 | Go package | Rust crate |
 |---|---|
-| `cmd/agentdfir` | `crates/cli` |
+| `cmd/dfir-ai` | `crates/cli` |
 | `internal/accountability` | `crates/accountability` |
 | `internal/accounts` | `crates/accounts` |
 | `internal/agentcli` | `crates/agentcli` |
@@ -123,14 +123,14 @@ new `abliteration-detector` crate. 89 crates, all tests passing,
   shellshape, toolargs, fingerprint, integrity, unpack, live,
   realtime, repro, rulepack, productpack, supportpkg, schema,
   recorder, watch, progress, verify-crate, version-crate).
-- `.upstream/` is the reference clone used for this audit.
+- `.reference/` is the reference clone used for this audit.
 
 ## Production hardening
 
 Added in the hardening pass (status as of 2026-12-28; see `RELEASE.md`
 for the full checklist and verdict):
 
-- **Integration test** — `crates/cli/tests/adfir_roundtrip.rs` and
+- **Integration test** — `crates/cli/tests/dfirai_roundtrip.rs` and
   `tests/integration/go_rust_roundtrip.sh` (Go↔Rust round-trip).
   Status: *done* — `go_rust_roundtrip.sh` passes ALL PASS (Go 1.27.5
   builds the package, Rust `verify` passes, `analyze` matches the

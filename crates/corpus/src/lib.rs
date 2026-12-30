@@ -1,6 +1,6 @@
 //! The measurement harness for detection precision.
 //!
-//! Port of `.upstream/internal/corpus`. A corpus case is a directory of
+//! Port of `.reference/internal/corpus`. A corpus case is a directory of
 //! files that get collected into a real sealed package and analysed by
 //! the real pipeline — not a mocked one — with an expectation attached:
 //!
@@ -12,9 +12,9 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use agentdfir_casepkg::{ArtifactRecord, Builder, CaseInfo};
-use agentdfir_collector::{self, CollectError, FileSpec, Ingest, Options as CollectOptions};
-use agentdfir_products::{self, ManifestEntry};
+use dfir_ai_casepkg::{ArtifactRecord, Builder, CaseInfo};
+use dfir_ai_collector::{self, CollectError, FileSpec, Ingest, Options as CollectOptions};
+use dfir_ai_products::{self, ManifestEntry};
 use sha2::{Digest, Sha256};
 use thiserror::Error;
 
@@ -27,13 +27,13 @@ pub enum CorpusError {
     #[error("json error: {0}")]
     Json(#[from] serde_json::Error),
     #[error("casepkg error: {0}")]
-    CasePkg(#[from] agentdfir_casepkg::CasePkgError),
+    CasePkg(#[from] dfir_ai_casepkg::CasePkgError),
     #[error("collector error: {0}")]
     Collect(#[from] CollectError),
     #[error("products error: {0}")]
-    Products(#[from] agentdfir_products::ProductsError),
+    Products(#[from] dfir_ai_products::ProductsError),
     #[error("aiexport error: {0}")]
-    AiExport(#[from] agentdfir_aiexport::AiExportError),
+    AiExport(#[from] dfir_ai_aiexport::AiExportError),
     #[error("{0}")]
     Msg(String),
 }
@@ -227,11 +227,11 @@ pub fn build_package(
 
 fn collect_products(b: &mut Builder, c: &Case) -> Result<(), CorpusError> {
     for pid in c.product_ids() {
-        let man = agentdfir_products::manifest_for(&pid)?;
+        let man = dfir_ai_products::manifest_for(&pid)?;
         let Some(man) = man else {
             return Err(CorpusError::Msg(format!("product {pid}: no manifest")));
         };
-        let prod = agentdfir_products::by_id(&pid)?;
+        let prod = dfir_ai_products::by_id(&pid)?;
         let Some(prod) = prod else {
             return Err(CorpusError::Msg(format!("product {pid}: no definition")));
         };
@@ -242,7 +242,7 @@ fn collect_products(b: &mut Builder, c: &Case) -> Result<(), CorpusError> {
                 .join(prod.config_dirs[0].replace('/', std::path::MAIN_SEPARATOR_STR))
         };
         let mut adapter = BuilderIngest { builder: b };
-        agentdfir_collector::run(
+        dfir_ai_collector::run(
             &mut adapter,
             &man,
             CollectOptions {
@@ -256,9 +256,9 @@ fn collect_products(b: &mut Builder, c: &Case) -> Result<(), CorpusError> {
     }
     // IDE extensions, for the cases that carry an editor profile.
     if !c.product_ids().iter().any(|p| p == "ide-extensions") {
-        if let Some(ext) = agentdfir_products::manifest_for("ide-extensions")? {
+        if let Some(ext) = dfir_ai_products::manifest_for("ide-extensions")? {
             let mut adapter = BuilderIngest { builder: b };
-            agentdfir_collector::run(
+            dfir_ai_collector::run(
                 &mut adapter,
                 &ext,
                 CollectOptions {
@@ -289,7 +289,7 @@ fn ingest_export(b: &mut Builder, c: &Case) -> Result<(), CorpusError> {
     let _ = std::fs::remove_dir_all(&tmp);
     std::fs::create_dir_all(&tmp)?;
     let src = c.dir.join("export");
-    let sum = Sha256::digest(format!("agentdfir corpus {}", c.name).as_bytes());
+    let sum = Sha256::digest(format!("dfir-ai corpus {}", c.name).as_bytes());
     let hex: String = sum.iter().map(|x| format!("{x:02x}")).collect();
     let secret = format!("ghp_{}", &hex[..36]);
     let mut stack = vec![src.clone()];
@@ -315,9 +315,9 @@ fn ingest_export(b: &mut Builder, c: &Case) -> Result<(), CorpusError> {
             }
         }
     }
-    let pl = agentdfir_aiexport::plan_tree(
+    let pl = dfir_ai_aiexport::plan_tree(
         &tmp.to_string_lossy(),
-        agentdfir_aiexport::PlanMode::All,
+        dfir_ai_aiexport::PlanMode::All,
         None,
     )?;
     if !pl.found() {
@@ -339,7 +339,7 @@ fn ingest_export(b: &mut Builder, c: &Case) -> Result<(), CorpusError> {
         })
         .collect();
     let mut adapter = BuilderIngest { builder: b };
-    agentdfir_collector::ingest_files(
+    dfir_ai_collector::ingest_files(
         &mut adapter,
         &specs,
         CollectOptions {
@@ -376,8 +376,8 @@ struct BuilderIngest<'a> {
 impl Ingest for BuilderIngest<'_> {
     fn ingest(
         &mut self,
-        _artifact: agentdfir_collector::CollectedArtifact,
-        record: agentdfir_collector::ArtifactRecord,
+        _artifact: dfir_ai_collector::CollectedArtifact,
+        record: dfir_ai_collector::ArtifactRecord,
     ) -> Result<(), CollectError> {
         let tmp = std::env::temp_dir().join(format!(
             "corpus-ingest-{}-{}",
@@ -388,27 +388,27 @@ impl Ingest for BuilderIngest<'_> {
                 .unwrap_or(0)
         ));
         let result = std::fs::copy(&record.source_path, &tmp)
-            .map_err(agentdfir_collector::io_error)
+            .map_err(dfir_ai_collector::io_error)
             .and_then(|_| {
                 self.builder
                     .ingest_file(&tmp, to_casepkg_record(record))
                     .map_err(|e| {
-                        agentdfir_collector::io_error(std::io::Error::other(e.to_string()))
+                        dfir_ai_collector::io_error(std::io::Error::other(e.to_string()))
                     })
             });
         let _ = std::fs::remove_file(&tmp);
         result
     }
 
-    fn record(&mut self, record: agentdfir_collector::ArtifactRecord) -> Result<(), CollectError> {
+    fn record(&mut self, record: dfir_ai_collector::ArtifactRecord) -> Result<(), CollectError> {
         let pending = self.builder.prepare_record(to_casepkg_record(record));
         self.builder
             .commit_pending(pending)
-            .map_err(|e| agentdfir_collector::io_error(std::io::Error::other(e.to_string())))
+            .map_err(|e| dfir_ai_collector::io_error(std::io::Error::other(e.to_string())))
     }
 }
 
-fn to_casepkg_record(r: agentdfir_collector::ArtifactRecord) -> ArtifactRecord {
+fn to_casepkg_record(r: dfir_ai_collector::ArtifactRecord) -> ArtifactRecord {
     ArtifactRecord {
         artifact_id: r.artifact_id,
         source_path: r.source_path,
@@ -494,9 +494,9 @@ mod tests {
             .iter()
             .find(|c| c.kind == "benign" && c.collect.is_empty())
             .expect("a plain benign case");
-        let pkg = dst.join("case.adfir");
+        let pkg = dst.join("case.dfirai");
         build_package(c, &pkg, "CORPUS-TEST", "corpus").unwrap();
-        let man = agentdfir_casepkg::read_manifest(&pkg).unwrap();
+        let man = dfir_ai_casepkg::read_manifest(&pkg).unwrap();
         assert!(!man.artifacts.is_empty(), "package has no artifacts");
         let _ = std::fs::remove_dir_all(&dst);
     }
@@ -510,9 +510,9 @@ mod tests {
             .iter()
             .find(|c| c.collect == COLLECT_AI_EXPORT)
             .expect("an ai-export case");
-        let pkg = dst.join("case.adfir");
+        let pkg = dst.join("case.dfirai");
         build_package(c, &pkg, "CORPUS-EXPORT", "corpus").unwrap();
-        let man = agentdfir_casepkg::read_manifest(&pkg).unwrap();
+        let man = dfir_ai_casepkg::read_manifest(&pkg).unwrap();
         assert!(!man.artifacts.is_empty());
         let _ = std::fs::remove_dir_all(&dst);
     }

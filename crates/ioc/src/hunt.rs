@@ -1,4 +1,4 @@
-//! Port of `.upstream/internal/ioc/hunt.go` and `lockfile.go`: evaluates
+//! Port of `.reference/internal/ioc/hunt.go` and `lockfile.go`: evaluates
 //! incidents against events, MCP inventory, editor extensions, endpoint and
 //! external log records, and a directory walk (lockfiles, installed files
 //! and shell rc files).
@@ -140,7 +140,7 @@ pub struct Inputs {
     #[serde(default)]
     pub path: Option<PathBuf>, // directory to walk for lockfiles, files, rc files
     #[serde(default)]
-    pub simulated: bool, // case built by `agentdfir simulate`
+    pub simulated: bool, // case built by `dfir-ai simulate`
     #[serde(default)]
     pub raw_transcripts: bool, // accepted, currently no effect (see module docs)
 }
@@ -521,7 +521,7 @@ pub fn hunt_incidents(incs: &[Incident], in_: &Inputs) -> Vec<Verdict> {
         v.hits.sort_by_key(|h| std::cmp::Reverse(sev_rank(h)));
         if !v.hits.is_empty() && in_.simulated {
             v.status = "SIMULATED".into();
-            v.reason = "indicators found in a case built by `agentdfir simulate`; synthetic, not a compromise".into();
+            v.reason = "indicators found in a case built by `dfir-ai simulate`; synthetic, not a compromise".into();
         } else if !v.hits.is_empty() {
             v.status = "HIT".into();
             v.reason = format!("{} indicator(s) seen", v.hits.len());
@@ -1951,7 +1951,7 @@ mod tests {
 
     #[test]
     fn walk_lockfiles_and_rc() {
-        let dir = std::env::temp_dir().join(format!("agentdfir-ioc-walk-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfir-ai-ioc-walk-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let write = |p: &str, s: &str| {
             let full = dir.join(p);
@@ -2010,7 +2010,7 @@ mod tests {
 
     #[test]
     fn walk_path_prefix_fragment() {
-        let dir = std::env::temp_dir().join(format!("agentdfir-ioc-prefix-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfir-ai-ioc-prefix-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("tmp")).unwrap();
         std::fs::write(dir.join("tmp/artex-probe-12345"), b"x").unwrap();

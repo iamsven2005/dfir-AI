@@ -1,6 +1,6 @@
 //! Package-level analysis: the one place a case package gets analyzed.
 //!
-//! Port of `.upstream/internal/analysis`. `run` executes the stages in
+//! Port of `.reference/internal/analysis`. `run` executes the stages in
 //! order — normalize (load the overlay), second witness (shell history and
 //! endpoint logs), detections, rule packs, MCP audit, incident hunt,
 //! supply chain, provenance, attack chains — and writes one consistent
@@ -11,7 +11,7 @@
 //! Rust ports of some Go helpers are stubs (`normalize::Status`,
 //! `repro::Manifest`, `gaps::Input`, `lineage::Input`, `supplychain::Build`,
 //! `mcpaudit::ScanPackage`, `provenance::Run`), so this module carries the
-//! local input/manifest types the Go originals defined and uses the
+//! local input/manifest types the original Go implementations defined and uses the
 //! available crate APIs directly.
 
 use std::collections::{BTreeMap, HashSet};
@@ -19,27 +19,27 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use agentdfir_casepkg::{self as casepkg, CaseInfo, Manifest};
-use agentdfir_correlate::{
+use dfir_ai_casepkg::{self as casepkg, CaseInfo, Manifest};
+use dfir_ai_correlate::{
     self as correlate, EndpointOptions, EndpointResult, ExternalOptions, ShellHistoryAdapter,
 };
-use agentdfir_detect::{self as detect, builtin_rules, detect_events, Severity};
-use agentdfir_endpoint::{self as endpoint, Format, Record};
-use agentdfir_extinv::{self as extinv, ExternalInventory};
-use agentdfir_fingerprint::fingerprint;
-use agentdfir_gaps::{self as gaps, Gap};
-use agentdfir_ioc::{self as ioc, ExtRef, Incident, Inputs, PkgRef, Verdict};
-use agentdfir_lineage::{self as lineage, LineageGraph};
-use agentdfir_mcpaudit::{self as mcpaudit, audit_servers, parse_mcp_config, McpServer};
-use agentdfir_overlay as overlay;
-use agentdfir_rulepack::{self as rulepack, Hit, Pack, PackSource};
-use agentdfir_schema::{self as schema, Event, Finding};
-use agentdfir_supplychain::{self as supplychain, Component, SupplyFinding};
-use agentdfir_verify as verify;
-use agentdfir_version::VERSION;
+use dfir_ai_detect::{self as detect, builtin_rules, detect_events, Severity};
+use dfir_ai_endpoint::{self as endpoint, Format, Record};
+use dfir_ai_extinv::{self as extinv, ExternalInventory};
+use dfir_ai_fingerprint::fingerprint;
+use dfir_ai_gaps::{self as gaps, Gap};
+use dfir_ai_ioc::{self as ioc, ExtRef, Incident, Inputs, PkgRef, Verdict};
+use dfir_ai_lineage::{self as lineage, LineageGraph};
+use dfir_ai_mcpaudit::{self as mcpaudit, audit_servers, parse_mcp_config, McpServer};
+use dfir_ai_overlay as overlay;
+use dfir_ai_rulepack::{self as rulepack, Hit, Pack, PackSource};
+use dfir_ai_schema::{self as schema, Event, Finding};
+use dfir_ai_supplychain::{self as supplychain, Component, SupplyFinding};
+use dfir_ai_verify as verify;
+use dfir_ai_version::VERSION;
 use serde::{Deserialize, Serialize};
 
-pub const SIMULATED_MARKER: &str = ".agentdfir-simulated";
+pub const SIMULATED_MARKER: &str = ".dfir-ai-simulated";
 pub const RECEIPT_FORMAT: &str = "pipelock-receipt";
 pub const COVERAGE_FILE: &str = "coverage.json";
 pub const LINEAGE_FILE: &str = "lineage.json";
@@ -124,7 +124,7 @@ pub struct RunResult {
     #[serde(default)]
     pub packs: Vec<PackSource>,
     #[serde(default)]
-    pub witness: Option<agentdfir_witness::WitnessResult>,
+    pub witness: Option<dfir_ai_witness::WitnessResult>,
     #[serde(default)]
     pub groups: usize,
     #[serde(default)]
@@ -137,7 +137,7 @@ pub struct Meta {
     #[serde(default)]
     pub events: usize,
     #[serde(default)]
-    pub agentdfir_version: String,
+    pub dfir_ai_version: String,
     #[serde(default)]
     pub analysis_fingerprint: String,
     #[serde(default)]
@@ -169,11 +169,11 @@ pub struct Meta {
 }
 
 fn analysis_fingerprint() -> String {
-    fingerprint(format!("agentdfir-analysis\0{VERSION}").as_bytes())
+    fingerprint(format!("dfir-ai-analysis\0{VERSION}").as_bytes())
 }
 
 fn parse_fingerprint() -> String {
-    fingerprint(format!("agentdfir-parse\0{VERSION}").as_bytes())
+    fingerprint(format!("dfir-ai-parse\0{VERSION}").as_bytes())
 }
 
 /// Identify everything in the sealed zone analysis reads, by content
@@ -247,18 +247,18 @@ pub fn stale_reason(pkg: &Path) -> String {
         return "no analysis metadata".into();
     };
     if meta.analysis_fingerprint.is_empty() {
-        if !meta.agentdfir_version.is_empty() {
+        if !meta.dfir_ai_version.is_empty() {
             return format!(
-                "analysis was produced by agentdfir {}",
-                meta.agentdfir_version
+                "analysis was produced by dfir-ai {}",
+                meta.dfir_ai_version
             );
         }
         return "analysis metadata carries no fingerprint".into();
     }
     if meta.analysis_fingerprint != analysis_fingerprint() {
         return format!(
-            "analysis code changed since agentdfir {} produced these results",
-            meta.agentdfir_version
+            "analysis code changed since dfir-ai {} produced these results",
+            meta.dfir_ai_version
         );
     }
     if let Ok(man) = casepkg::read_manifest(pkg) {
@@ -318,7 +318,7 @@ pub fn ensure(pkg: &Path, log: Option<LogFn>) -> Result<Option<RunResult>, Strin
     };
     if let Some(l) = &mut o.log {
         l(&format!(
-            "Re-running analysis with agentdfir {VERSION}: {why}."
+            "Re-running analysis with dfir-ai {VERSION}: {why}."
         ));
     }
     run(pkg, o).map(Some)
@@ -375,7 +375,7 @@ pub struct GapsInput {
     #[serde(default)]
     pub case_info: Option<CaseInfo>,
     #[serde(default)]
-    pub witness: Option<agentdfir_witness::WitnessResult>,
+    pub witness: Option<dfir_ai_witness::WitnessResult>,
 }
 
 /// Assemble what coverage is computed from; `None` arguments load from
@@ -445,7 +445,7 @@ pub fn lineage_input(
     if let Some(ev) = in_.events.first() {
         let path = ev.source_logical_path.clone().unwrap_or_default();
         let product = ev.product.clone().unwrap_or_default();
-        in_.account = Some(agentdfir_accounts::key_for_path(&path, &product));
+        in_.account = Some(dfir_ai_accounts::key_for_path(&path, &product));
     }
     in_
 }
@@ -885,7 +885,7 @@ fn supply_finding_to_schema(f: &SupplyFinding) -> Finding {
     }
 }
 
-fn chain_finding_to_schema(f: &agentdfir_chain::ChainFinding) -> Finding {
+fn chain_finding_to_schema(f: &dfir_ai_chain::ChainFinding) -> Finding {
     Finding {
         rule_id: f.chain_id.clone(),
         severity: f.severity.clone(),
@@ -1406,7 +1406,7 @@ pub fn run(pkg: &Path, mut o: Options) -> Result<RunResult, String> {
 
     // ---- 6. provenance: attribute instruction-file lines to the writes
     // that produced them, from the normalized events above.
-    match agentdfir_provenance::run(pkg, &events, "") {
+    match dfir_ai_provenance::run(pkg, &events, "") {
         Ok(report) => {
             res.provenance = report.files.len();
             findings.extend(report.findings.iter().map(|f| {
@@ -1452,8 +1452,8 @@ pub fn run(pkg: &Path, mut o: Options) -> Result<RunResult, String> {
     }
 
     // ---- 7. attack chains.
-    let chains = agentdfir_chain::builtin_chains();
-    let chain_findings = agentdfir_chain::match_chains(&detect_events_, &detected, &chains);
+    let chains = dfir_ai_chain::builtin_chains();
+    let chain_findings = dfir_ai_chain::match_chains(&detect_events_, &detected, &chains);
     res.chains = chain_findings.len();
     findings.extend(chain_findings.iter().map(chain_finding_to_schema));
     o.logf(&format!(
@@ -1510,7 +1510,7 @@ pub fn run(pkg: &Path, mut o: Options) -> Result<RunResult, String> {
 
     let meta = Meta {
         events: res.events,
-        agentdfir_version: VERSION.into(),
+        dfir_ai_version: VERSION.into(),
         analysis_fingerprint: analysis_fingerprint(),
         overlay_build: String::new(),
         inputs_digest: inputs_digest.clone(),
@@ -1553,10 +1553,10 @@ pub fn run(pkg: &Path, mut o: Options) -> Result<RunResult, String> {
 
     // Derived event index (best effort).
     if let Ok(man) = casepkg::read_manifest(pkg) {
-        let entries: Vec<agentdfir_index::IndexEntry> = man
+        let entries: Vec<dfir_ai_index::IndexEntry> = man
             .current()
             .iter()
-            .map(|a| agentdfir_index::IndexEntry {
+            .map(|a| dfir_ai_index::IndexEntry {
                 id: a.artifact_id.clone(),
                 path: a.logical_path.clone(),
                 sha256: String::new(),
@@ -1564,7 +1564,7 @@ pub fn run(pkg: &Path, mut o: Options) -> Result<RunResult, String> {
             .collect();
         let _ = overlay::write_json(
             &pkg.join("index.json"),
-            &agentdfir_index::build_index(entries),
+            &dfir_ai_index::build_index(entries),
         );
     }
 
@@ -1716,7 +1716,7 @@ pub struct InputInfo {
     #[serde(default)]
     pub case_id: String,
     #[serde(default)]
-    pub adfir_version: String,
+    pub dfirai_version: String,
     #[serde(default)]
     pub artifacts: usize,
     #[serde(default)]
@@ -1745,9 +1745,9 @@ pub fn build_manifest(
 ) -> AnalysisManifest {
     let mut m = AnalysisManifest {
         schema: "analysis-manifest/v1".into(),
-        spec: "agentdfir".into(),
+        spec: "dfir-ai".into(),
         tool: ToolInfo {
-            name: "agentdfir".into(),
+            name: "dfir-ai".into(),
             version: VERSION.into(),
             analysis_fingerprint: analysis_fingerprint(),
             parse_fingerprint: parse_fingerprint(),
@@ -1787,7 +1787,7 @@ pub fn build_manifest(
     );
     if let Ok(man) = casepkg::read_manifest(pkg) {
         m.input.case_id = man.case_id.clone();
-        m.input.adfir_version = man.adfir_version.clone();
+        m.input.dfirai_version = man.dfirai_version.clone();
         m.input.artifacts = man.current().len();
     }
     if reused >= 0 {
@@ -1801,7 +1801,7 @@ pub fn build_manifest(
     m
 }
 
-// Go-named aliases, matching the upstream package surface.
+// Go-style aliases, matching the upstream package surface.
 #[allow(non_snake_case)]
 pub fn Run(pkg: &Path, o: Options) -> Result<RunResult, String> {
     run(pkg, o)
@@ -2019,7 +2019,7 @@ mod tests {
         );
         let mut man = Manifest::default();
         man.artifacts.push(casepkg::ArtifactRecord {
-            logical_path: "profile/.agentdfir-simulated".into(),
+            logical_path: "profile/.dfir-ai-simulated".into(),
             ..Default::default()
         });
         assert!(is_simulated(&man));
@@ -2051,7 +2051,7 @@ mod tests {
         fs::create_dir_all(&dir).unwrap();
         let m = build_manifest(&dir, &Options::default(), &[], &[], "digest", -1, true);
         assert_eq!(m.schema, "analysis-manifest/v1");
-        assert_eq!(m.tool.name, "agentdfir");
+        assert_eq!(m.tool.name, "dfir-ai");
         assert_eq!(m.options.spawn_threshold, 10);
         assert!(m.options.overlay_reused);
         let _ = fs::remove_dir_all(&dir);

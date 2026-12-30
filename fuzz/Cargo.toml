@@ -1,5 +1,5 @@
 [package]
-name = "agentdfir-fuzz"
+name = "dfir-ai-fuzz"
 version = "0.1.0"
 edition = "2021"
 publish = false
@@ -10,9 +10,9 @@ cargo-fuzz = true
 [workspace]
 
 [dependencies]
-agentdfir-abliteration-detector = { path = "../crates/abliteration-detector" }
-agentdfir-diskimage = { path = "../crates/diskimage" }
-agentdfir-normalize = { path = "../crates/normalize" }
+dfir-ai-abliteration-detector = { path = "../crates/abliteration-detector" }
+dfir-ai-diskimage = { path = "../crates/diskimage" }
+dfir-ai-normalize = { path = "../crates/normalize" }
 libfuzzer-sys = "0.4"
 serde_json = "1"
 

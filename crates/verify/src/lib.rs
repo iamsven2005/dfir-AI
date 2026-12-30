@@ -8,14 +8,14 @@
 //! A verifier may move confidence one step and must say why, in a
 //! sentence shown verbatim. Severity is never touched.
 //!
-//! Port of `.upstream/internal/verify/verify.go`. The Rust `schema` and
+//! Port of `.reference/internal/verify/verify.go`. The Rust `schema` and
 //! `catalog` crates are still stubs, so the finding/event shapes and the
 //! building-block rule list are defined here.
 
 use std::collections::HashMap;
 use std::path::Path;
 
-use agentdfir_casepkg::verify_package;
+use dfir_ai_casepkg::verify_package;
 use serde::{Deserialize, Serialize};
 
 /// Confidence levels.
@@ -237,7 +237,7 @@ fn self_referential(f: &Finding, _ev: &[&Event]) -> (i32, &'static str) {
         "testdata",
         "fixtures",
         "_test.",
-        "agentdfir",
+        "dfir-ai",
     ];
     for r in &f.evidence_refs {
         let l = r.to_lowercase();
@@ -459,7 +459,7 @@ pub fn group_by(findings: &[Finding]) -> Vec<Group> {
 
 /// Verify a sealed package: manifest hashes, raw blobs, and the
 /// collection hash chain.
-pub fn verify(pkg: &Path) -> Result<usize, agentdfir_casepkg::CasePkgError> {
+pub fn verify(pkg: &Path) -> Result<usize, dfir_ai_casepkg::CasePkgError> {
     Ok(verify_package(pkg)?.len())
 }
 
@@ -584,7 +584,7 @@ mod tests {
 
     #[test]
     fn empty_package_verifies_zero() {
-        let dir = std::env::temp_dir().join(format!("agentdfir-verify-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfir-ai-verify-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         assert_eq!(verify(&dir).unwrap(), 0);
         let _ = std::fs::remove_dir_all(&dir);

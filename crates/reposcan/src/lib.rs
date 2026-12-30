@@ -1,6 +1,6 @@
 //! Check a repository before an AI agent opens it.
 //!
-//! Port of `.upstream/internal/reposcan`. Read-only and bounded: nothing
+//! Port of `.reference/internal/reposcan`. Read-only and bounded: nothing
 //! in the repository is executed, symlinks are not followed out of the
 //! tree, file sizes are capped, and findings carry at most a short,
 //! secret-masked excerpt — never file contents.
@@ -10,11 +10,11 @@ use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-use agentdfir_decode::{executes_decoded, find_in_command};
-use agentdfir_detect::tool_content_phrase;
-use agentdfir_mcpaudit::{evaluate_project_file, is_project_config, strip_jsonc};
-use agentdfir_netdest::{category_name, is_allowed, is_outbound};
-use agentdfir_schema::{Finding, STATE_OBSERVED, STATE_UNKNOWN};
+use dfir_ai_decode::{executes_decoded, find_in_command};
+use dfir_ai_detect::tool_content_phrase;
+use dfir_ai_mcpaudit::{evaluate_project_file, is_project_config, strip_jsonc};
+use dfir_ai_netdest::{category_name, is_allowed, is_outbound};
+use dfir_ai_schema::{Finding, STATE_OBSERVED, STATE_UNKNOWN};
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;

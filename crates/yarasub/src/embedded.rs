@@ -1,4 +1,4 @@
-// Embedded YARA rules: byte-for-byte copy of .upstream/internal/yarasub/rules.
+// Embedded YARA rules: byte-for-byte copy of .reference/internal/yarasub/rules.
 pub const EMBEDDED_RULES: &[(&str, &str)] = &[
     ("agent-zero.yar", include_str!("../rules/agent-zero.yar")),
     (

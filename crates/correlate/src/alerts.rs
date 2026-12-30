@@ -1,6 +1,6 @@
 //! Receipt verification findings and alert-severity mapping.
 
-use agentdfir_schema::{Finding, STATE_REPORTED};
+use dfir_ai_schema::{Finding, STATE_REPORTED};
 use serde::{Deserialize, Serialize};
 
 /// One receipt verification result (the fields `Receipts` reads).
@@ -60,7 +60,7 @@ pub fn alert_severity(source: &str, s: &str) -> String {
     }
 }
 
-/// Go-named alias for [`alert_severity`].
+/// Go-style alias for [`alert_severity`].
 #[allow(non_snake_case)]
 #[allow(dead_code)]
 pub fn AlertSeverity(source: &str, s: &str) -> String {
@@ -119,7 +119,7 @@ pub fn receipts(rep: &ReceiptReport, ref_: &dyn Fn(usize) -> String) -> Vec<Find
         status: STATE_REPORTED.into(),
         endpoint_corroboration: STATE_REPORTED.into(),
         source_kind: Some("receipt".into()),
-        proof_grade: Some(agentdfir_schema::PROOF_NONE.into()),
+        proof_grade: Some(dfir_ai_schema::PROOF_NONE.into()),
         ..Default::default()
     };
     let _ = &mut summary;
@@ -156,7 +156,7 @@ pub fn receipts(rep: &ReceiptReport, ref_: &dyn Fn(usize) -> String) -> Vec<Find
         status: STATE_REPORTED.into(),
         endpoint_corroboration: STATE_REPORTED.into(),
         source_kind: Some("receipt".into()),
-        proof_grade: Some(agentdfir_schema::PROOF_NONE.into()),
+        proof_grade: Some(dfir_ai_schema::PROOF_NONE.into()),
         mitre_attack: Some("T1565.001".into()),
         false_positive_notes: Some("A key rotated without a key_transition marker, or receipts from two runs concatenated into one file.".into()),
         ..Default::default()
@@ -164,7 +164,7 @@ pub fn receipts(rep: &ReceiptReport, ref_: &dyn Fn(usize) -> String) -> Vec<Find
     out
 }
 
-/// Go-named alias for [`receipts`].
+/// Go-style alias for [`receipts`].
 #[allow(non_snake_case)]
 pub fn Receipts(rep: &ReceiptReport, ref_: &dyn Fn(usize) -> String) -> Vec<Finding> {
     receipts(rep, ref_)

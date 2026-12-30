@@ -697,7 +697,7 @@ mod tests {
     use super::*;
     #[test]
     fn finds_hook_surface() {
-        let dir = std::env::temp_dir().join(format!("agentdfir-repo-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfir-ai-repo-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("hook.sh"), "#!/bin/sh").unwrap();
         let findings = scan_repo(&dir);
@@ -838,7 +838,7 @@ mod tests {
     use super::*;
     #[test]
     fn detects_drift() {
-        let dir = std::env::temp_dir().join(format!("agentdfir-base-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfir-ai-base-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("settings.json"), "{}").unwrap();
         let baseline = create(&dir);
@@ -1043,7 +1043,7 @@ mod tests {
 CRATES["custody"] = (["serde.workspace = true", "serde_json.workspace = true", "thiserror.workspace = true"], r'''
 use std::path::Path;
 
-use agentdfir_hashchain::{append_chain, verify_chain, ChainState, HashChainError};
+use dfir_ai_hashchain::{append_chain, verify_chain, ChainState, HashChainError};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
@@ -1079,10 +1079,10 @@ mod tests {
     use super::*;
     #[test]
     fn logs_and_verifies() {
-        let dir = std::env::temp_dir().join(format!("agentdfir-custody-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfir-ai-custody-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         log(&dir, CustodyRecord {
-            actor: "analyst".into(), action: "sealed".into(), artifact: "case.adfir".into(), note: String::new(),
+            actor: "analyst".into(), action: "sealed".into(), artifact: "case.dfirai".into(), note: String::new(),
         }).unwrap();
         assert_eq!(verify(&dir).unwrap().count, 1);
         let _ = std::fs::remove_dir_all(&dir);
@@ -1157,7 +1157,7 @@ mod tests {
     #[test]
     fn verifies_receipt() {
         let receipt = Receipt {
-            id: "r1".into(), issuer: "agentdfir".into(), subject: "case".into(),
+            id: "r1".into(), issuer: "dfir-ai".into(), subject: "case".into(),
             digest: "abc".into(), signature: None,
         };
         assert!(verify_receipt(&receipt, "abc"));
@@ -1228,7 +1228,7 @@ pub enum SchemaError {
     Json(#[from] serde_json::Error),
 }
 
-/// Validate an event object against the minimal AgentDFIR event schema.
+/// Validate an event object against the minimal dfir-AI event schema.
 pub fn validate_event(value: &Value) -> Result<(), SchemaError> {
     let object = value.as_object().ok_or_else(|| SchemaError::MissingField("object".into()))?;
     for field in ["id", "event_type"] {
@@ -1552,7 +1552,7 @@ mod tests {
     use super::*;
     #[test]
     fn verifies_hello() {
-        let dir = std::env::temp_dir().join(format!("agentdfir-int-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfir-ai-int-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("hello.txt");
         std::fs::write(&path, b"hello").unwrap();
@@ -1608,7 +1608,7 @@ mod tests {
     use super::*;
     #[test]
     fn deduplicates_blobs() {
-        let dir = std::env::temp_dir().join(format!("agentdfir-store-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfir-ai-store-{}", std::process::id()));
         let store = Store::new(&dir);
         let first = store.put(b"same");
         let second = store.put(b"same");
@@ -1622,7 +1622,7 @@ mod tests {
 CRATES["unpack"] = (["serde.workspace = true", "serde_json.workspace = true", "thiserror.workspace = true"], r'''
 use std::path::Path;
 
-/// Unpack a `.adfir` package directory: verify the seal, then list
+/// Unpack a `.dfirai` package directory: verify the seal, then list
 /// manifest records. Returns the number of records found.
 pub fn unpack(pkg: &Path) -> std::io::Result<usize> {
     let manifest = pkg.join("manifest.jsonl");
@@ -1638,7 +1638,7 @@ mod tests {
     use super::*;
     #[test]
     fn counts_manifest_lines() {
-        let dir = std::env::temp_dir().join(format!("agentdfir-unpack-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfir-ai-unpack-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("manifest.jsonl"), "{\"id\":\"1\"}\n{\"id\":\"2\"}\n").unwrap();
         assert_eq!(unpack(&dir).unwrap(), 2);
@@ -1650,11 +1650,11 @@ mod tests {
 CRATES["verify"] = (["serde.workspace = true", "serde_json.workspace = true", "thiserror.workspace = true"], r'''
 use std::path::Path;
 
-use agentdfir_casepkg::verify_package;
+use dfir_ai_casepkg::verify_package;
 
 /// Verify a sealed package: manifest hashes, raw blobs, and the
 /// collection hash chain.
-pub fn verify(pkg: &Path) -> Result<usize, agentdfir_casepkg::CasePkgError> {
+pub fn verify(pkg: &Path) -> Result<usize, dfir_ai_casepkg::CasePkgError> {
     Ok(verify_package(pkg)?.len())
 }
 
@@ -1663,7 +1663,7 @@ mod tests {
     use super::*;
     #[test]
     fn empty_package_verifies_zero() {
-        let dir = std::env::temp_dir().join(format!("agentdfir-verify-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfir-ai-verify-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         assert_eq!(verify(&dir).unwrap(), 0);
         let _ = std::fs::remove_dir_all(&dir);
@@ -1673,10 +1673,10 @@ mod tests {
 
 CRATES["version"] = (["serde.workspace = true", "serde_json.workspace = true", "thiserror.workspace = true"], r'''
 pub const VERSION: &str = "0.1.0";
-pub const ADFIR_FORMAT: &str = "rust-0.1";
+pub const DFIRAI_FORMAT: &str = "rust-0.1";
 
 pub fn version_string() -> String {
-    format!("agentdfir {VERSION} (adfir format {ADFIR_FORMAT})")
+    format!("dfir-ai {VERSION} (dfirai format {DFIRAI_FORMAT})")
 }
 
 #[cfg(test)]
@@ -1789,7 +1789,7 @@ mod tests {
     use super::*;
     #[test]
     fn checks_empty_dir() {
-        let dir = std::env::temp_dir().join(format!("agentdfir-self-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfir-ai-self-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         assert!(run_checks(&dir).iter().all(|c| c.passed));
         let _ = std::fs::remove_dir_all(&dir);
@@ -1800,7 +1800,7 @@ mod tests {
 CRATES["recorder"] = (["serde.workspace = true", "serde_json.workspace = true", "thiserror.workspace = true"], r'''
 use std::path::{Path, PathBuf};
 
-use agentdfir_hashchain::append_chain;
+use dfir_ai_hashchain::append_chain;
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct CaptureRecord {
@@ -1828,7 +1828,7 @@ mod tests {
     use super::*;
     #[test]
     fn captures_line() {
-        let dir = std::env::temp_dir().join(format!("agentdfir-rec-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfir-ai-rec-{}", std::process::id()));
         capture(&dir, "auditd", "type=SYSCALL").unwrap();
         assert!(dir.join("auditd.capture").exists());
         let _ = std::fs::remove_dir_all(&dir);
@@ -1962,7 +1962,7 @@ mod tests {
     use super::*;
     #[test]
     fn detects_v5() {
-        let dir = std::env::temp_dir().join(format!("agentdfir-compat-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfir-ai-compat-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("case.json"), "{}").unwrap();
         assert_eq!(detect_version(&dir), "v5");
@@ -2123,7 +2123,7 @@ mod tests {
     use super::*;
     #[test]
     fn collects_empty_home() {
-        let dir = std::env::temp_dir().join(format!("agentdfir-mac-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfir-ai-mac-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         assert!(collect(&dir).launchd.is_empty());
         let _ = std::fs::remove_dir_all(&dir);
@@ -2399,7 +2399,7 @@ mod tests {
     use super::*;
     #[test]
     fn polls_new_files() {
-        let dir = std::env::temp_dir().join(format!("agentdfir-watch-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfir-ai-watch-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("a.jsonl"), "{}").unwrap();
         let mut known = std::collections::HashSet::new();
@@ -2544,7 +2544,7 @@ CRATES["hostpersist"] = CRATES.get("hostpersist", (["serde.workspace = true"], "
 def main():
     for name, (deps, body) in CRATES.items():
         crate_dir = os.path.join(ROOT, name)
-        write(os.path.join(crate_dir, "Cargo.toml"), cargo(f"agentdfir-{name}", deps))
+        write(os.path.join(crate_dir, "Cargo.toml"), cargo(f"dfir-ai-{name}", deps))
         write(os.path.join(crate_dir, "src", "lib.rs"), body.strip() + "\n")
     print(f"generated {len(CRATES)} crates")
 

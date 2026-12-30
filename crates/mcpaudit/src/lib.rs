@@ -1,6 +1,6 @@
 //! MCP server inventory and audit.
 //!
-//! Port of `.upstream/internal/mcpaudit`: parses host MCP configs
+//! Port of `.reference/internal/mcpaudit`: parses host MCP configs
 //! (JSON/JSONC, Codex TOML, Continue JSON/YAML), enriches servers with
 //! transport/package/pinning, evaluates structural findings, snapshots
 //! baselines, scans sealed packages, and correlates gateway logs with
@@ -11,11 +11,11 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use agentdfir_detect::{secret_kind, tool_content_phrase};
-use agentdfir_schema::{
+use dfir_ai_detect::{secret_kind, tool_content_phrase};
+use dfir_ai_schema::{
     Event, Finding, EVENT_TOOL_CALL, STATE_CONTRADICTED, STATE_OBSERVED, STATE_UNKNOWN,
 };
-use agentdfir_toolargs::{server_version, tool_def_digest};
+use dfir_ai_toolargs::{server_version, tool_def_digest};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use thiserror::Error;
@@ -51,7 +51,7 @@ pub enum McpAuditError {
     #[error("io error: {0}")]
     Io(#[from] std::io::Error),
     #[error("casepkg error: {0}")]
-    CasePkg(#[from] agentdfir_casepkg::CasePkgError),
+    CasePkg(#[from] dfir_ai_casepkg::CasePkgError),
     #[error("{0}")]
     Msg(String),
 }
@@ -443,19 +443,19 @@ pub fn parse_ts(s: &str) -> Option<i64> {
         return Some(n as i64);
     }
     // RFC 3339 via ioc helper (handles offsets, Z, fractional seconds).
-    if let Some(secs) = agentdfir_ioc::parse_rfc3339(s) {
+    if let Some(secs) = dfir_ai_ioc::parse_rfc3339(s) {
         return Some(secs);
     }
     // "2006-01-02 15:04:05" / "2006-01-02T15:04:05" (naive, treated as UTC).
     let norm = s.replace(' ', "T");
-    if let Some(secs) = agentdfir_ioc::parse_rfc3339(&format!("{norm}Z")) {
+    if let Some(secs) = dfir_ai_ioc::parse_rfc3339(&format!("{norm}Z")) {
         return Some(secs);
     }
     None
 }
 
 pub fn rfc3339(secs: i64) -> String {
-    agentdfir_ioc::format_rfc3339(UNIX_EPOCH + Duration::from_secs(secs.max(0) as u64))
+    dfir_ai_ioc::format_rfc3339(UNIX_EPOCH + Duration::from_secs(secs.max(0) as u64))
 }
 
 fn short(id: &str) -> &str {
@@ -1646,7 +1646,7 @@ pub fn write_baseline(inv: &Inventory, path: &Path) -> Result<(), McpAuditError>
         .unwrap_or(0);
     let mut b = Baseline {
         created_utc: rfc3339(now as i64),
-        tool: format!("agentdfir {}", agentdfir_version::VERSION),
+        tool: format!("dfir-ai {}", dfir_ai_version::VERSION),
         source: inv.source.clone(),
         servers: BTreeMap::new(),
         host_settings: inv.host_settings.clone(),
@@ -1918,8 +1918,8 @@ pub fn evaluate_project_file(rel: &str, data: &[u8]) -> Option<(Inventory, Vec<F
 
 /// Audit the MCP configuration captured in a sealed package.
 pub fn scan_package(pkg_dir: &str) -> Result<(Inventory, Vec<Finding>), McpAuditError> {
-    let man = agentdfir_casepkg::read_manifest(Path::new(pkg_dir))?;
-    let store = agentdfir_casepkg::Store::new(Path::new(pkg_dir), &man);
+    let man = dfir_ai_casepkg::read_manifest(Path::new(pkg_dir))?;
+    let store = dfir_ai_casepkg::Store::new(Path::new(pkg_dir), &man);
     let mut inv = Inventory {
         source: pkg_dir.to_string(),
         mode: "package".into(),
@@ -1927,7 +1927,7 @@ pub fn scan_package(pkg_dir: &str) -> Result<(Inventory, Vec<Finding>), McpAudit
     };
     let mut extra = Vec::new();
     for a in man.current() {
-        if a.status != agentdfir_casepkg::STATUS_OK || a.artifact_id.is_empty() {
+        if a.status != dfir_ai_casepkg::STATUS_OK || a.artifact_id.is_empty() {
             continue;
         }
         if let Some((host, scope, fmt)) = classify(&a.logical_path) {
@@ -1981,8 +1981,8 @@ pub fn scan_package(pkg_dir: &str) -> Result<(Inventory, Vec<Finding>), McpAudit
 }
 
 fn read_bounded_blob(
-    store: &agentdfir_casepkg::Store,
-    a: &agentdfir_casepkg::ArtifactRecord,
+    store: &dfir_ai_casepkg::Store,
+    a: &dfir_ai_casepkg::ArtifactRecord,
     inv: &mut Inventory,
 ) -> Option<Vec<u8>> {
     if a.size > MAX_CONFIG_BYTES {

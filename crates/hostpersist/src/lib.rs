@@ -1,7 +1,7 @@
 //! Linux host persistence: systemd units and timers, cron, shell init
 //! files, `/etc/ld.so.preload`, and `authorized_keys`.
 //!
-//! Port of `.upstream/internal/hostpersist`. Read-only, and it never
+//! Port of `.reference/internal/hostpersist`. Read-only, and it never
 //! executes anything. Two things go into the package: the files themselves
 //! (through the ordinary manifest collector, so symlinks are recorded and
 //! never followed) and `host/linux-persistence.json`, an inventory that
@@ -13,9 +13,9 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use agentdfir_casepkg::{ArtifactRecord, Builder, CasePkgError};
-use agentdfir_collector::{self, CollectError, Ingest, Options, Stats};
-use agentdfir_products::{ManifestEntry, ProductManifest};
+use dfir_ai_casepkg::{ArtifactRecord, Builder, CasePkgError};
+use dfir_ai_collector::{self, CollectError, Ingest, Options, Stats};
+use dfir_ai_products::{ManifestEntry, ProductManifest};
 use base64::{engine::general_purpose::STANDARD as B64, Engine as _};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -607,13 +607,13 @@ pub fn collect(builder: &mut Builder, base: Options) -> Result<Stats, HostPersis
         .unwrap_or_default(),
     );
     let mut adapter = BuilderIngest { builder };
-    let mut st = agentdfir_collector::run(&mut adapter, &manifest(), opts.clone())?;
+    let mut st = dfir_ai_collector::run(&mut adapter, &manifest(), opts.clone())?;
     let inv = build(&opts.profile_root, &opts.system_root);
     let (n_items, n_skipped) = (inv.items.len(), inv.skipped.len());
     let mut skipped = inv.skipped.clone();
     skipped.sort_by(|a, b| a.path.cmp(&b.path));
     let data = serde_json::to_string_pretty(&Inventory { skipped, ..inv })?;
-    let tmp = unique_temp_path("adfir-persist");
+    let tmp = unique_temp_path("dfirai-persist");
     std::fs::write(&tmp, data)?;
     let result = builder.ingest_file(
         &tmp,
@@ -660,27 +660,27 @@ struct BuilderIngest<'a> {
 impl Ingest for BuilderIngest<'_> {
     fn ingest(
         &mut self,
-        _artifact: agentdfir_collector::CollectedArtifact,
-        record: agentdfir_collector::ArtifactRecord,
+        _artifact: dfir_ai_collector::CollectedArtifact,
+        record: dfir_ai_collector::ArtifactRecord,
     ) -> Result<(), CollectError> {
-        let tmp = unique_temp_path("adfir-collect");
+        let tmp = unique_temp_path("dfirai-collect");
         if let Err(e) = std::fs::copy(&record.source_path, &tmp) {
-            return Err(agentdfir_collector::io_error(e));
+            return Err(dfir_ai_collector::io_error(e));
         }
         let result = self.builder.ingest_file(&tmp, to_casepkg_record(record));
         let _ = std::fs::remove_file(&tmp);
-        result.map_err(|e| agentdfir_collector::io_error(std::io::Error::other(e.to_string())))
+        result.map_err(|e| dfir_ai_collector::io_error(std::io::Error::other(e.to_string())))
     }
 
-    fn record(&mut self, record: agentdfir_collector::ArtifactRecord) -> Result<(), CollectError> {
+    fn record(&mut self, record: dfir_ai_collector::ArtifactRecord) -> Result<(), CollectError> {
         let pending = self.builder.prepare_record(to_casepkg_record(record));
         self.builder
             .commit_pending(pending)
-            .map_err(|e| agentdfir_collector::io_error(std::io::Error::other(e.to_string())))
+            .map_err(|e| dfir_ai_collector::io_error(std::io::Error::other(e.to_string())))
     }
 }
 
-fn to_casepkg_record(r: agentdfir_collector::ArtifactRecord) -> ArtifactRecord {
+fn to_casepkg_record(r: dfir_ai_collector::ArtifactRecord) -> ArtifactRecord {
     ArtifactRecord {
         artifact_id: r.artifact_id,
         source_path: r.source_path,
@@ -802,7 +802,7 @@ mod tests {
         static COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
         let n = COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let dir =
-            std::env::temp_dir().join(format!("agentdfir-hp-{}-{}-{}", tag, std::process::id(), n));
+            std::env::temp_dir().join(format!("dfir-ai-hp-{}-{}-{}", tag, std::process::id(), n));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         dir
@@ -953,9 +953,9 @@ mod tests {
     #[test]
     fn collect_into_package() {
         let (home, sys) = tree();
-        let pkg = temp_root("pkg").join("p.adfir");
+        let pkg = temp_root("pkg").join("p.dfirai");
         let mut b =
-            Builder::new(&pkg, "CASE-PERSIST", agentdfir_casepkg::CaseInfo::default()).unwrap();
+            Builder::new(&pkg, "CASE-PERSIST", dfir_ai_casepkg::CaseInfo::default()).unwrap();
         let st = collect(
             &mut b,
             Options {
@@ -970,7 +970,7 @@ mod tests {
         b.seal().unwrap();
         b.close();
         assert!(st.acquired >= 8, "{st:?}");
-        let man = agentdfir_casepkg::read_manifest(&pkg).unwrap();
+        let man = dfir_ai_casepkg::read_manifest(&pkg).unwrap();
         assert!(
             man.current()
                 .iter()

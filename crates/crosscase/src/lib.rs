@@ -1,4 +1,4 @@
-//! Cross-case comparison for AgentDFIR case packages.
+//! Cross-case comparison for dfir-AI case packages.
 //!
 //! Loads two or more case packages, verifies each one, and reports what
 //! they share: sessions, agents, tool calls, MCP servers and tools,
@@ -18,15 +18,15 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use thiserror::Error;
 
-use agentdfir_casepkg::{self, Manifest};
-use agentdfir_detect::{self, Event};
-use agentdfir_ioc::{format_rfc3339, parse_rfc3339};
-use agentdfir_mcpaudit::Inventory;
-use agentdfir_netdest as netdest;
-use agentdfir_schema::Finding;
+use dfir_ai_casepkg::{self, Manifest};
+use dfir_ai_detect::{self, Event};
+use dfir_ai_ioc::{format_rfc3339, parse_rfc3339};
+use dfir_ai_mcpaudit::Inventory;
+use dfir_ai_netdest as netdest;
+use dfir_ai_schema::Finding;
 
-pub const SCHEMA: &str = "agentdfir.crosscase/1";
-pub const GRAPH_SCHEMA: &str = "agentdfir.crosscase.graph/1";
+pub const SCHEMA: &str = "dfir-ai.crosscase/1";
+pub const GRAPH_SCHEMA: &str = "dfir-ai.crosscase.graph/1";
 
 /// Default cap on timeline entries in a report.
 pub const DEFAULT_MAX_TIMELINE: usize = 2000;
@@ -220,13 +220,13 @@ pub enum CrossCaseError {
 /// is present. A missing seal is not a failure; an invalid one is.
 pub fn verify_package(pkg: &Path) -> Integrity {
     let mut problems = Vec::new();
-    match agentdfir_casepkg::verify(pkg, true) {
+    match dfir_ai_casepkg::verify(pkg, true) {
         Ok(res) if res.is_clean() => {}
         Ok(res) => problems.extend(res.problems),
         Err(e) => problems.push(e.to_string()),
     }
     let mut signature = "none".to_string();
-    match agentdfir_seal::verify(pkg, None) {
+    match dfir_ai_seal::verify(pkg, None) {
         Ok(res) if res.present && res.valid => signature = "valid".to_string(),
         Ok(res) if res.present => {
             signature = "INVALID".to_string();
@@ -266,7 +266,7 @@ struct CaseData {
 }
 
 fn load_case(pkg: &Path, label: &str, opts: &Options) -> Result<CaseData, CrossCaseError> {
-    let manifest = agentdfir_casepkg::read_manifest(pkg)
+    let manifest = dfir_ai_casepkg::read_manifest(pkg)
         .map_err(|e| CrossCaseError::Load(label.to_string(), e.to_string()))?;
     let integrity = match opts.verify {
         Some(f) => f(pkg),
@@ -274,7 +274,7 @@ fn load_case(pkg: &Path, label: &str, opts: &Options) -> Result<CaseData, CrossC
     };
     let unverified = integrity.result != "VERIFIED";
     let events =
-        agentdfir_overlay::read_jsonl::<Event>(&pkg.join("normalized").join("events.jsonl"));
+        dfir_ai_overlay::read_jsonl::<Event>(&pkg.join("normalized").join("events.jsonl"));
     let findings = load_findings(pkg);
     let mut data = CaseData {
         case: Case {
@@ -296,7 +296,7 @@ fn load_case(pkg: &Path, label: &str, opts: &Options) -> Result<CaseData, CrossC
 }
 
 fn load_findings(pkg: &Path) -> Vec<Finding> {
-    let Ok(bytes) = agentdfir_overlay::read_file(&pkg.join("detections").join("findings.json"))
+    let Ok(bytes) = dfir_ai_overlay::read_file(&pkg.join("detections").join("findings.json"))
     else {
         return Vec::new();
     };
@@ -430,7 +430,7 @@ impl CaseData {
             if blob.len() > cap {
                 blob.truncate(cap);
             }
-            for fp in agentdfir_detect::secret_fingerprints(blob.as_bytes()) {
+            for fp in dfir_ai_detect::secret_fingerprints(blob.as_bytes()) {
                 self.add(
                     "secret",
                     &fp.fingerprint,
@@ -443,7 +443,7 @@ impl CaseData {
             }
         }
         // MCP inventory from the analysis pass.
-        if let Ok(bytes) = agentdfir_overlay::read_file(
+        if let Ok(bytes) = dfir_ai_overlay::read_file(
             &PathBuf::from(&self.case.path)
                 .join("detections")
                 .join("mcp-audit.json"),
@@ -460,7 +460,7 @@ impl CaseData {
             }
         }
         // Account identities from detections/accounts.json, when present.
-        if let Ok(bytes) = agentdfir_overlay::read_file(
+        if let Ok(bytes) = dfir_ai_overlay::read_file(
             &PathBuf::from(&self.case.path)
                 .join("detections")
                 .join("accounts.json"),
@@ -739,7 +739,7 @@ pub fn url_identity(url: &str) -> (String, String) {
             display.push_str(&parts.join("&"));
         }
     }
-    (key, agentdfir_detect::mask_secrets(&display))
+    (key, dfir_ai_detect::mask_secrets(&display))
 }
 
 fn split_host_port(authority: &str) -> (String, String) {
@@ -796,9 +796,9 @@ pub fn write_text(report: &Report) -> String {
     for c in &report.cases {
         out.push_str(&format!(
             "- {} ({}) host={} events={} findings={} integrity={} signature={}\n",
-            agentdfir_sanitize::terminal(&c.label),
-            agentdfir_sanitize::terminal(&c.path),
-            agentdfir_sanitize::terminal(&c.host),
+            dfir_ai_sanitize::terminal(&c.label),
+            dfir_ai_sanitize::terminal(&c.path),
+            dfir_ai_sanitize::terminal(&c.host),
             c.events,
             c.findings,
             c.integrity.result,
@@ -810,7 +810,7 @@ pub fn write_text(report: &Report) -> String {
         out.push_str(&format!(
             "- {} {} in {}\n",
             s.kind,
-            agentdfir_sanitize::terminal(&s.key),
+            dfir_ai_sanitize::terminal(&s.key),
             s.cases.join(", ")
         ));
     }
@@ -820,7 +820,7 @@ pub fn write_text(report: &Report) -> String {
             out.push_str(&format!(
                 "- {} {} in {}\n",
                 l.kind,
-                agentdfir_sanitize::terminal(&l.key),
+                dfir_ai_sanitize::terminal(&l.key),
                 l.cases.join(", ")
             ));
         }
@@ -831,9 +831,9 @@ pub fn write_text(report: &Report) -> String {
             out.push_str(&format!(
                 "- {} {} {} {}\n",
                 t.time,
-                agentdfir_sanitize::terminal(&t.case),
+                dfir_ai_sanitize::terminal(&t.case),
                 t.kind,
-                agentdfir_sanitize::terminal(&t.key)
+                dfir_ai_sanitize::terminal(&t.key)
             ));
         }
     }
@@ -841,7 +841,7 @@ pub fn write_text(report: &Report) -> String {
         out.push_str(&format!("omitted {} timeline entries\n", report.omitted));
     }
     for n in &report.notes {
-        out.push_str(&format!("note: {}\n", agentdfir_sanitize::terminal(n)));
+        out.push_str(&format!("note: {}\n", dfir_ai_sanitize::terminal(n)));
     }
     out
 }
@@ -1267,10 +1267,10 @@ pub fn write_graph_text(graph: &Graph) -> String {
         if e.from.starts_with("case:") && e.to.starts_with("case:") {
             out.push_str(&format!(
                 "- {} --{}({})--> {}\n",
-                agentdfir_sanitize::terminal(&e.from),
+                dfir_ai_sanitize::terminal(&e.from),
                 e.kind,
                 e.confidence,
-                agentdfir_sanitize::terminal(&e.to)
+                dfir_ai_sanitize::terminal(&e.to)
             ));
             shown += 1;
             if shown >= 60 {
@@ -1287,7 +1287,7 @@ pub fn write_graph_text(graph: &Graph) -> String {
             out.push_str(&format!(
                 "- [{}] {} in {}\n",
                 f.severity,
-                agentdfir_sanitize::terminal(&f.title),
+                dfir_ai_sanitize::terminal(&f.title),
                 f.cases.join(", ")
             ));
         }

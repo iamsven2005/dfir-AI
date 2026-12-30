@@ -1,4 +1,4 @@
-//! Port of `.upstream/internal/ioc/findings.go`: turns verdict hits into
+//! Port of `.reference/internal/ioc/findings.go`: turns verdict hits into
 //! `KNOWN_INCIDENT_IOC` findings, one per incident, indicator and place.
 //! Mentions are not findings.
 
@@ -6,7 +6,7 @@ use crate::{Verdict, KIND_DOMAIN, KIND_URL, WHERE_OBSERVED, WHERE_OUTPUT};
 use serde::{Deserialize, Serialize};
 
 /// A finding produced from a verdict hit. Mirrors the subset of
-/// `schema.Finding` the Go original sets.
+/// `schema.Finding` the original Go implementation sets.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Finding {
     pub rule_id: String,

@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use agentdfir_core::{ArtifactMetadata, EvidenceState};
+use dfir_ai_core::{ArtifactMetadata, EvidenceState};
 #[cfg(unix)]
 use rustix::fd::AsFd;
 #[cfg(unix)]
@@ -172,9 +172,9 @@ fn hex_encode(bytes: &[u8]) -> String {
 }
 
 // ---------------------------------------------------------------------------
-// Manifest-driven collection (port of .upstream/internal/collector).
+// Manifest-driven collection (port of .reference/internal/collector).
 //
-// The Rust `agentdfir-casepkg` crate has no `Builder` yet (only
+// The Rust `dfir-ai-casepkg` crate has no `Builder` yet (only
 // `create_package`/`add_artifact`) and it depends on this crate, so a
 // casepkg dependency here would be a cycle. Collection therefore takes a
 // generic `Ingest` sink: a callback/closure-style builder. `InMemoryBuilder`
@@ -188,7 +188,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Component, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use agentdfir_products::{ManifestEntry, Product, ProductManifest};
+use dfir_ai_products::{ManifestEntry, Product, ProductManifest};
 
 pub const DEFAULT_MAX_FILE_BYTES: u64 = 512 << 20;
 pub const DEFAULT_MAX_TOTAL_BYTES: u64 = 8 << 30;
@@ -1231,7 +1231,7 @@ mod tests {
             .map(|d| d.as_nanos())
             .unwrap_or(0);
         let dir = std::env::temp_dir().join(format!(
-            "agentdfir-collector-{tag}-{}-{unique}",
+            "dfir-ai-collector-{tag}-{}-{unique}",
             std::process::id()
         ));
         std::fs::create_dir_all(&dir).unwrap();
@@ -1279,14 +1279,14 @@ mod tests {
             .map(|d| d.as_nanos())
             .unwrap_or(0);
         let path = std::env::temp_dir().join(format!(
-            "agentdfir-test-{}-{unique}.txt",
+            "dfir-ai-test-{}-{unique}.txt",
             std::process::id()
         ));
-        std::fs::write(&path, b"agentdfir evidence").unwrap();
+        std::fs::write(&path, b"dfir-ai evidence").unwrap();
         let artifact = collect_file(&path, None, "unix:0").unwrap();
         let _ = std::fs::remove_file(&path);
-        assert_eq!(artifact.bytes_read, 18);
-        assert_eq!(artifact.metadata.size_bytes, 18);
+        assert_eq!(artifact.bytes_read, 16);
+        assert_eq!(artifact.metadata.size_bytes, 16);
         assert_eq!(artifact.metadata.sha256.len(), 64);
         assert_eq!(artifact.metadata.dedup_key, artifact.metadata.sha256);
         assert_eq!(artifact.metadata.state, EvidenceState::Hashed);

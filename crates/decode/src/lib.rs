@@ -43,7 +43,7 @@ pub struct Result {
     pub text: String,
     /// Byte offset of the outermost blob in the input. When line-wrapped
     /// input was joined before scanning, offsets index the joined text, so
-    /// [`usize::MAX`] is reported instead (the Go original used `-1`).
+    /// [`usize::MAX`] is reported instead (the original Go implementation used `-1`).
     pub offset: usize,
 }
 

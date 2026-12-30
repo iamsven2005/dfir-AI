@@ -1,4 +1,4 @@
-//! Link joins (ported from `.upstream/internal/chain/link.go`).
+//! Link joins (ported from `.reference/internal/chain/link.go`).
 //!
 //! Scope and window alone let two unrelated events in one session complete
 //! a chain. A link names a value consecutive steps must share — the same
@@ -8,7 +8,7 @@
 
 use std::collections::HashSet;
 
-use agentdfir_detect::Event;
+use dfir_ai_detect::Event;
 
 pub const LINK_FILE: &str = "file";
 pub const LINK_NET_DEST: &str = "network_destination";

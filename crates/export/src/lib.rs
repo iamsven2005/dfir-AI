@@ -3,11 +3,11 @@
 //! OpenTelemetry (GenAI semantic conventions), proof capsules and
 //! production sets.
 //!
-//! Port of `.upstream/internal/export` (`export.go`, `stix.go`,
+//! Port of `.reference/internal/export` (`export.go`, `stix.go`,
 //! `ocsf.go`, `sarif.go`, `sigma.go`, `capsule.go`, `capsule_verify.go`,
 //! `production.go`, `production_sign.go`).
 //!
-//! Ids are UUIDv5: AgentDFIR's objects in the STIX namespace over
+//! Ids are UUIDv5: dfir-AI's objects in the STIX namespace over
 //! `"<type>|<case>|<identity>"`, observables in the STIX 2.1 SCO
 //! namespace over their ID-contributing properties, so a re-export of the
 //! same case is byte-identical. Timestamps are the case's creation time,
@@ -18,17 +18,17 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use agentdfir_casepkg as casepkg;
-use agentdfir_custody as custody;
-use agentdfir_ioc::{Incident, Indicator};
-use agentdfir_lineage as lineage;
-use agentdfir_netdest as netdest;
-use agentdfir_notes as notes;
-use agentdfir_report as report;
-use agentdfir_rulepack as rulepack;
-use agentdfir_schema as schema;
-use agentdfir_seal as seal;
-use agentdfir_version::VERSION;
+use dfir_ai_casepkg as casepkg;
+use dfir_ai_custody as custody;
+use dfir_ai_ioc::{Incident, Indicator};
+use dfir_ai_lineage as lineage;
+use dfir_ai_netdest as netdest;
+use dfir_ai_notes as notes;
+use dfir_ai_report as report;
+use dfir_ai_rulepack as rulepack;
+use dfir_ai_schema as schema;
+use dfir_ai_seal as seal;
+use dfir_ai_version::VERSION;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
@@ -287,7 +287,7 @@ pub fn uuid_v5(namespace: &str, name: &str) -> String {
 pub fn stix_tool_identity() -> String {
     format!(
         "identity--{}",
-        uuid_v5(STIX_NAMESPACE, "identity|agentdfir")
+        uuid_v5(STIX_NAMESPACE, "identity|dfir-ai")
     )
 }
 
@@ -673,9 +673,9 @@ pub fn write_stix_bundle(in_: &STIXInput, path: &Path) -> Result<(), ExportError
         "id": identity,
         "created": ts,
         "modified": ts,
-        "name": "AgentDFIR",
+        "name": "dfir-AI",
         "identity_class": "system",
-        "description": format!("AgentDFIR {VERSION}, offline AI-agent forensics; the producer of this bundle"),
+        "description": format!("dfir-AI {VERSION}, offline AI-agent forensics; the producer of this bundle"),
     })];
     let mut refs: Vec<String> = Vec::new();
     let mut seen: HashSet<String> = HashSet::new();
@@ -888,7 +888,7 @@ pub fn write_stix_bundle(in_: &STIXInput, path: &Path) -> Result<(), ExportError
     }
 
     let mut desc = format!(
-        "Findings of AgentDFIR case {}: {} finding note(s). Observables are known-incident indicators the evidence holds; evidence states are the case's own and are never upgraded.",
+        "Findings of dfir-AI case {}: {} finding note(s). Observables are known-incident indicators the evidence holds; evidence states are the case's own and are never upgraded.",
         in_.case_id,
         in_.findings.len()
     );
@@ -908,7 +908,7 @@ pub fn write_stix_bundle(in_: &STIXInput, path: &Path) -> Result<(), ExportError
         "created": ts,
         "modified": ts,
         "created_by_ref": identity,
-        "name": format!("AgentDFIR findings: {}", in_.case_id),
+        "name": format!("dfir-AI findings: {}", in_.case_id),
         "published": ts,
         "report_types": ["threat-report"],
         "description": desc,
@@ -1029,13 +1029,13 @@ pub fn write_otel(events: &[schema::Event], path: &Path) -> Result<(), ExportErr
             json!(e.agent_id.clone().unwrap_or_default()),
         );
         attrs.insert("gen_ai.operation.name".into(), json!(otel_operation(e)));
-        attrs.insert("agentdfir.event_type".into(), json!(e.event_type));
+        attrs.insert("dfir-ai.event_type".into(), json!(e.event_type));
         attrs.insert(
-            "agentdfir.corroboration_state".into(),
+            "dfir-ai.corroboration_state".into(),
             json!(e.corroboration_state),
         );
-        attrs.insert("agentdfir.source_artifact".into(), json!(e.source_artifact));
-        attrs.insert("agentdfir.source_line".into(), json!(e.source_line));
+        attrs.insert("dfir-ai.source_artifact".into(), json!(e.source_artifact));
+        attrs.insert("dfir-ai.source_line".into(), json!(e.source_line));
         attrs.insert(
             "session.id".into(),
             json!(e.session_id.clone().unwrap_or_default()),
@@ -1052,12 +1052,12 @@ pub fn write_otel(events: &[schema::Event], path: &Path) -> Result<(), ExportErr
         }
         if let Some(mcp) = &e.mcp_server {
             if !mcp.is_empty() {
-                attrs.insert("agentdfir.mcp_server".into(), json!(mcp));
+                attrs.insert("dfir-ai.mcp_server".into(), json!(mcp));
             }
         }
         if let Some(parent) = &e.parent_agent_id {
             if !parent.is_empty() {
-                attrs.insert("agentdfir.parent_agent_id".into(), json!(parent));
+                attrs.insert("dfir-ai.parent_agent_id".into(), json!(parent));
             }
         }
         records.push(json!({
@@ -1068,14 +1068,14 @@ pub fn write_otel(events: &[schema::Event], path: &Path) -> Result<(), ExportErr
         }));
     }
     let mut resource_attrs = BTreeMap::new();
-    resource_attrs.insert("service.name".into(), json!("agentdfir"));
+    resource_attrs.insert("service.name".into(), json!("dfir-ai"));
     write_json(
         path,
         &json!({
             "resourceLogs": [{
                 "resource": {"attributes": otel_attrs(&resource_attrs)},
                 "scopeLogs": [{
-                    "scope": {"name": "agentdfir", "version": "0.1"},
+                    "scope": {"name": "dfir-ai", "version": "0.1"},
                     "logRecords": records,
                 }],
             }],
@@ -1094,7 +1094,7 @@ fn ocsf_metadata(uid: &str, log_name: &str) -> Value {
         "version": OCSF_VERSION,
         "uid": uid,
         "log_name": log_name,
-        "product": {"name": "AgentDFIR", "vendor_name": "AgentDFIR", "version": VERSION},
+        "product": {"name": "dfir-AI", "vendor_name": "dfir-AI", "version": VERSION},
     })
 }
 
@@ -1241,26 +1241,26 @@ pub fn ocsf_event(e: &schema::Event) -> Value {
     obj.insert(
         "unmapped".into(),
         json!({
-            "agentdfir.event_type": e.event_type,
-            "agentdfir.actor_type": e.actor_type.clone().unwrap_or_default(),
-            "agentdfir.corroboration_state": e.corroboration_state,
-            "agentdfir.session_id": e.session_id.clone().unwrap_or_default(),
-            "agentdfir.agent_id": e.agent_id.clone().unwrap_or_default(),
-            "agentdfir.parent_agent_id": e.parent_agent_id.clone().unwrap_or_default(),
-            "agentdfir.task_id": e.task_id.clone().unwrap_or_default(),
-            "agentdfir.vendor": e.vendor.clone().unwrap_or_default(),
-            "agentdfir.product": e.product.clone().unwrap_or_default(),
-            "agentdfir.model": e.model.clone().unwrap_or_default(),
-            "agentdfir.tool": e.tool.clone().unwrap_or_default(),
-            "agentdfir.tool_call_id": e.tool_call_id.clone().unwrap_or_default(),
-            "agentdfir.mcp_server": e.mcp_server.clone().unwrap_or_default(),
-            "agentdfir.mcp_tool": e.mcp_tool.clone().unwrap_or_default(),
-            "agentdfir.action": e.action.clone().unwrap_or_default(),
-            "agentdfir.result": e.result.clone().unwrap_or_default(),
-            "agentdfir.source_artifact": e.source_artifact,
-            "agentdfir.source_line": e.source_line,
-            "agentdfir.source_offset": e.source_offset,
-            "agentdfir.case_id": e.case_id,
+            "dfir-ai.event_type": e.event_type,
+            "dfir-ai.actor_type": e.actor_type.clone().unwrap_or_default(),
+            "dfir-ai.corroboration_state": e.corroboration_state,
+            "dfir-ai.session_id": e.session_id.clone().unwrap_or_default(),
+            "dfir-ai.agent_id": e.agent_id.clone().unwrap_or_default(),
+            "dfir-ai.parent_agent_id": e.parent_agent_id.clone().unwrap_or_default(),
+            "dfir-ai.task_id": e.task_id.clone().unwrap_or_default(),
+            "dfir-ai.vendor": e.vendor.clone().unwrap_or_default(),
+            "dfir-ai.product": e.product.clone().unwrap_or_default(),
+            "dfir-ai.model": e.model.clone().unwrap_or_default(),
+            "dfir-ai.tool": e.tool.clone().unwrap_or_default(),
+            "dfir-ai.tool_call_id": e.tool_call_id.clone().unwrap_or_default(),
+            "dfir-ai.mcp_server": e.mcp_server.clone().unwrap_or_default(),
+            "dfir-ai.mcp_tool": e.mcp_tool.clone().unwrap_or_default(),
+            "dfir-ai.action": e.action.clone().unwrap_or_default(),
+            "dfir-ai.result": e.result.clone().unwrap_or_default(),
+            "dfir-ai.source_artifact": e.source_artifact,
+            "dfir-ai.source_line": e.source_line,
+            "dfir-ai.source_offset": e.source_offset,
+            "dfir-ai.case_id": e.case_id,
         }),
     );
     Value::Object(obj)
@@ -1390,31 +1390,31 @@ pub fn ocsf_finding(fd: &schema::Finding, case_id: &str, now_millis: i64) -> Val
     let (sev_id, sev_name) = ocsf_severity(&fd.severity);
     let (conf_id, conf_name) = ocsf_confidence(&fd.status);
     let mut unmapped = Map::new();
-    unmapped.insert("agentdfir.rule_id".into(), json!(fd.rule_id));
+    unmapped.insert("dfir-ai.rule_id".into(), json!(fd.rule_id));
     unmapped.insert(
-        "agentdfir.session_id".into(),
+        "dfir-ai.session_id".into(),
         json!(fd.session_id.clone().unwrap_or_default()),
     );
     unmapped.insert(
-        "agentdfir.agent_id".into(),
+        "dfir-ai.agent_id".into(),
         json!(fd.agent_id.clone().unwrap_or_default()),
     );
     unmapped.insert(
-        "agentdfir.parent_agent_id".into(),
+        "dfir-ai.parent_agent_id".into(),
         json!(fd.parent_agent_id.clone().unwrap_or_default()),
     );
-    unmapped.insert("agentdfir.corroboration_state".into(), json!(fd.status));
+    unmapped.insert("dfir-ai.corroboration_state".into(), json!(fd.status));
     unmapped.insert(
-        "agentdfir.endpoint_corroboration".into(),
+        "dfir-ai.endpoint_corroboration".into(),
         json!(fd.endpoint_corroboration),
     );
-    unmapped.insert("agentdfir.related".into(), json!(fd.related));
+    unmapped.insert("dfir-ai.related".into(), json!(fd.related));
     unmapped.insert(
-        "agentdfir.false_positive_notes".into(),
+        "dfir-ai.false_positive_notes".into(),
         json!(fd.false_positive_notes.clone().unwrap_or_default()),
     );
-    unmapped.insert("agentdfir.case_id".into(), json!(case_id));
-    add_proof_fields(&mut unmapped, "agentdfir.", fd);
+    unmapped.insert("dfir-ai.case_id".into(), json!(case_id));
+    add_proof_fields(&mut unmapped, "dfir-ai.", fd);
     json!({
         "class_uid": 2004,
         "category_uid": 2,
@@ -1430,7 +1430,7 @@ pub fn ocsf_finding(fd: &schema::Finding, case_id: &str, now_millis: i64) -> Val
         "time": now_millis,
         "message": fd.title,
         "finding_info": Value::Object(info),
-        "metadata": ocsf_metadata(&uid, "agentdfir.findings"),
+        "metadata": ocsf_metadata(&uid, "dfir-ai.findings"),
         "evidences": ocsf_evidences(fd),
         "unmapped": Value::Object(unmapped),
     })
@@ -1523,7 +1523,7 @@ pub fn sarif(findings: &[schema::Finding], case_id: &str) -> Value {
         let mut props = Map::new();
         props.insert(
             "tags".into(),
-            json!(["agentdfir", format!("severity:{}", f.severity)]),
+            json!(["dfir-ai", format!("severity:{}", f.severity)]),
         );
         if let Some(a) = &f.mitre_attack {
             if !a.is_empty() {
@@ -1588,7 +1588,7 @@ pub fn sarif(findings: &[schema::Finding], case_id: &str) -> Value {
         );
         r.insert(
             "partialFingerprints".into(),
-            json!({"agentdfir/v1": deterministic_uuid(&[
+            json!({"dfir-ai/v1": deterministic_uuid(&[
                 "sarif",
                 case_id,
                 &f.rule_id,
@@ -1623,12 +1623,12 @@ pub fn sarif(findings: &[schema::Finding], case_id: &str) -> Value {
         "version": "2.1.0",
         "runs": [{
             "tool": {"driver": {
-                "name": "AgentDFIR",
+                "name": "dfir-AI",
                 "version": VERSION,
-                "informationUri": "https://github.com/efij/AgentDFIR",
+                "informationUri": "https://github.com/efij/dfir-AI",
                 "rules": rules,
             }},
-            "automationDetails": {"id": format!("agentdfir/{case_id}")},
+            "automationDetails": {"id": format!("dfir-ai/{case_id}")},
             "results": results,
         }],
     })
@@ -1713,10 +1713,10 @@ pub fn sigma_yaml(p: &rulepack::Pack, r: &rulepack::Rule) -> String {
     }
     b.push_str(&format!(
         "author: {}\n",
-        yq(&format!("AgentDFIR rule pack {} v{}", p.pack, p.version))
+        yq(&format!("dfir-AI rule pack {} v{}", p.pack, p.version))
     ));
     b.push_str(&format!("date: {}\n", format_date(now_secs())));
-    let mut tags = vec![format!("agentdfir.{}", r.match_.kind.to_lowercase())];
+    let mut tags = vec![format!("dfir-ai.{}", r.match_.kind.to_lowercase())];
     if let Some(a) = &r.mitre_attack {
         if let Some((t, sub)) = parse_mitre_tag(a) {
             tags.push(format!("attack.{}", t.to_lowercase()));
@@ -1742,19 +1742,19 @@ pub fn sigma_yaml(p: &rulepack::Pack, r: &rulepack::Rule) -> String {
     }
     let field = match r.match_.kind.as_str() {
         "command" => {
-            b.push_str("  category: process_creation\n  product: agentdfir\n");
+            b.push_str("  category: process_creation\n  product: dfir-ai\n");
             "CommandLine"
         }
         "summary" => {
-            b.push_str("  product: agentdfir\n  service: transcript\n");
+            b.push_str("  product: dfir-ai\n  service: transcript\n");
             "summary"
         }
         "config" => {
-            b.push_str("  product: agentdfir\n  service: config\n");
+            b.push_str("  product: dfir-ai\n  service: config\n");
             "content"
         }
         _ => {
-            b.push_str("  product: agentdfir\n  service: transcript\n");
+            b.push_str("  product: dfir-ai\n  service: transcript\n");
             "content"
         }
     };
@@ -1870,7 +1870,7 @@ fn write_fields_detection(b: &mut String, m: &rulepack::Match) {
 // Production sets
 // ---------------------------------------------------------------------------
 
-pub const PRODUCTION_SCHEMA: &str = "agentdfir.production/1";
+pub const PRODUCTION_SCHEMA: &str = "dfir-ai.production/1";
 pub const PRODUCTION_MANIFEST_JSON: &str = "production-manifest.json";
 pub const PRODUCTION_MANIFEST_CSV: &str = "production-manifest.csv";
 pub const PRODUCTION_SIGNATURE: &str = "production-manifest.json.sig";
@@ -2458,7 +2458,7 @@ mod tests {
             .map(|d| d.as_nanos())
             .unwrap_or(0);
         let dir = std::env::temp_dir().join(format!(
-            "agentdfir-export-{name}-{}-{nanos}",
+            "dfir-ai-export-{name}-{}-{nanos}",
             std::process::id()
         ));
         fs::create_dir_all(&dir).unwrap();
@@ -2472,7 +2472,7 @@ mod tests {
         let mut priv_bytes = seed.to_vec();
         priv_bytes.extend_from_slice(signing.verifying_key().as_bytes());
         let pem = format!(
-            "-----BEGIN AGENTDFIR ED25519 PRIVATE KEY-----\n{}\n-----END AGENTDFIR ED25519 PRIVATE KEY-----\n",
+            "-----BEGIN DFIR_AI ED25519 PRIVATE KEY-----\n{}\n-----END DFIR_AI ED25519 PRIVATE KEY-----\n",
             base64_encode(&priv_bytes)
         );
         fs::write(path, pem).unwrap();
@@ -2844,7 +2844,7 @@ mod tests {
 // Proof capsules
 // ---------------------------------------------------------------------------
 
-pub const CAPSULE_SCHEMA: &str = "agentdfir.proof-capsule/1";
+pub const CAPSULE_SCHEMA: &str = "dfir-ai.proof-capsule/1";
 pub const CAPSULE_MANIFEST: &str = "capsule.json";
 pub const CAPSULE_SIGNATURE: &str = "capsule.json.sig";
 

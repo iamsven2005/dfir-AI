@@ -1,10 +1,10 @@
 #![allow(clippy::type_complexity)]
 //! Recorder: the black-box side of `monitor --record`.
 //!
-//! Port of `.upstream/internal/recorder`: OS telemetry captured next to
+//! Port of `.reference/internal/recorder`: OS telemetry captured next to
 //! the agent transcripts, tamper-evident via the hash-chained journal,
 //! bounded by a retention policy, with a status file read offline.
-//! Layout of the state directory (`~/.agentdfir/monitor`):
+//! Layout of the state directory (`~/.dfir-ai/monitor`):
 //!
 //! * `journal.jsonl` — hash-chained journal
 //! * `status.json` — collection health, rewritten while running

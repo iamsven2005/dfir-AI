@@ -1,4 +1,4 @@
-//! Keep AgentDFIR from ever being the reason a machine is slow.
+//! Keep dfir-AI from ever being the reason a machine is slow.
 //!
 //! It runs on developers' machines, often while they work, and on fleets
 //! where an SRE watches every host. A forensic sweep that saturates the
@@ -12,7 +12,7 @@
 //! work is done, never what is collected or in what order, and every
 //! pause and refusal is counted and reported.
 //!
-//! Port of `.upstream/internal/gentle`.
+//! Port of `.reference/internal/gentle`.
 
 use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -658,7 +658,7 @@ mod tests {
     }
     #[test]
     fn host_probes() {
-        let dir = std::env::temp_dir().join(format!("agentdfir-gentle-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfir-ai-gentle-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let free = free_bytes(dir.to_str().unwrap()).unwrap();
         assert!(free > 0);
@@ -686,7 +686,7 @@ mod tests {
     #[test]
     fn pace_stops_at_disk_floor() {
         let dir =
-            std::env::temp_dir().join(format!("agentdfir-gentle-floor-{}", std::process::id()));
+            std::env::temp_dir().join(format!("dfir-ai-gentle-floor-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let free = free_bytes(dir.to_str().unwrap()).unwrap();
         let g = Governor::new(GovernorOptions {
@@ -708,7 +708,7 @@ mod tests {
     }
     #[test]
     fn preflight_and_floor() {
-        let dir = std::env::temp_dir().join(format!("agentdfir-gentle-pre-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfir-ai-gentle-pre-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let free = free_bytes(dir.to_str().unwrap()).unwrap();
         assert!(preflight(dir.to_str().unwrap(), 1 << 20, 0).is_ok());

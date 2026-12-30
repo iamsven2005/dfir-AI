@@ -19,13 +19,13 @@ jobs:
         include:
           - os: ubuntu-latest
             target: x86_64-unknown-linux-musl
-            artifact: agentdfir-linux-musl
+            artifact: dfir-ai-linux-musl
           - os: macos-latest
             target: aarch64-apple-darwin
-            artifact: agentdfir-macos-arm64
+            artifact: dfir-ai-macos-arm64
           - os: windows-latest
             target: x86_64-pc-windows-msvc
-            artifact: agentdfir-windows-x86_64
+            artifact: dfir-ai-windows-x86_64
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -47,16 +47,16 @@ jobs:
           sudo apt-get install -y musl-tools
 
       - name: Build release binary
-        run: cargo build --release -p agentdfir-cli --target ${{ matrix.target }}
+        run: cargo build --release -p dfir-ai-cli --target ${{ matrix.target }}
 
       - name: Stage binary
         shell: bash
         run: |
           mkdir -p dist
           if [ "${{ matrix.os }}" = "windows-latest" ]; then
-            cp "target/${{ matrix.target }}/release/agentdfir.exe" "dist/${{ matrix.artifact }}.exe"
+            cp "target/${{ matrix.target }}/release/dfir-ai.exe" "dist/${{ matrix.artifact }}.exe"
           else
-            cp "target/${{ matrix.target }}/release/agentdfir" "dist/${{ matrix.artifact }}"
+            cp "target/${{ matrix.target }}/release/dfir-ai" "dist/${{ matrix.artifact }}"
           fi
 
       - name: Upload artifact
@@ -86,7 +86,7 @@ jobs:
       - name: Generate SHA256SUMS
         run: |
           cd dist
-          sha256sum agentdfir-* > SHA256SUMS.txt
+          sha256sum dfir-ai-* > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Install cosign
@@ -97,7 +97,7 @@ jobs:
       - name: Sign binaries with cosign
         run: |
           cd dist
-          for bin in agentdfir-linux-musl agentdfir-macos-arm64 agentdfir-windows-x86_64.exe; do
+          for bin in dfir-ai-linux-musl dfir-ai-macos-arm64 dfir-ai-windows-x86_64.exe; do
             cosign sign-blob --yes \
               --output-signature "${bin}.sig" \
               --bundle "${bin}.bundle" \
@@ -108,7 +108,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            dist/agentdfir-*
+            dist/dfir-ai-*
             dist/SHA256SUMS.txt
             dist/*.sig
             dist/*.bundle

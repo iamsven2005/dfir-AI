@@ -1,27 +1,27 @@
 //! Coverage: what a case does not show.
 //!
-//! Port of `.upstream/internal/gaps`. Every other part of the analysis
+//! Port of `.reference/internal/gaps`. Every other part of the analysis
 //! reports what the evidence holds; this reports where it is silent: the
 //! hours inside a session with no transcript record, the products whose
 //! newest record is days older than the collection, the shell commands no
 //! second witness was in a position to confirm, the clocks that disagree,
 //! the subagents whose parent was never collected. Nothing here speculates.
 
-use agentdfir_casepkg::{
+use dfir_ai_casepkg::{
     ArtifactRecord, CaseInfo, Manifest, STATUS_ACCESS_DENIED, STATUS_NOT_PRESENT, STATUS_OK,
     STATUS_SKIPPED_BOUND, STATUS_SKIPPED_POLICY,
 };
-use agentdfir_correlate::{
+use dfir_ai_correlate::{
     EndpointResult, KindCoverage, Match, COVER_NO_KIND, COVER_PARTIAL, WITNESS_CLOUD,
     WITNESS_ENDPOINT, WITNESS_PROCESS_IMAGE, WITNESS_SCRIPT, WITNESS_SIGHTING,
 };
-use agentdfir_endpoint::SourceHealth;
-use agentdfir_schema::{
+use dfir_ai_endpoint::SourceHealth;
+use dfir_ai_schema::{
     Event, Finding, EVENT_AGENT_SPAWN, EVENT_MODEL_RESPONSE, EVENT_SESSION_META, EVENT_TOOL_CALL,
     EVENT_TOOL_RESULT, EVENT_TRACE_GAP, STATE_CONTRADICTED, STATE_CORROBORATED, STATE_PARTIAL,
     STATE_REPORTED,
 };
-use agentdfir_witness::{self as witness};
+use dfir_ai_witness::{self as witness};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::{self, Write as IoWrite};
@@ -29,7 +29,7 @@ use std::path::Path;
 use std::time::Duration;
 
 /// Schema identifies the document this package writes.
-pub const SCHEMA: &str = "agentdfir.coverage/1";
+pub const SCHEMA: &str = "dfir-ai.coverage/1";
 
 /// Item statuses, in reporting order.
 pub const KNOWN: &str = "known";
@@ -571,7 +571,7 @@ pub fn build(in_: Input, mut o: Options) -> Report {
     r
 }
 
-/// Go-named alias for [`build`].
+/// Go-style alias for [`build`].
 #[allow(non_snake_case)]
 pub fn Build(in_: Input, o: Options) -> Report {
     build(in_, o)
@@ -589,7 +589,7 @@ pub fn evidence_ref(ev: &Event) -> String {
     )
 }
 
-/// Go-named alias for [`evidence_ref`].
+/// Go-style alias for [`evidence_ref`].
 #[allow(non_snake_case)]
 pub fn Ref(ev: &Event) -> String {
     evidence_ref(ev)
@@ -601,12 +601,12 @@ pub fn write_text<W: IoWrite>(w: &mut W, r: &Report) -> io::Result<()> {
     let host = if r.host.is_empty() {
         String::new()
     } else {
-        format!(" (host {})", agentdfir_sanitize::terminal(&r.host))
+        format!(" (host {})", dfir_ai_sanitize::terminal(&r.host))
     };
     writeln!(
         w,
         "Coverage for case {}{}",
-        agentdfir_sanitize::terminal(&r.case_id),
+        dfir_ai_sanitize::terminal(&r.case_id),
         host
     )?;
     let s = &r.summary;
@@ -638,20 +638,20 @@ pub fn write_text<W: IoWrite>(w: &mut W, r: &Report) -> io::Result<()> {
                 w,
                 "  - [{}] {}",
                 it.category,
-                agentdfir_sanitize::terminal(&it.text)
+                dfir_ai_sanitize::terminal(&it.text)
             )?;
             if !it.collect.is_empty() {
                 writeln!(
                     w,
                     "      Collect: {}",
-                    agentdfir_sanitize::terminal(&it.collect)
+                    dfir_ai_sanitize::terminal(&it.collect)
                 )?;
             }
             for reference in &it.refs {
                 writeln!(
                     w,
                     "      Evidence: {}",
-                    agentdfir_sanitize::terminal(reference)
+                    dfir_ai_sanitize::terminal(reference)
                 )?;
             }
         }
@@ -669,7 +669,7 @@ pub fn write_text<W: IoWrite>(w: &mut W, r: &Report) -> io::Result<()> {
     Ok(())
 }
 
-/// Go-named alias for [`write_text`].
+/// Go-style alias for [`write_text`].
 #[allow(non_snake_case)]
 pub fn WriteText<W: IoWrite>(w: &mut W, r: &Report) -> io::Result<()> {
     write_text(w, r)
@@ -1451,7 +1451,7 @@ impl<'a> Builder<'a> {
                 category: CAT_WITNESS.to_string(),
                 count: s.unverified,
                 text: "No endpoint telemetry was imported, so no tool call could be confirmed or disproved by the operating system.".to_string(),
-                collect: "Process, file and network telemetry from the host for the activity ranges listed (Sysmon, auditd, EDR export, eslogger), then: agentdfir analyze <case> --endpoint <log>.".to_string(),
+                collect: "Process, file and network telemetry from the host for the activity ranges listed (Sysmon, auditd, EDR export, eslogger), then: dfir-ai analyze <case> --endpoint <log>.".to_string(),
                 ..Default::default()
             });
         }
@@ -1460,7 +1460,7 @@ impl<'a> Builder<'a> {
                 status: VERIFY_NEXT.to_string(),
                 category: CAT_WITNESS.to_string(),
                 text: "The case has no host witness, so no claimed file write was checked against the disk.".to_string(),
-                collect: "Collect on the live host with agentdfir run (or collect --live), which records the state of every file the agent claimed to write.".to_string(),
+                collect: "Collect on the live host with dfir-ai run (or collect --live), which records the state of every file the agent claimed to write.".to_string(),
                 ..Default::default()
             });
         }
@@ -1993,7 +1993,7 @@ impl<'a> Builder<'a> {
                 refs: vec![a.evidence_ref.clone()],
                 text: format!("The parent of agent {} is not in the case.", a.agent_id),
                 collect: format!(
-                    "Collect every session of the same profile and project as session {} (agentdfir run collects all of them); the parent transcript holds the spawn record.",
+                    "Collect every session of the same profile and project as session {} (dfir-ai run collects all of them); the parent transcript holds the spawn record.",
                     a.session_id
                 ),
                 ..Default::default()
@@ -2508,12 +2508,12 @@ pub fn find_gaps(collected: &[String]) -> Vec<Gap> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use agentdfir_casepkg::{
+    use dfir_ai_casepkg::{
         ArtifactRecord, CaseInfo, Manifest, Round as CaseRound, STATUS_OK, STATUS_SKIPPED_BOUND,
     };
-    use agentdfir_correlate::{EndpointResult, Match};
-    use agentdfir_endpoint::SourceHealth;
-    use agentdfir_schema::{
+    use dfir_ai_correlate::{EndpointResult, Match};
+    use dfir_ai_endpoint::SourceHealth;
+    use dfir_ai_schema::{
         EVENT_HUMAN_PROMPT, EVENT_MODEL_RESPONSE, EVENT_TOOL_CALL, EVENT_TOOL_RESULT,
         STATE_CONTRADICTED, STATE_CORROBORATED, STATE_OBSERVED, STATE_PARTIAL, STATE_REPORTED,
     };
@@ -2742,7 +2742,7 @@ mod tests {
         in_.events.push(ev("e8", EVENT_TOOL_RESULT, 9 * 3600));
         in_.events.push(ev("e9", EVENT_TOOL_RESULT, 3600));
         let out = std::env::temp_dir()
-            .join(format!("adfir-gaps-{}", std::process::id()))
+            .join(format!("dfirai-gaps-{}", std::process::id()))
             .join("out.txt");
         in_.witness = Some(witness::Record {
             gathered_utc: at(5 * 3600),
@@ -2968,7 +2968,7 @@ mod tests {
                 verdict: "PARTIAL".to_string(),
                 ..Default::default()
             }],
-            decisions: vec![agentdfir_correlate::CoverageDecision {
+            decisions: vec![dfir_ai_correlate::CoverageDecision {
                 event_id: "e3".to_string(),
                 needs: "process".to_string(),
                 coverage: COVER_PARTIAL.to_string(),

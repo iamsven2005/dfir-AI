@@ -1,7 +1,7 @@
 # Architecture
 
-AgentDFIR is a Cargo workspace of **89 crates** under `crates/`, rooted at
-`Cargo.toml`. The single binary is `agentdfir-cli` (`crates/cli`), which
+dfir-AI is a Cargo workspace of **89 crates** under `crates/`, rooted at
+`Cargo.toml`. The single binary is `dfir-ai-cli` (`crates/cli`), which
 depends on most of the workspace. Workspace-wide dependencies include
 `serde`/`serde_json`, `thiserror`, `sha2`, `tokio`, `rayon`, `base64`,
 `rustix`, and `libc`; the edition is 2021.
@@ -12,9 +12,9 @@ depends on most of the workspace. Workspace-wide dependencies include
 
 | Crate | Role |
 |---|---|
-| `cli` | The `agentdfir` binary; dispatches all subcommands (see [cli-reference.md](cli-reference.md)) |
+| `cli` | The `dfir-ai` binary; dispatches all subcommands (see [cli-reference.md](cli-reference.md)) |
 | `serve` | Std-only HTTP server that serves a sealed package's HTML report |
-| `version` | Build/version identity constants (`VERSION`, `ADFIR_VERSION`, `SCHEMA_VERSION`) |
+| `version` | Build/version identity constants (`VERSION`, `DFIRAI_VERSION`, `SCHEMA_VERSION`) |
 | `progress` | Progress reporting helper |
 | `selfcheck` | Collector-core invariant checks |
 | `benchmark` | Precision/recall scoring for expected vs. found event sets |
@@ -54,7 +54,7 @@ depends on most of the workspace. Workspace-wide dependencies include
 |---|---|
 | `detect` | `Event`, `DetectionRule`, `Finding`, `Severity`; `builtin_rules()` and `detect_events()` |
 | `abliteration-detector` | Transcript-turn analysis for abliteration signatures (zero-refusal transitions, native polymorphism, anti-telemetry targeting, direct syscall/assembly, nested encoding) |
-| `rules` | Embedded rule packs: starter (4) + community (93) + ThreatDefence network (1,941) + Sigma (409) + YARA (211) = 2,658 pack rules; `agentdfir rules list` prints 2,664 total including the 6 built-ins from `detect` |
+| `rules` | Embedded rule packs: starter (4) + community (93) + ThreatDefence network (1,941) + Sigma (409) + YARA (211) = 2,658 pack rules; `dfir-ai rules list` prints 2,664 total including the 6 built-ins from `detect` |
 | `rulepack` | Rule-pack validation |
 | `chain` | Toxic-combination chains; 20 built-in chains, `match_chains()` |
 | `mitre` | Rule → MITRE ATLAS/ATT&CK mapping |
@@ -99,7 +99,7 @@ depends on most of the workspace. Workspace-wide dependencies include
 | Crate | Role |
 |---|---|
 | `core` | `EvidenceState` and `ArtifactMetadata` (id, sha256, size, source, chain hash, state, dedup key) |
-| `casepkg` | Creates/opens `.adfir` packages, append-only manifest (`manifest.jsonl`), per-blob codecs, chunked artifacts, collection rounds with archived seals |
+| `casepkg` | Creates/opens `.dfirai` packages, append-only manifest (`manifest.jsonl`), per-blob codecs, chunked artifacts, collection rounds with archived seals |
 | `store` | Content-addressed blob store (`put`/`get`/`count`), machine keys, anchors |
 | `seal` | Ed25519 key generation, package signing, seal verification |
 | `verify` | Package verification (`verify_package` via `casepkg`) |
@@ -165,7 +165,7 @@ collect → parse/normalize → detect → analyze → report / seal
   nested encoding.
 - **`chain`** — 20 built-in toxic-combination chains matched against
   events and findings.
-- **`cli`** — the `agentdfir` binary; all subcommands dispatch here.
+- **`cli`** — the `dfir-ai` binary; all subcommands dispatch here.
 - **`store`** — content-addressed blob store plus machine-key/anchor
   handling.
 - **`seal`** — Ed25519 keypair generation, package signing, verification.
@@ -175,7 +175,7 @@ collect → parse/normalize → detect → analyze → report / seal
 
 From [CONVERSION.md](../CONVERSION.md):
 
-- Upstream `efij/AgentDFIR` (module `github.com/efij/AgentDFIR/v5`, 830 Go
+- Upstream `efij/dfir-AI` (module `github.com/efij/dfir-AI/v5`, 830 Go
   files, 70+ `internal/` packages) was ported package-for-package; every
   `internal/` package now has a Rust crate, plus the new
   `abliteration-detector`. Two exceptions: `internal/journal` → `monitor`,
@@ -187,14 +187,14 @@ From [CONVERSION.md](../CONVERSION.md):
 - `diskimage` parses NTFS boot sectors + MFT records, ext2/3/4
   superblocks, APFS containers, and FAT boot sectors, plus GPT.
 - `rules` embeds 2,658 pack rules (starter 4 + community 93 +
-  ThreatDefence network 1,941 + Sigma 409 + YARA 211); `agentdfir rules
+  ThreatDefence network 1,941 + Sigma 409 + YARA 211); `dfir-ai rules
   list` prints 2,664 total, adding the 6 built-ins from `detect`.
 - `products` embeds claude-code, codex-cli, and tier-2/3 collector
   manifests with `${PROFILE_ROOT}` / `${CONFIG_ROOT}` expansion.
 - `analysis` wires endpoint/witness/correlate, MCP audit,
   supply-chain, and toxic-combination chains into one `analyze_full`
   pipeline.
-- Format version: `ADFIR_VERSION` is `0.2` (append-only manifest,
+- Format version: `DFIRAI_VERSION` is `0.2` (append-only manifest,
   per-blob codecs, chunked artifacts, collection rounds with archived
   seals); 0.1 packages remain readable, verifiable, and extensible.
   `SCHEMA_VERSION` is `0.1`; the on-disk format tag is `rust-0.1`.

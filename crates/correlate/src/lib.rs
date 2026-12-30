@@ -1,6 +1,6 @@
 //! Correlate agent-reported activity against independent endpoint evidence.
 //!
-//! Port of `.upstream/internal/correlate`. Correlation never invents
+//! Port of `.reference/internal/correlate`. Correlation never invents
 //! evidence: an event is only upgraded when an adapter or an endpoint
 //! record yields an independent observation that matches it. Absence of
 //! endpoint evidence leaves the state `UNKNOWN`, never `CONTRADICTED`.
@@ -8,8 +8,8 @@
 //! The legacy [`correlate`] helper (agent events vs endpoint events by
 //! command/file) is kept for existing callers; the package-level passes
 //! ([`apply`], [`endpoint`], [`host_rules`], [`host_state`],
-//! [`evaluate_external`]) operate on [`agentdfir_schema::Event`] and
-//! [`agentdfir_endpoint::Record`].
+//! [`evaluate_external`]) operate on [`dfir_ai_schema::Event`] and
+//! [`dfir_ai_endpoint::Record`].
 
 mod alerts;
 mod coverage;
@@ -36,8 +36,8 @@ pub use external::{
 pub use host::{host_rules, host_state, HostRuleCoverage, HostRules, HostState};
 pub use shellhistory::{parse_hist_line, ShellHistoryAdapter};
 
-use agentdfir_endpoint::{parse_time, Record};
-use agentdfir_schema::{Event, Finding};
+use dfir_ai_endpoint::{parse_time, Record};
+use dfir_ai_schema::{Event, Finding};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -141,10 +141,10 @@ pub fn apply(events: &mut [Event], adapters: &[&dyn Adapter]) -> ApplyResult {
         return res;
     }
     for ev in events.iter_mut() {
-        if ev.event_type != agentdfir_schema::EVENT_TOOL_CALL || ev.command.is_none() {
+        if ev.event_type != dfir_ai_schema::EVENT_TOOL_CALL || ev.command.is_none() {
             continue;
         }
-        if ev.corroboration_state != agentdfir_schema::STATE_OBSERVED {
+        if ev.corroboration_state != dfir_ai_schema::STATE_OBSERVED {
             continue;
         }
         let cmd = ev.command.clone().unwrap_or_default();
@@ -153,7 +153,7 @@ pub fn apply(events: &mut [Event], adapters: &[&dyn Adapter]) -> ApplyResult {
                 continue;
             }
             if commands_match(&cmd, &o.value) {
-                ev.corroboration_state = agentdfir_schema::STATE_CORROBORATED.to_string();
+                ev.corroboration_state = dfir_ai_schema::STATE_CORROBORATED.to_string();
                 let note = format!("corroborated by {} ({})", o.source, o.ref_);
                 ev.summary = Some(append_note(ev.summary.as_deref().unwrap_or(""), &note));
                 res.corroborated += 1;
@@ -164,7 +164,7 @@ pub fn apply(events: &mut [Event], adapters: &[&dyn Adapter]) -> ApplyResult {
     res
 }
 
-/// Go-named alias for [`apply`].
+/// Go-style alias for [`apply`].
 #[allow(non_snake_case)]
 pub fn Apply(events: &mut [Event], adapters: &[&dyn Adapter]) -> ApplyResult {
     apply(events, adapters)
@@ -227,7 +227,7 @@ pub struct Match {
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub proof_grade: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub attribution: Option<agentdfir_schema::Attribution>,
+    pub attribution: Option<dfir_ai_schema::Attribution>,
 }
 
 /// One record tied to a matched process by pid or ppid.
@@ -285,7 +285,7 @@ pub fn match_basis(kind: &str, score: i32) -> (String, String) {
     }
 }
 
-/// Go-named alias for [`match_basis`].
+/// Go-style alias for [`match_basis`].
 #[allow(non_snake_case)]
 pub fn MatchBasis(kind: &str, score: i32) -> (String, String) {
     match_basis(kind, score)
@@ -362,7 +362,7 @@ pub(crate) fn agent_binary_names(extra: &[String]) -> HashSet<String> {
     .iter()
     .map(|s| s.to_string())
     .collect();
-    if let Ok(prods) = agentdfir_products::all() {
+    if let Ok(prods) = dfir_ai_products::all() {
         for p in prods {
             for b in p.binaries {
                 names.insert(b.to_ascii_lowercase());
@@ -452,7 +452,7 @@ pub(crate) fn same_machine(a: &Record, b: &Record) -> bool {
 }
 
 pub(crate) fn is_noise(r: &Record) -> bool {
-    match agentdfir_endpoint::base_name(&r.exe)
+    match dfir_ai_endpoint::base_name(&r.exe)
         .to_ascii_lowercase()
         .as_str()
     {
@@ -573,7 +573,7 @@ pub(crate) fn score_event(ev: &Event, r: &Record) -> i32 {
             if dest.is_empty() {
                 return 0;
             }
-            let want = agentdfir_netdest::host(dest).to_ascii_lowercase();
+            let want = dfir_ai_netdest::host(dest).to_ascii_lowercase();
             if want == r.dest_ip.to_ascii_lowercase()
                 || (!r.dest_host.is_empty()
                     && (want == r.dest_host.to_ascii_lowercase()
@@ -648,7 +648,7 @@ pub(crate) fn dedupe_lineage(records: &[Record]) -> (Vec<Record>, usize) {
     let mut first: HashMap<&str, &std::path::PathBuf> = HashMap::new();
     let mut out = Vec::with_capacity(records.len());
     for r in records {
-        if !r.lineage.is_empty() && !agentdfir_endpoint::is_external_alert(r) {
+        if !r.lineage.is_empty() && !dfir_ai_endpoint::is_external_alert(r) {
             if let Some(o) = first.get(r.lineage.as_str()) {
                 if *o != &r.origin {
                     continue;
@@ -663,8 +663,8 @@ pub(crate) fn dedupe_lineage(records: &[Record]) -> (Vec<Record>, usize) {
     (out, dropped)
 }
 
-pub(crate) fn unknown_attribution() -> agentdfir_schema::Attribution {
-    agentdfir_schema::Attribution {
+pub(crate) fn unknown_attribution() -> dfir_ai_schema::Attribution {
+    dfir_ai_schema::Attribution {
         level: Some("unknown".into()),
         basis: vec!["no transcript tool call matched this record; nothing ties the activity to an agent session".into()],
         ..Default::default()
@@ -684,8 +684,8 @@ pub(crate) fn finding(
         title: title.into(),
         description,
         evidence_refs: refs,
-        status: agentdfir_schema::STATE_OBSERVED.into(),
-        endpoint_corroboration: agentdfir_schema::STATE_OBSERVED.into(),
+        status: dfir_ai_schema::STATE_OBSERVED.into(),
+        endpoint_corroboration: dfir_ai_schema::STATE_OBSERVED.into(),
         ..Default::default()
     }
 }
@@ -693,14 +693,14 @@ pub(crate) fn finding(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use agentdfir_schema::Event;
+    use dfir_ai_schema::Event;
 
     fn ev(id: &str, cmd: &str) -> Event {
         Event {
             event_id: id.into(),
-            event_type: agentdfir_schema::EVENT_TOOL_CALL.into(),
+            event_type: dfir_ai_schema::EVENT_TOOL_CALL.into(),
             command: Some(cmd.into()),
-            corroboration_state: agentdfir_schema::STATE_OBSERVED.into(),
+            corroboration_state: dfir_ai_schema::STATE_OBSERVED.into(),
             ..Default::default()
         }
     }
@@ -731,7 +731,7 @@ mod tests {
         // No file: observations error out, nothing corroborated.
         let res = apply(&mut events, &[&adapter]);
         assert_eq!(res.corroborated, 0);
-        assert!(events[0].corroboration_state != agentdfir_schema::STATE_CORROBORATED);
+        assert!(events[0].corroboration_state != dfir_ai_schema::STATE_CORROBORATED);
     }
 
     #[test]

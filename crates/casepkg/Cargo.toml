@@ -1,14 +1,14 @@
 [package]
-name = "agentdfir-casepkg"
+name = "dfir-ai-casepkg"
 version = "0.2.0"
 edition.workspace = true
 license.workspace = true
 
 [dependencies]
-agentdfir-core = { path = "../core" }
-agentdfir-collector = { path = "../collector" }
-agentdfir-hashchain = { path = "../hashchain" }
-agentdfir-version = { path = "../version" }
+dfir-ai-core = { path = "../core" }
+dfir-ai-collector = { path = "../collector" }
+dfir-ai-hashchain = { path = "../hashchain" }
+dfir-ai-version = { path = "../version" }
 flate2 = "1"
 serde.workspace = true
 serde_json.workspace = true

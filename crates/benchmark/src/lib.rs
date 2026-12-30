@@ -1,4 +1,4 @@
-//! Benchmark: makes AgentDFIR's forensic accuracy measurable by someone
+//! Benchmark: makes dfir-AI's forensic accuracy measurable by someone
 //! who does not trust its authors.
 //!
 //! Every number comes from running the real pipeline — seal a package,
@@ -8,7 +8,7 @@
 //! score on them says how the tool behaves on those shapes and nothing
 //! about its accuracy on real evidence.
 //!
-//! Port of `.upstream/internal/benchmark`. Detection and Integrity are
+//! Port of `.reference/internal/benchmark`. Detection and Integrity are
 //! fully scored; Evidence, Robustness, Compat, Performance and the
 //! cross-platform suites (Acquisition, Platforms, Interop, V5, V55) are
 //! structured suites with real checks where the Rust pipeline exposes
@@ -20,15 +20,15 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
-use agentdfir_casepkg::{ArtifactRecord, Builder, CaseInfo, Store};
-use agentdfir_detect::{builtin_rules, detect_events, Event as DetectEvent};
-use agentdfir_integrity as integrity;
-use agentdfir_mitre as mitre;
-use agentdfir_normalize as normalize;
-use agentdfir_products as products;
-use agentdfir_rulepack as rulepack;
-use agentdfir_seal as seal;
-use agentdfir_version::VERSION;
+use dfir_ai_casepkg::{ArtifactRecord, Builder, CaseInfo, Store};
+use dfir_ai_detect::{builtin_rules, detect_events, Event as DetectEvent};
+use dfir_ai_integrity as integrity;
+use dfir_ai_mitre as mitre;
+use dfir_ai_normalize as normalize;
+use dfir_ai_products as products;
+use dfir_ai_rulepack as rulepack;
+use dfir_ai_seal as seal;
+use dfir_ai_version::VERSION;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use thiserror::Error;
@@ -56,7 +56,7 @@ pub enum BenchmarkError {
     #[error("json error: {0}")]
     Json(#[from] serde_json::Error),
     #[error("casepkg error: {0}")]
-    CasePkg(#[from] agentdfir_casepkg::CasePkgError),
+    CasePkg(#[from] dfir_ai_casepkg::CasePkgError),
     #[error("seal error: {0}")]
     Seal(#[from] seal::SealError),
     #[error("products error: {0}")]
@@ -709,7 +709,7 @@ fn run_detection(r: &mut Report, o: &Options, work: &Path) -> Result<(), Benchma
         let data = (f.build)(work)?;
         // Seal the fixture into a package and verify it, as the Go
         // pipeline does, before scoring its findings.
-        let pkg = work.join(format!("fx-{i}.adfir"));
+        let pkg = work.join(format!("fx-{i}.dfirai"));
         let mut b = Builder::new(
             &pkg,
             &format!("BENCH-{i}"),
@@ -1033,12 +1033,12 @@ fn hex_keypair_to_pem(
     let mut key = seed;
     key.extend_from_slice(&pubkey);
     let b64 = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &key);
-    let mut out = String::from("-----BEGIN AGENTDFIR ED25519 PRIVATE KEY-----\n");
+    let mut out = String::from("-----BEGIN DFIR_AI ED25519 PRIVATE KEY-----\n");
     for chunk in b64.as_bytes().chunks(64) {
         out.push_str(std::str::from_utf8(chunk).unwrap_or(""));
         out.push('\n');
     }
-    out.push_str("-----END AGENTDFIR ED25519 PRIVATE KEY-----\n");
+    out.push_str("-----END DFIR_AI ED25519 PRIVATE KEY-----\n");
     fs::write(pem_path, out)?;
     Ok(())
 }
@@ -1097,7 +1097,7 @@ pub fn build_reference(
         signer: pub_hex,
         ..Default::default()
     };
-    let man = agentdfir_casepkg::read_manifest(pkg)?;
+    let man = dfir_ai_casepkg::read_manifest(pkg)?;
     reference.chunked = man.artifacts.iter().any(|a| !a.chunks.is_empty());
     for entry in fs::read_dir(pkg.join("raw"))?.flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();
@@ -1155,7 +1155,7 @@ fn m_manifest_edit_path(p: &Path, _r: &Reference) -> Result<(), BenchmarkError> 
 fn m_manifest_plant_legacy(p: &Path, _r: &Reference) -> Result<(), BenchmarkError> {
     fs::write(
         p.join("manifest.json"),
-        br#"{"adfir_version":"0.1","artifacts":[]}"#,
+        br#"{"dfirai_version":"0.1","artifacts":[]}"#,
     )?;
     Ok(())
 }
@@ -1340,7 +1340,7 @@ fn walk_files(root: &Path) -> Vec<PathBuf> {
 
 fn run_integrity(r: &mut Report, work: &Path) -> Result<(), BenchmarkError> {
     fs::create_dir_all(work)?;
-    let base = work.join("reference.adfir");
+    let base = work.join("reference.dfirai");
     let reference = build_reference(&base, &work.join("seal.key"), &work.join("src"))?;
     let in_ = &mut r.integrity;
     let mut fails: Vec<String> = Vec::new();
@@ -1361,7 +1361,7 @@ fn run_integrity(r: &mut Report, work: &Path) -> Result<(), BenchmarkError> {
     }
     for (i, m) in mutations().into_iter().enumerate() {
         let dir = work.join(format!("m{i:02}"));
-        let pkg = dir.join("case.adfir");
+        let pkg = dir.join("case.dfirai");
         copy_tree(&base, &pkg)?;
         let mut res = MutationResult {
             id: m.id.into(),
@@ -1872,7 +1872,7 @@ pub fn offset_in_line(starts: &[i64], line: usize, off: i64) -> bool {
 /// Check every event's source line/offset against the sealed artifact it
 /// cites. Returns the number of dangling references found.
 pub fn check_provenance(pkg: &Path, events: &[DetectEvent]) -> Result<Provenance, BenchmarkError> {
-    let man = agentdfir_casepkg::read_manifest(pkg)?;
+    let man = dfir_ai_casepkg::read_manifest(pkg)?;
     let store = Store::new(pkg, &man);
     let mut p = Provenance {
         packages: 1,
@@ -1955,7 +1955,7 @@ fn run_compat(r: &mut Report, work: &Path) -> Result<(), BenchmarkError> {
         .into_iter()
         .enumerate()
     {
-        let pkg = work.join(format!("compat-{i}.adfir"));
+        let pkg = work.join(format!("compat-{i}.dfirai"));
         let mut s = Session::new("aaaaaaaa-2001-4000-8000-000000000001", T0_EPOCH as f64);
         s.user(0.0, "compat check");
         s.bash(5.0, "ls -la", "total 0");
@@ -2200,7 +2200,7 @@ pub struct PerfNumbers {
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub recorded_utc: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub agentdfir_version: String,
+    pub dfir_ai_version: String,
 }
 
 const EMBEDDED_BASELINE: &str = include_str!("perf-baseline.json");
@@ -2269,7 +2269,7 @@ fn run_perf(r: &mut Report, o: &Options, work: &Path) -> Result<(), BenchmarkErr
         ..Default::default()
     };
     let start = Instant::now();
-    let pkg = work.join("perf.adfir");
+    let pkg = work.join("perf.dfirai");
     let mut b = Builder::new(
         &pkg,
         "BENCH-PERF",
@@ -2352,7 +2352,7 @@ pub fn save_baseline(path: &Path, r: &Report) -> Result<(), BenchmarkError> {
     };
     let mut m = p.measured.clone();
     m.recorded_utc = now_rfc3339();
-    m.agentdfir_version = r.version.clone();
+    m.dfir_ai_version = r.version.clone();
     let data = serde_json::to_string_pretty(&m)?;
     let mut f = fs::File::create(path)?;
     f.write_all(data.as_bytes())?;
@@ -2481,7 +2481,7 @@ fn run_acquisition(r: &mut Report, o: &Options, _work: &Path) -> Result<(), Benc
     let mut fixture_paths: Vec<PathBuf> = Vec::new();
     for base in [
         root.join("crates").join("diskimage"),
-        root.join(".upstream").join("internal").join("diskimage"),
+        root.join(".reference").join("internal").join("diskimage"),
     ] {
         if base.is_dir() {
             for p in walk_files(&base) {
@@ -2706,7 +2706,7 @@ fn run_interop(r: &mut Report, o: &Options, _work: &Path) -> Result<(), Benchmar
         return Ok(());
     };
     let upstream_base = root
-        .join(".upstream")
+        .join(".reference")
         .join("internal")
         .join("parsers")
         .join("suite")
@@ -3197,7 +3197,7 @@ fn run_evidence_integrity(r: &mut Report, o: &Options, _work: &Path) -> Result<(
     // Python verifier: only when asked for, or a checkout is named.
     if o.repo_root.is_some() || o.python_verifier {
         ei.verifier.status = SUITE_SKIP.into();
-        ei.verifier.reason = "python3 / tools/adfir-verify not resolved in this port".into();
+        ei.verifier.reason = "python3 / tools/dfirai-verify not resolved in this port".into();
     } else {
         ei.verifier.status = SUITE_SKIP.into();
         ei.verifier.reason =
@@ -3239,7 +3239,7 @@ pub fn run(mut o: Options) -> Result<Report, BenchmarkError> {
         Some(w) => w.clone(),
         None => {
             work_owned = std::env::temp_dir().join(format!(
-                "agentdfir-benchmark-{}-{}",
+                "dfir-ai-benchmark-{}-{}",
                 std::process::id(),
                 SystemTime::now()
                     .duration_since(UNIX_EPOCH)
@@ -3411,7 +3411,7 @@ mod tests {
 
     #[test]
     fn quick_run_passes() {
-        let work = std::env::temp_dir().join(format!("agentdfir-bench-{}", std::process::id()));
+        let work = std::env::temp_dir().join(format!("dfir-ai-bench-{}", std::process::id()));
         let _ = fs::remove_dir_all(&work);
         let r = run(Options {
             quick: true,
@@ -3442,21 +3442,21 @@ mod tests {
 
     #[test]
     fn provenance_resolves_sealed_lines() {
-        let work = std::env::temp_dir().join(format!("agentdfir-prov-{}", std::process::id()));
+        let work = std::env::temp_dir().join(format!("dfir-ai-prov-{}", std::process::id()));
         let _ = fs::remove_dir_all(&work);
         fs::create_dir_all(&work).unwrap();
-        let pkg = work.join("ref.adfir");
+        let pkg = work.join("ref.dfirai");
         let reference = build_reference(&pkg, &work.join("seal.key"), &work.join("src")).unwrap();
         assert!(reference.chunked);
         assert!(!reference.plain_blob.is_empty());
         assert!(!reference.gzip_blob.is_empty());
-        let man = agentdfir_casepkg::read_manifest(&pkg).unwrap();
+        let man = dfir_ai_casepkg::read_manifest(&pkg).unwrap();
         let store = Store::new(&pkg, &man);
         let mut events = Vec::new();
         for a in man
             .artifacts
             .iter()
-            .filter(|a| a.status == agentdfir_casepkg::STATUS_OK)
+            .filter(|a| a.status == dfir_ai_casepkg::STATUS_OK)
         {
             if let Ok(data) = store.read_all(&a.artifact_id, 1 << 20) {
                 if !data.is_empty() {
@@ -3481,7 +3481,7 @@ mod tests {
 
     #[test]
     fn detection_fixtures_score() {
-        let work = std::env::temp_dir().join(format!("agentdfir-det-{}", std::process::id()));
+        let work = std::env::temp_dir().join(format!("dfir-ai-det-{}", std::process::id()));
         let _ = fs::remove_dir_all(&work);
         let mut r = Report::default();
         run_detection(&mut r, &Options::default(), &work).unwrap();

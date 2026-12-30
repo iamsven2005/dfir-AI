@@ -5,9 +5,9 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use agentdfir_casepkg::{read_manifest, ArtifactRecord, CasePkgError, Manifest, STATUS_OK};
-use agentdfir_overlay::{self as overlay, OverlayError};
-use agentdfir_schema::{Entity, Event, Normalized, Relationship, EVENT_TOOL_CALL, STATE_OBSERVED};
+use dfir_ai_casepkg::{read_manifest, ArtifactRecord, CasePkgError, Manifest, STATUS_OK};
+use dfir_ai_overlay::{self as overlay, OverlayError};
+use dfir_ai_schema::{Entity, Event, Normalized, Relationship, EVENT_TOOL_CALL, STATE_OBSERVED};
 use flate2::write::GzEncoder;
 use flate2::Compression;
 use serde::{Deserialize, Serialize};
@@ -444,7 +444,7 @@ pub fn normalize_transcript(
 // ---------------------------------------------------------------------------
 // Package layer: ParsePackage / ParseStream / BuildOverlay / Refresh /
 // Status / RecordEvents / InputsDigest. Ported from
-// `.upstream/internal/normalize` (`normalize.go`, `current.go`,
+// `.reference/internal/normalize` (`normalize.go`, `current.go`,
 // `segments.go`). The Go product parsers are not yet separate crates, so
 // the registry below claims artifacts by product / logical path and
 // parses their lines with the line parsers above; the segment-cache
@@ -538,7 +538,7 @@ pub struct OverlayState {
     pub schema_version: String,
     #[serde(default)]
     pub parse_fingerprint: String,
-    #[serde(default, rename = "agentdfir_version")]
+    #[serde(default, rename = "dfir_ai_version")]
     pub tool_version: String,
     #[serde(default)]
     pub case_id: String,
@@ -618,10 +618,10 @@ pub fn state_mac(key: &[u8], data: &[u8]) -> String {
 
 /// The key that authenticates derived caches. `None` when the machine has
 /// no key; never creates one. The Rust `store` crate has no machine-key
-/// file yet, so this reads an explicit `AGENTDFIR_CACHE_KEY` hex value and
+/// file yet, so this reads an explicit `DFIR_AI_CACHE_KEY` hex value and
 /// otherwise returns an empty key (per-segment hashes still apply).
 pub fn cache_key() -> Vec<u8> {
-    let Ok(raw) = std::env::var("AGENTDFIR_CACHE_KEY") else {
+    let Ok(raw) = std::env::var("DFIR_AI_CACHE_KEY") else {
         return Vec::new();
     };
     let raw = raw.trim();
@@ -688,13 +688,13 @@ pub fn inputs_digest(man: &Manifest) -> String {
 
 /// Derives cross-product fields from normalized content: network
 /// destinations referenced by agent-invoked commands (first destination on
-/// the event; all are available via `agentdfir_netdest::extract`).
+/// the event; all are available via `dfir_ai_netdest::extract`).
 pub fn enrich_event(ev: &mut Event) {
     if ev.event_type == EVENT_TOOL_CALL
         && ev.command.as_deref().is_some_and(|c| !c.is_empty())
         && ev.network_destination.is_none()
     {
-        if let Some(dest) = agentdfir_netdest::extract(ev.command.as_deref().unwrap_or("")).first()
+        if let Some(dest) = dfir_ai_netdest::extract(ev.command.as_deref().unwrap_or("")).first()
         {
             ev.network_destination = Some(dest.clone());
         }
@@ -1471,7 +1471,7 @@ impl SegCache {
         let st = OverlayState {
             schema_version: SCHEMA_VERSION.to_string(),
             parse_fingerprint: parse_fingerprint(),
-            tool_version: agentdfir_version::VERSION.to_string(),
+            tool_version: dfir_ai_version::VERSION.to_string(),
             case_id: man.case_id.clone(),
             host: man.host.clone(),
             inputs_digest: inputs_digest(man),
@@ -1825,7 +1825,7 @@ pub fn status(pkg_dir: &Path) -> OverlayStatus {
         .unwrap_or(true)
     {
         return OverlayStatus {
-            reason: "normalized events were changed outside AgentDFIR; rebuilding them from the sealed evidence"
+            reason: "normalized events were changed outside dfir-AI; rebuilding them from the sealed evidence"
                 .into(),
             ..Default::default()
         };
@@ -1942,7 +1942,7 @@ mod tests {
             .map(|d| d.as_nanos())
             .unwrap_or(0);
         let dir = std::env::temp_dir().join(format!(
-            "agentdfir-normalize-{tag}-{}-{unique}",
+            "dfir-ai-normalize-{tag}-{}-{unique}",
             std::process::id()
         ));
         fs::create_dir_all(&dir).unwrap();
@@ -1951,7 +1951,7 @@ mod tests {
 
     fn write_manifest(pkg: &Path, records: &[serde_json::Value]) {
         let mut lines = vec![serde_json::json!({
-            "adfir_version": "rust-0.1",
+            "dfirai_version": "rust-0.1",
             "case_id": "case-1",
             "host": "host-1",
         })];

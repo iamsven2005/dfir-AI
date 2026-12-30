@@ -10,7 +10,7 @@
 //! record, at the place in its export the event names; it is not the
 //! device's own record and never proof of execution.
 //!
-//! Port of `.upstream/internal/parsers/suite` (`suite.go`, `ufdr.go`,
+//! Port of `.reference/internal/parsers/suite` (`suite.go`, `ufdr.go`,
 //! `ufdr_parse.go`, `ufd.go`, `classify.go`, `table.go`, `aiapps.go`,
 //! `mask.go`, `axiom.go`, `plaso_parse.go`).
 
@@ -19,8 +19,8 @@ use std::fs;
 use std::io::Read;
 use std::path::Path;
 
-use agentdfir_casepkg::{read_manifest, ArtifactRecord, CasePkgError, Store, STATUS_OK};
-use agentdfir_schema::{
+use dfir_ai_casepkg::{read_manifest, ArtifactRecord, CasePkgError, Store, STATUS_OK};
+use dfir_ai_schema::{
     Normalized, ACTOR_SYSTEM, EVENT_SESSION_META, EVENT_TRACE_GAP, STATE_OBSERVED, STATE_UNKNOWN,
 };
 use serde::{Deserialize, Serialize};
@@ -2177,12 +2177,12 @@ fn report_record(res: &mut UfdrResult, mut r: UfdrRecord, fn_: &mut dyn FnMut(Uf
 // ---------------------------------------------------------------------------
 
 struct Parser {
-    sink: Option<Box<dyn FnMut(agentdfir_schema::Event)>>,
+    sink: Option<Box<dyn FnMut(dfir_ai_schema::Event)>>,
     res: Normalized,
     case_id: String,
     host: String,
     seq: i64,
-    entities: HashMap<String, agentdfir_schema::Entity>,
+    entities: HashMap<String, dfir_ai_schema::Entity>,
     rel_seen: HashSet<String>,
     rec: Option<Recorder>,
     art: ArtifactRecord,
@@ -2195,7 +2195,7 @@ impl Parser {
     fn new(
         case_id: String,
         host: String,
-        sink: Option<Box<dyn FnMut(agentdfir_schema::Event)>>,
+        sink: Option<Box<dyn FnMut(dfir_ai_schema::Event)>>,
     ) -> Self {
         Self {
             sink,
@@ -2213,7 +2213,7 @@ impl Parser {
         }
     }
 
-    fn deliver(&mut self, ev: agentdfir_schema::Event) {
+    fn deliver(&mut self, ev: dfir_ai_schema::Event) {
         if let Some(sink) = &mut self.sink {
             sink(ev);
         } else {
@@ -2221,7 +2221,7 @@ impl Parser {
         }
     }
 
-    fn emit(&mut self, mut ev: agentdfir_schema::Event) {
+    fn emit(&mut self, mut ev: dfir_ai_schema::Event) {
         ev.event_id = format!("evt-fs-{:06}", self.seq);
         ev.case_id = self.case_id.clone();
         ev.schema_version = SCHEMA_VERSION.into();
@@ -2249,7 +2249,7 @@ impl Parser {
     }
 
     fn meta(&mut self, action: &str, result: &str, summary: &str) {
-        let ev = agentdfir_schema::Event {
+        let ev = dfir_ai_schema::Event {
             event_type: EVENT_SESSION_META.into(),
             actor_type: Some(ACTOR_SYSTEM.into()),
             action: Some(action.into()),
@@ -2262,7 +2262,7 @@ impl Parser {
         self.emit(ev);
     }
 
-    fn record(&mut self, mut ev: agentdfir_schema::Event) {
+    fn record(&mut self, mut ev: dfir_ai_schema::Event) {
         ev.event_type = EVENT_SESSION_META.into();
         ev.actor_type = Some(ACTOR_SYSTEM.into());
         ev.action = Some("suite_record".into());
@@ -2272,7 +2272,7 @@ impl Parser {
     }
 
     fn unsupported(&mut self, why: &str) {
-        let ev = agentdfir_schema::Event {
+        let ev = dfir_ai_schema::Event {
             event_type: EVENT_TRACE_GAP.into(),
             actor_type: Some(ACTOR_SYSTEM.into()),
             result: Some("unsupported".into()),
@@ -2291,7 +2291,7 @@ impl Parser {
     }
 
     fn gap(&mut self, off: i64, line: i64, why: &str) {
-        let ev = agentdfir_schema::Event {
+        let ev = dfir_ai_schema::Event {
             event_type: EVENT_TRACE_GAP.into(),
             actor_type: Some(ACTOR_SYSTEM.into()),
             result: Some("unparsed".into()),
@@ -2306,7 +2306,7 @@ impl Parser {
 
     fn set_time(
         &self,
-        ev: &mut agentdfir_schema::Event,
+        ev: &mut dfir_ai_schema::Event,
         field: &str,
         raw: &str,
         t: Option<String>,
@@ -2331,7 +2331,7 @@ impl Parser {
         if id.is_empty() {
             return;
         }
-        self.add_entity(agentdfir_schema::Entity {
+        self.add_entity(dfir_ai_schema::Entity {
             entity_id: format!("session:{id}"),
             kind: "session".into(),
             label: id.to_string(),
@@ -2364,7 +2364,7 @@ impl Parser {
                 label = prev.label.clone();
             }
         }
-        let e = agentdfir_schema::Entity {
+        let e = dfir_ai_schema::Entity {
             entity_id: format!("session:{id}"),
             kind: "session".into(),
             label: clip(&label, 200),
@@ -2377,7 +2377,7 @@ impl Parser {
         self.entities.insert(e.entity_id.clone(), e);
     }
 
-    fn add_entity(&mut self, e: agentdfir_schema::Entity) {
+    fn add_entity(&mut self, e: dfir_ai_schema::Entity) {
         if let Some(rec) = &mut self.rec {
             rec.entity(e.clone());
         }
@@ -2387,7 +2387,7 @@ impl Parser {
         }
     }
 
-    fn add_rel(&mut self, r: agentdfir_schema::Relationship) {
+    fn add_rel(&mut self, r: dfir_ai_schema::Relationship) {
         if let Some(rec) = &mut self.rec {
             rec.rel(r.clone());
         }
@@ -2662,7 +2662,7 @@ impl Parser {
     }
 
     fn ufdr_record(&mut self, rec: &UfdrRecord) {
-        let mut ev = agentdfir_schema::Event {
+        let mut ev = dfir_ai_schema::Event {
             source_offset: rec.offset,
             source_line: rec.line,
             source_json_path: Some(rec.path.clone()),
@@ -2821,7 +2821,7 @@ impl Parser {
                 }
                 let _ = app;
                 events += 1;
-                let mut ev = agentdfir_schema::Event {
+                let mut ev = dfir_ai_schema::Event {
                     source_line: line,
                     ..Default::default()
                 };
@@ -3051,7 +3051,7 @@ impl Parser {
                     continue;
                 }
                 events += 1;
-                let mut ev = agentdfir_schema::Event {
+                let mut ev = dfir_ai_schema::Event {
                     source_line: lines as i64,
                     ..Default::default()
                 };
@@ -3183,7 +3183,7 @@ impl Parser {
                         return;
                     }
                     events += 1;
-                    let mut ev = agentdfir_schema::Event {
+                    let mut ev = dfir_ai_schema::Event {
                         source_line: line,
                         ..Default::default()
                     };
@@ -3259,7 +3259,7 @@ impl Parser {
                     return;
                 }
                 events += 1;
-                let mut ev = agentdfir_schema::Event {
+                let mut ev = dfir_ai_schema::Event {
                     source_line: line,
                     ..Default::default()
                 };
@@ -3482,8 +3482,8 @@ fn column_time(_col_name: &str, v: &str) -> Option<String> {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Replay {
     pub events: i64,
-    pub entities: Vec<agentdfir_schema::Entity>,
-    pub relationships: Vec<agentdfir_schema::Relationship>,
+    pub entities: Vec<dfir_ai_schema::Entity>,
+    pub relationships: Vec<dfir_ai_schema::Relationship>,
 }
 
 pub trait Cache {
@@ -3493,22 +3493,22 @@ pub trait Cache {
         art: &ArtifactRecord,
         base: i64,
         count: i64,
-        entities: &[agentdfir_schema::Entity],
-        relationships: &[agentdfir_schema::Relationship],
+        entities: &[dfir_ai_schema::Entity],
+        relationships: &[dfir_ai_schema::Relationship],
     ) -> Result<(), SuiteError>;
 }
 
 #[derive(Debug, Default)]
 pub struct Recorder {
-    pub entities: Vec<agentdfir_schema::Entity>,
-    pub relationships: Vec<agentdfir_schema::Relationship>,
+    pub entities: Vec<dfir_ai_schema::Entity>,
+    pub relationships: Vec<dfir_ai_schema::Relationship>,
 }
 
 impl Recorder {
-    pub fn entity(&mut self, e: agentdfir_schema::Entity) {
+    pub fn entity(&mut self, e: dfir_ai_schema::Entity) {
         self.entities.push(e);
     }
-    pub fn rel(&mut self, r: agentdfir_schema::Relationship) {
+    pub fn rel(&mut self, r: dfir_ai_schema::Relationship) {
         self.relationships.push(r);
     }
 }
@@ -3519,7 +3519,7 @@ impl Recorder {
 
 fn parse_with(
     pkg_dir: &Path,
-    sink: Option<Box<dyn FnMut(agentdfir_schema::Event)>>,
+    sink: Option<Box<dyn FnMut(dfir_ai_schema::Event)>>,
     mut cache: Option<&mut dyn Cache>,
 ) -> Result<Normalized, SuiteError> {
     let man = read_manifest(pkg_dir)?;
@@ -3562,7 +3562,7 @@ pub fn parse_package(pkg_dir: &Path) -> Result<Normalized, SuiteError> {
 /// Parses and emits every event to `sink` instead of accumulating them.
 pub fn stream_package(
     pkg_dir: &Path,
-    sink: Box<dyn FnMut(agentdfir_schema::Event)>,
+    sink: Box<dyn FnMut(dfir_ai_schema::Event)>,
 ) -> Result<Normalized, SuiteError> {
     parse_with(pkg_dir, Some(sink), None)
 }
@@ -3570,7 +3570,7 @@ pub fn stream_package(
 /// [`stream_package`] with an overlay cache.
 pub fn stream_package_cached(
     pkg_dir: &Path,
-    sink: Box<dyn FnMut(agentdfir_schema::Event)>,
+    sink: Box<dyn FnMut(dfir_ai_schema::Event)>,
     cache: &mut dyn Cache,
 ) -> Result<Normalized, SuiteError> {
     parse_with(pkg_dir, Some(sink), Some(cache))

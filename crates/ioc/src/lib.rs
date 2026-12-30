@@ -1,4 +1,4 @@
-//! Port of `.upstream/internal/ioc` (ioc.go, feeds.go, hunt.go, findings.go,
+//! Port of `.reference/internal/ioc` (ioc.go, feeds.go, hunt.go, findings.go,
 //! decoys.go, lockfile.go).
 //!
 //! Answers "was this machine hit by X?" for named AI-agent and
@@ -11,7 +11,7 @@
 //! or the model's prose it is only MENTIONED (an analyst asking the agent
 //! about the incident is not the incident).
 //!
-//! Differences from the Go original, by design:
+//! Differences from the original Go implementation, by design:
 //! * `parse` takes `&str` and returns `Result<(Vec<Incident>, usize), String>`
 //!   (Go: `([]Incident, int, error)`).
 //! * `hunt` takes local [`Inputs`] (events, packages, extensions, log
@@ -38,7 +38,7 @@ pub use hunt::{
     LOG_SURFACE,
 };
 
-use agentdfir_sanitize::terminal;
+use dfir_ai_sanitize::terminal;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::net::{IpAddr, Ipv4Addr};
@@ -589,7 +589,7 @@ pub fn parse(text: &str, origin: &str) -> Result<(Vec<Incident>, usize), String>
     } else if obj.contains_key("Event") || obj.contains_key("response") {
         feeds::parse_misp(text, origin)?
     } else {
-        return Err("unrecognised IOC format (want an agentdfir incident pack, a STIX 2.1 bundle or a MISP event)".to_string());
+        return Err("unrecognised IOC format (want an dfir-ai incident pack, a STIX 2.1 bundle or a MISP event)".to_string());
     };
     let today = today_utc();
     let mut total = 0usize;

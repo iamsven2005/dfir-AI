@@ -12,9 +12,9 @@
     "--product",
     "claude",
     "--path",
-    "/tmp/claude-501/-Users-efi-jeremiah-projects-AgentDFIR/920e0243-313b-4b4e-aecb-1edf7a2ea1fc/scratchpad/legacyprofile",
+    "/tmp/claude-501/-Users-efi-jeremiah-projects-dfir-AI/920e0243-313b-4b4e-aecb-1edf7a2ea1fc/scratchpad/legacyprofile",
     "--out",
-    "/tmp/claude-501/-Users-efi-jeremiah-projects-AgentDFIR/920e0243-313b-4b4e-aecb-1edf7a2ea1fc/scratchpad/legacy.adfir",
+    "/tmp/claude-501/-Users-efi-jeremiah-projects-dfir-AI/920e0243-313b-4b4e-aecb-1edf7a2ea1fc/scratchpad/legacy.dfirai",
     "--case-id",
     "V1-COMPAT",
     "--operator",
@@ -22,6 +22,6 @@
   ],
   "notes": {
     "mode": "offline-path",
-    "offline_root": "/tmp/claude-501/-Users-efi-jeremiah-projects-AgentDFIR/920e0243-313b-4b4e-aecb-1edf7a2ea1fc/scratchpad/legacyprofile"
+    "offline_root": "/tmp/claude-501/-Users-efi-jeremiah-projects-dfir-AI/920e0243-313b-4b4e-aecb-1edf7a2ea1fc/scratchpad/legacyprofile"
   }
 }

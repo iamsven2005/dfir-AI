@@ -58,14 +58,14 @@ mod tests {
     fn tmp_env() -> (Env, std::path::PathBuf) {
         let n = COUNTER.fetch_add(1, Ordering::SeqCst);
         let root =
-            std::env::temp_dir().join(format!("agentdfir-mit-lib-{}-{}", std::process::id(), n));
+            std::env::temp_dir().join(format!("dfir-ai-mit-lib-{}-{}", std::process::id(), n));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(root.join(".claude")).unwrap();
         (
             Env {
                 home: root.to_string_lossy().into_owned(),
                 state_dir: root.join("state").to_string_lossy().into_owned(),
-                guard_command: "agentdfir guard log".to_string(),
+                guard_command: "dfir-ai guard log".to_string(),
             },
             root,
         )

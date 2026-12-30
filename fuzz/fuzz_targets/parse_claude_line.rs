@@ -7,7 +7,7 @@ fuzz_target!(|data: &[u8]| {
     let Ok(line) = std::str::from_utf8(data) else {
         return;
     };
-    match agentdfir_normalize::parse_claude_line(line) {
+    match dfir_ai_normalize::parse_claude_line(line) {
         Ok(_) | Err(_) => {}
     }
 });

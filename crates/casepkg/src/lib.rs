@@ -1,6 +1,6 @@
 //! Sealed-zone evidence package: content-addressed `raw/` blobs, an
 //! append-only `manifest.jsonl`, hash-chained collection / custody logs,
-//! and `SHA256SUMS` sealing. Ported from `.upstream/internal/casepkg`.
+//! and `SHA256SUMS` sealing. Ported from `.reference/internal/casepkg`.
 //!
 //! Layout (sealed zone):
 //!
@@ -29,10 +29,10 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use agentdfir_collector::{collect_file, CollectError};
-use agentdfir_core::{ArtifactMetadata, EvidenceState};
-use agentdfir_hashchain::{append_chain, verify_chain, HashChainError, GENESIS};
-use agentdfir_version::{ADFIR_FORMAT, VERSION};
+use dfir_ai_collector::{collect_file, CollectError};
+use dfir_ai_core::{ArtifactMetadata, EvidenceState};
+use dfir_ai_hashchain::{append_chain, verify_chain, HashChainError, GENESIS};
+use dfir_ai_version::{DFIRAI_FORMAT, VERSION};
 use flate2::read::GzDecoder;
 use flate2::write::GzEncoder;
 use flate2::Compression;
@@ -344,7 +344,7 @@ fn is_zero_u64(v: &u64) -> bool {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Manifest {
     #[serde(default)]
-    pub adfir_version: String,
+    pub dfirai_version: String,
     #[serde(default)]
     pub case_id: String,
     #[serde(default)]
@@ -453,7 +453,7 @@ pub struct Round {
 }
 
 fn default_format_version() -> String {
-    agentdfir_version::ADFIR_FORMAT.to_string()
+    dfir_ai_version::DFIRAI_FORMAT.to_string()
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -1029,10 +1029,10 @@ impl Builder {
             prior_integrity: String::new(),
             prior_problems: Vec::new(),
             manifest: Manifest {
-                adfir_version: ADFIR_FORMAT.to_string(),
+                dfirai_version: DFIRAI_FORMAT.to_string(),
                 case_id: case_id.to_string(),
                 created_utc: info.created_utc.clone(),
-                collector_name: "agentdfir".to_string(),
+                collector_name: "dfir-ai".to_string(),
                 collector_version: VERSION.to_string(),
                 collector_binary_sha256: self_hash(),
                 host: host.clone(),
@@ -2530,7 +2530,7 @@ fn read_manifest_jsonl(path: &Path) -> Result<Manifest, CasePkgError> {
     let first_val: Value = serde_json::from_str(first)?;
     let mut m = Manifest::default();
     let mut records: Vec<ArtifactRecord> = Vec::new();
-    if first_val.get("adfir_version").is_some() {
+    if first_val.get("dfirai_version").is_some() {
         m = serde_json::from_str(first)?;
     } else {
         // Headerless: every line is a record.
@@ -2791,7 +2791,7 @@ pub fn verify_package(pkg: &Path) -> Result<Vec<ManifestRecord>, CasePkgError> {
                 continue;
             }
             let value: Value = serde_json::from_str(line)?;
-            if value.get("adfir_version").is_some() {
+            if value.get("dfirai_version").is_some() {
                 continue; // Builder header line
             }
             if value.get("artifact_id").is_some() {
@@ -2897,7 +2897,7 @@ mod tests {
             .map(|d| d.as_nanos())
             .unwrap_or(0);
         std::env::temp_dir().join(format!(
-            "agentdfir-casepkg-{}-{unique}-{nanos}",
+            "dfir-ai-casepkg-{}-{unique}-{nanos}",
             std::process::id()
         ))
     }
@@ -2934,7 +2934,7 @@ mod tests {
     #[test]
     fn create_add_and_verify_package() {
         let root = temp_dir();
-        let pkg = root.join("case.adfir");
+        let pkg = root.join("case.dfirai");
         let source = root.join("evidence.txt");
         fs::create_dir_all(&root).unwrap();
         fs::write(&source, b"sealed evidence").unwrap();
@@ -2955,7 +2955,7 @@ mod tests {
         write_file(&src.join("sub/b.json"), r#"{"y":2}"#);
         write_file(&src.join("dupe1.txt"), "same-content");
         write_file(&src.join("sub/dupe.txt"), "same-content");
-        let pkg = root.join("case.adfir");
+        let pkg = root.join("case.dfirai");
         let mut b = Builder::new(&pkg, "TEST-001", CaseInfo::default()).unwrap();
         ingest(&mut b, &src.join("a.jsonl"), "a.jsonl");
         ingest(&mut b, &src.join("sub/b.json"), "sub/b.json");
@@ -2975,7 +2975,7 @@ mod tests {
         let root = temp_dir();
         let src = root.join("a.jsonl");
         write_file(&src, r#"{"x":1}"#);
-        let pkg = root.join("case.adfir");
+        let pkg = root.join("case.dfirai");
         let mut b = Builder::new(&pkg, "T", CaseInfo::default()).unwrap();
         ingest(&mut b, &src, "a.jsonl");
         b.seal().unwrap();
@@ -3000,7 +3000,7 @@ mod tests {
         let root = temp_dir();
         let src = root.join("src");
         write_file(&src.join("a.jsonl"), r#"{"x":1}"#);
-        let pkg = root.join("case.adfir");
+        let pkg = root.join("case.dfirai");
         let mut b = Builder::new(&pkg, "TEST-ROUNDS", CaseInfo::default()).unwrap();
         ingest(&mut b, &src.join("a.jsonl"), "a.jsonl");
         b.seal().unwrap();
@@ -3027,7 +3027,7 @@ mod tests {
         let root = temp_dir();
         let src = root.join("a.jsonl");
         write_file(&src, "round one\n");
-        let pkg = root.join("case.adfir");
+        let pkg = root.join("case.dfirai");
         let mut b = Builder::new(&pkg, "PEND", CaseInfo::default()).unwrap();
         ingest(&mut b, &src, "a.jsonl");
         b.seal().unwrap();
@@ -3050,7 +3050,7 @@ mod tests {
         let root = temp_dir();
         let src = root.join("a.jsonl");
         write_file(&src, "x\n");
-        let pkg = root.join("new.adfir");
+        let pkg = root.join("new.dfirai");
         let mut b = Builder::new(&pkg, "NEW", CaseInfo::default()).unwrap();
         ingest(&mut b, &src, "a.jsonl");
         b.close();
@@ -3064,7 +3064,7 @@ mod tests {
         let content = "{\"event\":\"tool_call\",\"command\":\"ls -la\"}\n".repeat(2000);
         let src = root.join("big.jsonl");
         write_file(&src, &content);
-        let pkg = root.join("case.adfir");
+        let pkg = root.join("case.dfirai");
         let mut b = Builder::new(&pkg, "TEST-GZ", CaseInfo::default()).unwrap();
         ingest(&mut b, &src, "big.jsonl");
         b.seal().unwrap();
@@ -3088,7 +3088,7 @@ mod tests {
         let head = "{\"turn\":\"first\"}\n".repeat(400);
         let src = root.join("session.jsonl");
         write_file(&src, &head);
-        let pkg = root.join("case.adfir");
+        let pkg = root.join("case.dfirai");
         let mut b = Builder::new(&pkg, "TEST-APPEND", CaseInfo::default()).unwrap();
         ingest(&mut b, &src, "session.jsonl");
         b.seal().unwrap();
@@ -3124,7 +3124,7 @@ mod tests {
         let root = temp_dir();
         let src = root.join("a.jsonl");
         write_file(&src, r#"{"x":1}"#);
-        let pkg = root.join("case.adfir");
+        let pkg = root.join("case.dfirai");
         let mut b = Builder::new(&pkg, "TEST-CARRY", CaseInfo::default()).unwrap();
         ingest(&mut b, &src, "a.jsonl");
         b.seal().unwrap();
@@ -3193,7 +3193,7 @@ mod tests {
         let root = temp_dir();
         let src = root.join("a.txt");
         write_file(&src, "hello\n");
-        let pkg = root.join("case.adfir");
+        let pkg = root.join("case.dfirai");
         let mut b = Builder::new(&pkg, "T", CaseInfo::default()).unwrap();
         ingest(&mut b, &src, "a.txt");
         b.seal().unwrap();
@@ -3212,7 +3212,7 @@ mod tests {
     fn second_writer_refused() {
         let root = temp_dir();
         fs::create_dir_all(&root).unwrap();
-        let pkg = root.join("case.adfir");
+        let pkg = root.join("case.dfirai");
         let mut b = Builder::new(&pkg, "TEST-LOCK", CaseInfo::default()).unwrap();
         assert!(Builder::reopen(&pkg, CaseInfo::default()).is_err());
         b.seal().unwrap();
@@ -3226,15 +3226,15 @@ mod tests {
     #[test]
     fn legacy_manifest_json_readable() {
         let root = temp_dir();
-        let pkg = root.join("legacy.adfir");
+        let pkg = root.join("legacy.dfirai");
         fs::create_dir_all(pkg.join("raw")).unwrap();
         let content = br#"{"legacy":true}"#;
         let id = sha256_hex(content);
         fs::write(pkg.join("raw").join(&id), content).unwrap();
         let man = Manifest {
-            adfir_version: "0.1".into(),
+            dfirai_version: "0.1".into(),
             case_id: "LEGACY-1".into(),
-            collector_name: "agentdfir".into(),
+            collector_name: "dfir-ai".into(),
             artifacts: vec![ArtifactRecord {
                 artifact_id: id.clone(),
                 logical_path: "a.jsonl".into(),
@@ -3261,7 +3261,7 @@ mod tests {
     fn record_non_file_and_log() {
         let root = temp_dir();
         fs::create_dir_all(&root).unwrap();
-        let pkg = root.join("case.adfir");
+        let pkg = root.join("case.dfirai");
         let mut b = Builder::new(&pkg, "T", CaseInfo::default()).unwrap();
         b.record_non_file(ArtifactRecord {
             source_path: "/missing".into(),

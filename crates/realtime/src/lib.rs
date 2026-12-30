@@ -1,8 +1,8 @@
 #![allow(clippy::type_complexity)]
 //! Realtime engine: turns tailed transcript lines into live findings.
 //!
-//! Port of `.upstream/internal/realtime`: lines are normalized into
-//! [`agentdfir_detect::Event`]s, run through the streaming detection
+//! Port of `.reference/internal/realtime`: lines are normalized into
+//! [`dfir_ai_detect::Event`]s, run through the streaming detection
 //! rules (`detect::Live`), and findings are pushed to alert sinks
 //! (file/stdout, webhook, syslog) within one poll interval. Whole-file
 //! JSON and SQLite stores are handled by [`Engine::poll_stores`].
@@ -16,10 +16,10 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use agentdfir_detect::{self as detect, Event, Finding, Options, Severity};
+use dfir_ai_detect::{self as detect, Event, Finding, Options, Severity};
 use serde::{Deserialize, Serialize};
 
-pub use agentdfir_detect::Severity as DetectSeverity;
+pub use dfir_ai_detect::Severity as DetectSeverity;
 
 // ---------------------------------------------------------------------------
 // Time helpers (no chrono dependency): civil-from-days conversion.
@@ -190,14 +190,14 @@ pub struct Alert {
 fn envelope(host: &str, f: &Finding) -> Alert {
     Alert {
         time: format_rfc3339_nano(SystemTime::now()),
-        source: "agentdfir-monitor".into(),
+        source: "dfir-ai-monitor".into(),
         host: if host.is_empty() {
             None
         } else {
             Some(host.into())
         },
         finding: f.clone(),
-        producer: format!("agentdfir {}", agentdfir_version::VERSION),
+        producer: format!("dfir-ai {}", dfir_ai_version::VERSION),
     }
 }
 
@@ -377,9 +377,9 @@ fn http_post(url: &str, body: &[u8]) -> std::io::Result<u16> {
     stream.set_read_timeout(Some(Duration::from_secs(5)))?;
     stream.set_write_timeout(Some(Duration::from_secs(5)))?;
     let req = format!(
-        "POST {path} HTTP/1.1\r\nHost: {authority}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nUser-Agent: agentdfir/{}\r\nConnection: close\r\n\r\n",
+        "POST {path} HTTP/1.1\r\nHost: {authority}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nUser-Agent: dfir-ai/{}\r\nConnection: close\r\n\r\n",
         body.len(),
-        agentdfir_version::VERSION
+        dfir_ai_version::VERSION
     );
     stream.write_all(req.as_bytes())?;
     stream.write_all(body)?;
@@ -460,7 +460,7 @@ impl Sink for SyslogSink {
             self.host.as_str()
         };
         let msg = format!(
-            "<{pri}>1 {} {host} agentdfir - {} - {}\n",
+            "<{pri}>1 {} {host} dfir-ai - {} - {}\n",
             format_rfc3339(SystemTime::now()),
             f.rule_id,
             String::from_utf8_lossy(&b)
@@ -668,11 +668,11 @@ impl Engine {
             format_rfc3339(SystemTime::now()),
             severity_str(f.severity),
             f.rule_id,
-            agentdfir_sanitize::terminal(&f.title)
+            dfir_ai_sanitize::terminal(&f.title)
         );
-        let _ = writeln!(out, "    {}", agentdfir_sanitize::terminal(&f.description));
+        let _ = writeln!(out, "    {}", dfir_ai_sanitize::terminal(&f.description));
         for r in &f.evidence_refs {
-            let _ = writeln!(out, "    evidence: {}", agentdfir_sanitize::terminal(r));
+            let _ = writeln!(out, "    evidence: {}", dfir_ai_sanitize::terminal(r));
         }
     }
 
@@ -726,7 +726,7 @@ impl Engine {
                 return "codex-cli".into();
             }
         }
-        if let Ok(products) = agentdfir_products::all() {
+        if let Ok(products) = dfir_ai_products::all() {
             for pr in &products {
                 for d in &pr.config_dirs {
                     let needle = format!("/{}/", d.trim_matches('/'));
@@ -883,10 +883,10 @@ fn store_rule(path: &Path) -> Option<&'static str> {
         base.starts_with(pre) && base.ends_with(suf)
     };
     if is("state_*.sqlite") {
-        return Some(agentdfir_codexdb::RULE_STATE);
+        return Some(dfir_ai_codexdb::RULE_STATE);
     }
     if is("thread_history_*.sqlite") {
-        return Some(agentdfir_codexdb::RULE_HISTORY);
+        return Some(dfir_ai_codexdb::RULE_HISTORY);
     }
     if !base.ends_with(".json") {
         return None;
@@ -911,7 +911,7 @@ fn store_rule(path: &Path) -> Option<&'static str> {
 }
 
 fn is_db_rule(rule: &str) -> bool {
-    rule == agentdfir_codexdb::RULE_STATE || rule == agentdfir_codexdb::RULE_HISTORY
+    rule == dfir_ai_codexdb::RULE_STATE || rule == dfir_ai_codexdb::RULE_HISTORY
 }
 
 fn file_sig(path: &Path) -> String {
@@ -1106,7 +1106,7 @@ fn event_key(ev: &Event) -> String {
     serde_json::to_string(&e).unwrap_or_default()
 }
 
-fn schema_to_detect(e: &agentdfir_schema::Event) -> Event {
+fn schema_to_detect(e: &dfir_ai_schema::Event) -> Event {
     Event {
         id: e.event_id.clone(),
         event_type: e.event_type.clone(),
@@ -1182,8 +1182,8 @@ impl Engine {
                 ..Default::default()
             });
         } else if db {
-            let mut schema_evs: Vec<agentdfir_schema::Event> = Vec::new();
-            agentdfir_codexdb::parse_image(
+            let mut schema_evs: Vec<dfir_ai_schema::Event> = Vec::new();
+            dfir_ai_codexdb::parse_image(
                 rule,
                 &path.to_string_lossy(),
                 &self.host,
@@ -1195,9 +1195,9 @@ impl Engine {
             evs.extend(schema_evs.iter().map(schema_to_detect));
         } else {
             let schema_evs =
-                std::sync::Arc::new(std::sync::Mutex::new(Vec::<agentdfir_schema::Event>::new()));
+                std::sync::Arc::new(std::sync::Mutex::new(Vec::<dfir_ai_schema::Event>::new()));
             let sink_evs = std::sync::Arc::clone(&schema_evs);
-            let res = agentdfir_genericchat::parse_data(
+            let res = dfir_ai_genericchat::parse_data(
                 rule,
                 &path.to_string_lossy(),
                 &self.host,
@@ -1273,7 +1273,7 @@ impl Engine {
                     "{} STORE-LOSS {}: {}",
                     format_rfc3339(SystemTime::now()),
                     path.display(),
-                    agentdfir_sanitize::terminal(&ev.summary)
+                    dfir_ai_sanitize::terminal(&ev.summary)
                 );
             }
             self.on_event(ev);
@@ -1374,7 +1374,7 @@ mod tests {
 
     #[test]
     fn parse_sink_file_roundtrip() {
-        let dir = std::env::temp_dir().join(format!("adfir-rt-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfirai-rt-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("alerts.jsonl");
@@ -1390,7 +1390,7 @@ mod tests {
         sink.close();
         let text = std::fs::read_to_string(&path).unwrap();
         let v: serde_json::Value = serde_json::from_str(text.trim()).unwrap();
-        assert_eq!(v["source"], "agentdfir-monitor");
+        assert_eq!(v["source"], "dfir-ai-monitor");
         assert_eq!(v["host"], "h1");
         assert_eq!(v["finding"]["rule_id"], "r1");
         let _ = std::fs::remove_dir_all(&dir);
@@ -1407,7 +1407,7 @@ mod tests {
         let e = engine();
         let mut sink = parse_sink("-", "h").unwrap();
         // stdout sink writes to real stdout; use a file sink instead.
-        let dir = std::env::temp_dir().join(format!("adfir-rt2-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfirai-rt2-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let p = dir.join("a.jsonl");
@@ -1469,7 +1469,7 @@ mod tests {
 
     #[test]
     fn poll_stores_baseline_then_new() {
-        let dir = std::env::temp_dir().join(format!("adfir-rt3-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfirai-rt3-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let store = dir.join("state_1.sqlite");

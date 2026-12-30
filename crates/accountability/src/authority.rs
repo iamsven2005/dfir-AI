@@ -356,7 +356,7 @@ mod tests {
         };
         parse_config(
             &mut cs,
-            br#"{"permissions":{"defaultMode":"acceptEdits","allow":["Bash(ls)"],"deny":["Read(~/.aws/**)"]},"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"agentdfir guard log"}]}]},"enableAllProjectMcpServers":true}"#,
+            br#"{"permissions":{"defaultMode":"acceptEdits","allow":["Bash(ls)"],"deny":["Read(~/.aws/**)"]},"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"dfir-ai guard log"}]}]},"enableAllProjectMcpServers":true}"#,
         );
         assert_eq!(cs.default_mode, "acceptEdits");
         assert_eq!(cs.allow, vec!["Bash(ls)"]);

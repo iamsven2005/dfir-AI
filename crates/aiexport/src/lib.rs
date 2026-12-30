@@ -15,7 +15,7 @@
 //! name. A file named like an export file whose structure is not a known
 //! schema becomes one `trace_gap` event with result `"unsupported"`.
 //!
-//! Port of `.upstream/internal/parsers/aiexport` (`aiexport.go`,
+//! Port of `.reference/internal/parsers/aiexport` (`aiexport.go`,
 //! `sniff.go`, `plan.go`, `mapping.go`, `claudeai.go`, `gemini.go`,
 //! `jsonwalk.go`).
 
@@ -24,8 +24,8 @@ use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
-use agentdfir_casepkg::{read_manifest, ArtifactRecord, CasePkgError, Store, STATUS_OK};
-use agentdfir_schema::{
+use dfir_ai_casepkg::{read_manifest, ArtifactRecord, CasePkgError, Store, STATUS_OK};
+use dfir_ai_schema::{
     Normalized, ACTOR_AGENT, ACTOR_HUMAN, ACTOR_MODEL, ACTOR_SYSTEM, EVENT_HUMAN_PROMPT,
     EVENT_MODEL_RESPONSE, EVENT_SESSION_META, EVENT_TOOL_CALL, EVENT_TOOL_RESULT, EVENT_TRACE_GAP,
     STATE_OBSERVED, STATE_REPORTED, STATE_REQUESTED, STATE_UNKNOWN,
@@ -759,7 +759,7 @@ pub struct PlannedFile {
     /// `None` when the file is sealed but not an export file.
     pub detection: Option<Detection>,
     /// Set for a forensic-suite export file.
-    pub suite: Option<agentdfir_suite::Detection>,
+    pub suite: Option<dfir_ai_suite::Detection>,
 }
 
 /// The result of planning a tree.
@@ -909,7 +909,7 @@ pub fn plan_tree(
             if ft.is_dir() {
                 let p = path.to_string_lossy().into_owned();
                 if p != root_str
-                    && (agentdfir_casepkg::excluded_by_policy(&p) || skip.is_some_and(|s| s(&p)))
+                    && (dfir_ai_casepkg::excluded_by_policy(&p) || skip.is_some_and(|s| s(&p)))
                 {
                     continue;
                 }
@@ -963,8 +963,8 @@ pub fn plan_tree(
                     continue;
                 }
             }
-            if agentdfir_suite::candidate(&rel) {
-                if let Some(sd) = agentdfir_suite::classify_file(&p, &rel) {
+            if dfir_ai_suite::candidate(&rel) {
+                if let Some(sd) = dfir_ai_suite::classify_file(&p, &rel) {
                     f.suite = Some(sd.clone());
                     f.rule = sd.rule.clone();
                     f.artifact_type = sd.artifact_type.clone();
@@ -997,8 +997,8 @@ pub fn plan_tree(
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Replay {
     pub events: i64,
-    pub entities: Vec<agentdfir_schema::Entity>,
-    pub relationships: Vec<agentdfir_schema::Relationship>,
+    pub entities: Vec<dfir_ai_schema::Entity>,
+    pub relationships: Vec<dfir_ai_schema::Relationship>,
 }
 
 pub trait Cache {
@@ -1008,35 +1008,35 @@ pub trait Cache {
         art: &ArtifactRecord,
         base: i64,
         count: i64,
-        entities: &[agentdfir_schema::Entity],
-        relationships: &[agentdfir_schema::Relationship],
+        entities: &[dfir_ai_schema::Entity],
+        relationships: &[dfir_ai_schema::Relationship],
     ) -> Result<(), AiExportError>;
 }
 
 #[derive(Debug, Default)]
 pub struct Recorder {
-    pub entities: Vec<agentdfir_schema::Entity>,
-    pub relationships: Vec<agentdfir_schema::Relationship>,
+    pub entities: Vec<dfir_ai_schema::Entity>,
+    pub relationships: Vec<dfir_ai_schema::Relationship>,
 }
 
 impl Recorder {
-    pub fn entity(&mut self, e: agentdfir_schema::Entity) {
+    pub fn entity(&mut self, e: dfir_ai_schema::Entity) {
         self.entities.push(e);
     }
-    pub fn rel(&mut self, r: agentdfir_schema::Relationship) {
+    pub fn rel(&mut self, r: dfir_ai_schema::Relationship) {
         self.relationships.push(r);
     }
 }
 
 #[derive(Default)]
 struct Pairer {
-    held: Vec<agentdfir_schema::Event>,
+    held: Vec<dfir_ai_schema::Event>,
     open: BTreeMap<String, usize>,
     calls: BTreeMap<String, String>,
 }
 
 impl Pairer {
-    fn key(ev: &agentdfir_schema::Event) -> String {
+    fn key(ev: &dfir_ai_schema::Event) -> String {
         match ev.tool_call_id.as_deref() {
             Some(id) if !id.is_empty() => {
                 format!("{}\0{id}", ev.session_id.as_deref().unwrap_or(""))
@@ -1046,16 +1046,16 @@ impl Pairer {
     }
     fn push(
         &mut self,
-        mut ev: agentdfir_schema::Event,
-        deliver: &mut dyn FnMut(agentdfir_schema::Event),
+        mut ev: dfir_ai_schema::Event,
+        deliver: &mut dyn FnMut(dfir_ai_schema::Event),
     ) {
         let key = Self::key(&ev);
-        if !key.is_empty() && ev.event_type == agentdfir_schema::EVENT_TOOL_CALL {
+        if !key.is_empty() && ev.event_type == dfir_ai_schema::EVENT_TOOL_CALL {
             if !self.calls.contains_key(&key) && self.calls.len() < 4096 {
                 self.calls.insert(key.clone(), ev.event_id.clone());
                 self.open.insert(key, self.held.len());
             }
-        } else if !key.is_empty() && ev.event_type == agentdfir_schema::EVENT_TOOL_RESULT {
+        } else if !key.is_empty() && ev.event_type == dfir_ai_schema::EVENT_TOOL_RESULT {
             if let Some(id) = self.calls.remove(&key) {
                 if ev.result_ref.is_none() {
                     ev.result_ref = Some(id);
@@ -1080,13 +1080,13 @@ impl Pairer {
             self.flush(deliver);
         }
     }
-    fn flush(&mut self, deliver: &mut dyn FnMut(agentdfir_schema::Event)) {
+    fn flush(&mut self, deliver: &mut dyn FnMut(dfir_ai_schema::Event)) {
         for ev in self.held.drain(..) {
             deliver(ev);
         }
         self.open.clear();
     }
-    fn end(&mut self, deliver: &mut dyn FnMut(agentdfir_schema::Event)) {
+    fn end(&mut self, deliver: &mut dyn FnMut(dfir_ai_schema::Event)) {
         self.flush(deliver);
         self.calls.clear();
     }
@@ -1097,12 +1097,12 @@ impl Pairer {
 // ---------------------------------------------------------------------------
 
 struct Parser {
-    sink: Option<Box<dyn FnMut(agentdfir_schema::Event)>>,
+    sink: Option<Box<dyn FnMut(dfir_ai_schema::Event)>>,
     res: Normalized,
     case_id: String,
     host: String,
     seq: i64,
-    entities: HashMap<String, agentdfir_schema::Entity>,
+    entities: HashMap<String, dfir_ai_schema::Entity>,
     rel_seen: HashSet<String>,
     rec: Option<Recorder>,
     pair: Pairer,
@@ -1114,7 +1114,7 @@ impl Parser {
     fn new(
         case_id: String,
         host: String,
-        sink: Option<Box<dyn FnMut(agentdfir_schema::Event)>>,
+        sink: Option<Box<dyn FnMut(dfir_ai_schema::Event)>>,
     ) -> Self {
         Self {
             sink,
@@ -1131,7 +1131,7 @@ impl Parser {
         }
     }
 
-    fn deliver(&mut self, ev: agentdfir_schema::Event) {
+    fn deliver(&mut self, ev: dfir_ai_schema::Event) {
         if let Some(sink) = &mut self.sink {
             sink(ev);
         } else {
@@ -1145,8 +1145,8 @@ impl Parser {
         self.pair = pair;
     }
 
-    fn base(&mut self, session_id: &str) -> agentdfir_schema::Event {
-        let mut ev = agentdfir_schema::Event {
+    fn base(&mut self, session_id: &str) -> dfir_ai_schema::Event {
+        let mut ev = dfir_ai_schema::Event {
             timestamp_source: Some(EVIDENCE_CLASS.into()),
             vendor: Some(self.det.vendor().to_string()),
             product: Some(self.det.product().to_string()),
@@ -1159,7 +1159,7 @@ impl Parser {
         ev
     }
 
-    fn emit(&mut self, mut ev: agentdfir_schema::Event) {
+    fn emit(&mut self, mut ev: dfir_ai_schema::Event) {
         ev.event_id = format!("evt-ax-{:06}", self.seq);
         ev.case_id = self.case_id.clone();
         ev.schema_version = SCHEMA_VERSION.into();
@@ -1175,7 +1175,7 @@ impl Parser {
             self.touch_session(&sid);
         }
         self.seq += 1;
-        let is_tool_call = ev.event_type == agentdfir_schema::EVENT_TOOL_CALL;
+        let is_tool_call = ev.event_type == dfir_ai_schema::EVENT_TOOL_CALL;
         let tool = ev
             .tool
             .as_deref()
@@ -1189,13 +1189,13 @@ impl Parser {
         self.pair = pair;
         if is_tool_call {
             if let Some(tool) = tool {
-                self.add_entity(agentdfir_schema::Entity {
+                self.add_entity(dfir_ai_schema::Entity {
                     entity_id: format!("tool:{tool}"),
                     kind: "tool".into(),
                     label: tool.to_string(),
                     ..Default::default()
                 });
-                self.add_rel(agentdfir_schema::Relationship {
+                self.add_rel(dfir_ai_schema::Relationship {
                     from: format!("agent:{agent_id}"),
                     to: format!("tool:{tool}"),
                     type_: "invoked".into(),
@@ -1206,7 +1206,7 @@ impl Parser {
         }
     }
 
-    fn prompt(&mut self, mut ev: agentdfir_schema::Event, text: &str) {
+    fn prompt(&mut self, mut ev: dfir_ai_schema::Event, text: &str) {
         ev.event_type = EVENT_HUMAN_PROMPT.into();
         ev.actor_type = Some(ACTOR_HUMAN.into());
         ev.corroboration_state = STATE_REQUESTED.into();
@@ -1214,7 +1214,7 @@ impl Parser {
         self.emit(ev);
     }
 
-    fn reply(&mut self, mut ev: agentdfir_schema::Event, text: &str) {
+    fn reply(&mut self, mut ev: dfir_ai_schema::Event, text: &str) {
         ev.event_type = EVENT_MODEL_RESPONSE.into();
         ev.actor_type = Some(ACTOR_MODEL.into());
         ev.corroboration_state = STATE_REPORTED.into();
@@ -1224,7 +1224,7 @@ impl Parser {
 
     fn tool_call(
         &mut self,
-        mut ev: agentdfir_schema::Event,
+        mut ev: dfir_ai_schema::Event,
         tool: &str,
         call_id: &str,
         detail: &str,
@@ -1241,7 +1241,7 @@ impl Parser {
 
     fn tool_result(
         &mut self,
-        mut ev: agentdfir_schema::Event,
+        mut ev: dfir_ai_schema::Event,
         tool: &str,
         call_id: &str,
         detail: &str,
@@ -1255,7 +1255,7 @@ impl Parser {
         self.emit(ev);
     }
 
-    fn meta(&mut self, mut ev: agentdfir_schema::Event, result: &str, summary: &str) {
+    fn meta(&mut self, mut ev: dfir_ai_schema::Event, result: &str, summary: &str) {
         ev.event_type = EVENT_SESSION_META.into();
         ev.actor_type = Some(ACTOR_SYSTEM.into());
         ev.corroboration_state = STATE_OBSERVED.into();
@@ -1302,7 +1302,7 @@ impl Parser {
         self.emit(ev);
     }
 
-    fn attachment(&mut self, mut ev: agentdfir_schema::Event, name: &str, id: &str, kind: &str) {
+    fn attachment(&mut self, mut ev: dfir_ai_schema::Event, name: &str, id: &str, kind: &str) {
         let mut s = if name.is_empty() {
             "attachment".to_string()
         } else {
@@ -1320,21 +1320,21 @@ impl Parser {
     }
 
     fn touch_session(&mut self, session_id: &str) {
-        self.add_entity(agentdfir_schema::Entity {
+        self.add_entity(dfir_ai_schema::Entity {
             entity_id: format!("session:{session_id}"),
             kind: "session".into(),
             label: session_id.to_string(),
             product: Some(self.det.product().to_string()),
             ..Default::default()
         });
-        self.add_entity(agentdfir_schema::Entity {
+        self.add_entity(dfir_ai_schema::Entity {
             entity_id: format!("agent:main:{session_id}"),
             kind: "agent".into(),
             label: format!("main:{session_id}"),
             product: Some(self.det.product().to_string()),
             ..Default::default()
         });
-        self.add_rel(agentdfir_schema::Relationship {
+        self.add_rel(dfir_ai_schema::Relationship {
             from: format!("agent:main:{session_id}"),
             to: format!("session:{session_id}"),
             type_: "belongs_to".into(),
@@ -1363,7 +1363,7 @@ impl Parser {
             .get("title")
             .cloned()
             .unwrap_or_else(|| session_id.to_string());
-        self.add_entity(agentdfir_schema::Entity {
+        self.add_entity(dfir_ai_schema::Entity {
             entity_id: format!("session:{session_id}"),
             kind: "session".into(),
             label,
@@ -1372,7 +1372,7 @@ impl Parser {
         });
     }
 
-    fn add_entity(&mut self, e: agentdfir_schema::Entity) {
+    fn add_entity(&mut self, e: dfir_ai_schema::Entity) {
         if let Some(rec) = &mut self.rec {
             rec.entity(e.clone());
         }
@@ -1382,7 +1382,7 @@ impl Parser {
         }
     }
 
-    fn add_rel(&mut self, r: agentdfir_schema::Relationship) {
+    fn add_rel(&mut self, r: dfir_ai_schema::Relationship) {
         if let Some(rec) = &mut self.rec {
             rec.rel(r.clone());
         }
@@ -1691,7 +1691,7 @@ impl Parser {
                 }
                 if !recipient.is_empty() && recipient != "all" {
                     let bytes = text.as_bytes().to_vec();
-                    agentdfir_toolargs::apply(&mut ev, &bytes);
+                    dfir_ai_toolargs::apply(&mut ev, &bytes);
                     self.tool_call(
                         ev,
                         recipient,
@@ -1711,7 +1711,7 @@ impl Parser {
             }
             "tool" => {
                 ev.model = None;
-                ev.result_digest = Some(agentdfir_toolargs::digest_string(&text));
+                ev.result_digest = Some(dfir_ai_toolargs::digest_string(&text));
                 self.tool_result(ev, name, "", &text);
             }
             "system" => {
@@ -1753,7 +1753,7 @@ impl Parser {
 
     fn deepseek_message(
         &mut self,
-        mut ev: agentdfir_schema::Event,
+        mut ev: dfir_ai_schema::Event,
         msg: &Value,
         ptr: &str,
         off: i64,
@@ -1942,7 +1942,7 @@ impl Parser {
                         "tool_use" => {
                             if let Some(input) = b.get("input") {
                                 let bytes = serde_json::to_vec(input).unwrap_or_default();
-                                agentdfir_toolargs::apply(&mut be, &bytes);
+                                dfir_ai_toolargs::apply(&mut be, &bytes);
                                 self.tool_call(
                                     be,
                                     b.get("name").and_then(Value::as_str).unwrap_or(""),
@@ -1962,7 +1962,7 @@ impl Parser {
                         "tool_result" => {
                             let mut be2 = be;
                             if let Some(c) = b.get("content") {
-                                be2.result_digest = Some(agentdfir_toolargs::digest(
+                                be2.result_digest = Some(dfir_ai_toolargs::digest(
                                     &serde_json::to_vec(c).unwrap_or_default(),
                                 ));
                             }
@@ -2228,7 +2228,7 @@ impl Parser {
 
 // ---- helpers ----
 
-fn epoch_time(ev: &mut agentdfir_schema::Event, field: &str, v: f64) {
+fn epoch_time(ev: &mut dfir_ai_schema::Event, field: &str, v: f64) {
     if v <= 0.0 || v > 1e11 {
         return;
     }
@@ -2243,7 +2243,7 @@ fn epoch_time(ev: &mut agentdfir_schema::Event, field: &str, v: f64) {
     ev.timestamp_source = Some(format!("{EVIDENCE_CLASS}:{field}={}", trim_float(v)));
 }
 
-fn iso_time(ev: &mut agentdfir_schema::Event, field: &str, v: &str) {
+fn iso_time(ev: &mut dfir_ai_schema::Event, field: &str, v: &str) {
     let v = v.trim();
     if v.is_empty() {
         return;
@@ -2459,7 +2459,7 @@ pub fn array_element_spans(data: &[u8]) -> Vec<(i64, i64)> {
 
 fn parse_with(
     pkg_dir: &Path,
-    sink: Option<Box<dyn FnMut(agentdfir_schema::Event)>>,
+    sink: Option<Box<dyn FnMut(dfir_ai_schema::Event)>>,
     mut cache: Option<&mut dyn Cache>,
 ) -> Result<Normalized, AiExportError> {
     let man = read_manifest(pkg_dir)?;
@@ -2504,7 +2504,7 @@ pub fn parse_package(pkg_dir: &Path) -> Result<Normalized, AiExportError> {
 /// returning only entities/relationships.
 pub fn stream_package(
     pkg_dir: &Path,
-    sink: Box<dyn FnMut(agentdfir_schema::Event)>,
+    sink: Box<dyn FnMut(dfir_ai_schema::Event)>,
 ) -> Result<Normalized, AiExportError> {
     parse_with(pkg_dir, Some(sink), None)
 }
@@ -2512,7 +2512,7 @@ pub fn stream_package(
 /// [`stream_package`] with an overlay cache.
 pub fn stream_package_cached(
     pkg_dir: &Path,
-    sink: Box<dyn FnMut(agentdfir_schema::Event)>,
+    sink: Box<dyn FnMut(dfir_ai_schema::Event)>,
     cache: &mut dyn Cache,
 ) -> Result<Normalized, AiExportError> {
     parse_with(pkg_dir, Some(sink), Some(cache))

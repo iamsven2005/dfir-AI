@@ -189,7 +189,7 @@ mod tests {
             .map(|d| d.as_nanos())
             .unwrap_or(0);
         std::env::temp_dir().join(format!(
-            "agentdfir-chain-{}-{unique}-{nanos}.jsonl",
+            "dfir-ai-chain-{}-{unique}-{nanos}.jsonl",
             std::process::id()
         ))
     }

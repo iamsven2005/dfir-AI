@@ -137,7 +137,7 @@ impl Store {
         }
         let (prev, seq) = match last_line(&self.path)? {
             Some((last, n)) => (sha256_hex(&last), n as u64),
-            None => (agentdfir_hashchain::GENESIS.to_string(), 0),
+            None => (dfir_ai_hashchain::GENESIS.to_string(), 0),
         };
         let rec = Record {
             seq,
@@ -189,7 +189,7 @@ impl Store {
             chain_error: String::new(),
         };
         // Verify the chain: prev linkage and seq, as hashchain.Verify does.
-        let mut expect = agentdfir_hashchain::GENESIS.to_string();
+        let mut expect = dfir_ai_hashchain::GENESIS.to_string();
         for (i, line) in raw_lines.iter().enumerate() {
             let Ok(v) = serde_json::from_slice::<serde_json::Value>(line) else {
                 st.chain_ok = false;
@@ -362,7 +362,7 @@ mod tests {
         static COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
         let unique = COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         std::env::temp_dir().join(format!(
-            "agentdfir-notes-{}-{unique}-{name}",
+            "dfir-ai-notes-{}-{unique}-{name}",
             std::process::id()
         ))
     }

@@ -13,9 +13,9 @@ use crate::{
     unknown_attribution, CoverageDecision, Match, RelatedRecord, COVER_HEALTHY, COVER_OUTSIDE,
     COVER_PARTIAL, COVER_UNVERIFIED,
 };
-use agentdfir_endpoint::{is_context, is_sighting, is_witness_cloud, Record, SourceHealth};
-use agentdfir_netdest::is_allowed;
-use agentdfir_schema::{
+use dfir_ai_endpoint::{is_context, is_sighting, is_witness_cloud, Record, SourceHealth};
+use dfir_ai_netdest::is_allowed;
+use dfir_ai_schema::{
     Event, Finding, STATE_CONTRADICTED, STATE_CORROBORATED, STATE_OBSERVED, STATE_REPORTED,
     STATE_UNKNOWN,
 };
@@ -214,7 +214,7 @@ pub fn endpoint(
     (res, findings)
 }
 
-/// Go-named alias for [`endpoint`].
+/// Go-style alias for [`endpoint`].
 #[allow(non_snake_case)]
 pub fn Endpoint(
     events: &mut [Event],
@@ -232,9 +232,9 @@ fn grade_matches(res: &mut EndpointResult, sealed: Option<&crate::SealedFn>) {
         if let Some(sealed) = sealed {
             let sealed = sealed.as_ref();
             m.proof_grade = if sealed(&m.record.ref_) {
-                agentdfir_schema::PROOF_CORROBORATED
+                dfir_ai_schema::PROOF_CORROBORATED
             } else {
-                agentdfir_schema::PROOF_EXTERNAL_UNVERIFIED
+                dfir_ai_schema::PROOF_EXTERNAL_UNVERIFIED
             }
             .to_string();
         }
@@ -271,7 +271,7 @@ fn endpoint_host(
     let mut findings = Vec::new();
 
     for ev in events.iter_mut() {
-        if ev.event_type != agentdfir_schema::EVENT_TOOL_CALL {
+        if ev.event_type != dfir_ai_schema::EVENT_TOOL_CALL {
             continue;
         }
         let has_cmd = ev.command.as_deref().is_some_and(|c| !c.is_empty());
@@ -396,9 +396,9 @@ fn endpoint_host(
         ));
         res.contradicted += 1;
         let completeness = if assess.coverage == COVER_HEALTHY {
-            agentdfir_schema::COMPLETENESS_SEQUENCED
+            dfir_ai_schema::COMPLETENESS_SEQUENCED
         } else {
-            agentdfir_schema::COMPLETENESS_UNVERIFIED
+            dfir_ai_schema::COMPLETENESS_UNVERIFIED
         };
         let mut f = finding(
             "ENDPOINT_CONTRADICTED_COMMAND",
@@ -422,9 +422,9 @@ fn endpoint_host(
         f.status = STATE_CONTRADICTED.into();
         f.endpoint_corroboration = STATE_CONTRADICTED.into();
         f.mitre_attack = Some("T1070".into());
-        f.proof_grade = Some(agentdfir_schema::PROOF_UNVERIFIED_NEGATIVE.into());
+        f.proof_grade = Some(dfir_ai_schema::PROOF_UNVERIFIED_NEGATIVE.into());
         f.source_completeness = Some(completeness.into());
-        f.execution_state = Some(agentdfir_schema::EXEC_NOT_OBSERVED.into());
+        f.execution_state = Some(dfir_ai_schema::EXEC_NOT_OBSERVED.into());
         f.session_id = ev.session_id.clone();
         f.agent_id = ev.agent_id.clone();
         findings.push(f);
@@ -444,7 +444,7 @@ fn endpoint_host(
                     continue;
                 }
                 res.unlogged += 1;
-                let key = agentdfir_endpoint::base_name(&r.exe).to_ascii_lowercase();
+                let key = dfir_ai_endpoint::base_name(&r.exe).to_ascii_lowercase();
                 let key = if key.is_empty() {
                     crate::first_token(&r.cmdline)
                 } else {
@@ -500,7 +500,7 @@ fn endpoint_host(
         );
         f.related = lines;
         f.mitre_attack = Some("T1070".into());
-        f.execution_state = Some(agentdfir_schema::EXEC_OBSERVED.into());
+        f.execution_state = Some(dfir_ai_schema::EXEC_OBSERVED.into());
         findings.push(f);
     }
     for r in unlogged_net {
@@ -515,12 +515,12 @@ fn endpoint_host(
             "Agent Process Connected to a Destination Not in the Transcript",
             format!(
                 "Endpoint telemetry shows {} (pid {}, under the agent's process tree) connecting to {}:{} at {}; no tool call in the transcripts references that destination. Model-provider and package-registry endpoints are allowlisted, so this is an unexplained outbound connection.",
-                agentdfir_endpoint::base_name(&r.exe), r.pid, dest, r.dest_port, r.time
+                dfir_ai_endpoint::base_name(&r.exe), r.pid, dest, r.dest_port, r.time
             ),
             vec![r.ref_.clone()],
         );
         f.mitre_attack = Some("T1071".into());
-        f.execution_state = Some(agentdfir_schema::EXEC_OBSERVED.into());
+        f.execution_state = Some(dfir_ai_schema::EXEC_OBSERVED.into());
         findings.push(f);
     }
     findings.extend(crate::host::macos_rules(events, &records, &lineage));
@@ -587,7 +587,7 @@ fn civil_from_days(z: i64) -> (i64, u32, u32) {
 fn cloud_pass(events: &mut [Event], cloud: &[Record], res: &mut EndpointResult) -> Vec<Finding> {
     let out: Vec<Finding> = Vec::new();
     for ev in events.iter_mut() {
-        if ev.event_type != agentdfir_schema::EVENT_TOOL_CALL {
+        if ev.event_type != dfir_ai_schema::EVENT_TOOL_CALL {
             continue;
         }
         let Some(cmd) = ev.command.clone() else {
@@ -645,7 +645,7 @@ fn witness_cloud_pass(
     res: &mut EndpointResult,
 ) -> Vec<Finding> {
     for ev in events.iter_mut() {
-        if ev.event_type != agentdfir_schema::EVENT_TOOL_CALL {
+        if ev.event_type != dfir_ai_schema::EVENT_TOOL_CALL {
             continue;
         }
         let Some(cmd) = ev.command.clone() else {
@@ -699,7 +699,7 @@ fn sighting_pass(
 ) {
     let window = opts.resolved_window();
     for ev in events.iter_mut() {
-        if ev.event_type != agentdfir_schema::EVENT_TOOL_CALL {
+        if ev.event_type != dfir_ai_schema::EVENT_TOOL_CALL {
             continue;
         }
         let Some(dest) = ev.network_destination.clone() else {
@@ -708,7 +708,7 @@ fn sighting_pass(
         if dest.is_empty() {
             continue;
         }
-        let want = agentdfir_netdest::host(&dest).to_ascii_lowercase();
+        let want = dfir_ai_netdest::host(&dest).to_ascii_lowercase();
         let Some(t) = ev.timestamp.as_deref().and_then(time_key) else {
             continue;
         };
@@ -745,7 +745,7 @@ fn script_pass(
 ) {
     let window = opts.resolved_window();
     for ev in events.iter_mut() {
-        if ev.event_type != agentdfir_schema::EVENT_TOOL_CALL {
+        if ev.event_type != dfir_ai_schema::EVENT_TOOL_CALL {
             continue;
         }
         let Some(cmd) = ev.command.clone() else {
@@ -790,7 +790,7 @@ fn image_pass(
 ) {
     let window = opts.resolved_window();
     for ev in events.iter_mut() {
-        if ev.event_type != agentdfir_schema::EVENT_TOOL_CALL {
+        if ev.event_type != dfir_ai_schema::EVENT_TOOL_CALL {
             continue;
         }
         let Some(cmd) = ev.command.clone() else {
@@ -839,14 +839,14 @@ fn windows_pass(
         if !lineage[i] {
             continue;
         }
-        if r.kind == "registry" && !agentdfir_endpoint::persistence_key(r).is_empty() {
+        if r.kind == "registry" && !dfir_ai_endpoint::persistence_key(r).is_empty() {
             out.push(finding(
                 "WIN_PERSISTENCE_BY_AGENT",
                 "HIGH",
                 "Agent Process Installed Windows Persistence",
                 format!(
                     "Endpoint telemetry shows {} (pid {}) writing {} at {}.",
-                    agentdfir_endpoint::base_name(&r.exe),
+                    dfir_ai_endpoint::base_name(&r.exe),
                     r.pid,
                     r.resource,
                     r.time
@@ -856,7 +856,7 @@ fn windows_pass(
         }
     }
     for r in ctx {
-        if r.kind == agentdfir_endpoint::KIND_AUTH && r.operation == "explicit-credentials" {
+        if r.kind == dfir_ai_endpoint::KIND_AUTH && r.operation == "explicit-credentials" {
             out.push(finding(
                 "WIN_AGENT_EXPLICIT_CREDENTIALS",
                 "MEDIUM",
@@ -895,7 +895,7 @@ fn linux_agent_rules(records: &[Record], opts: &EndpointOptions) -> Vec<Finding>
                 "Agent Process Installed a Cron Job",
                 format!(
                     "Endpoint telemetry shows {} (pid {}) running a crontab command at {}.",
-                    agentdfir_endpoint::base_name(&r.exe),
+                    dfir_ai_endpoint::base_name(&r.exe),
                     r.pid,
                     r.time
                 ),
@@ -909,7 +909,7 @@ fn linux_agent_rules(records: &[Record], opts: &EndpointOptions) -> Vec<Finding>
                 "Agent Process Enabled a systemd Unit",
                 format!(
                     "Endpoint telemetry shows {} (pid {}) enabling a unit at {}.",
-                    agentdfir_endpoint::base_name(&r.exe),
+                    dfir_ai_endpoint::base_name(&r.exe),
                     r.pid,
                     r.time
                 ),
@@ -923,7 +923,7 @@ fn linux_agent_rules(records: &[Record], opts: &EndpointOptions) -> Vec<Finding>
                 "Agent Process Entered the Init Namespace",
                 format!(
                     "Endpoint telemetry shows {} (pid {}) running nsenter --target 1 at {}.",
-                    agentdfir_endpoint::base_name(&r.exe),
+                    dfir_ai_endpoint::base_name(&r.exe),
                     r.pid,
                     r.time
                 ),
@@ -938,15 +938,15 @@ fn linux_agent_rules(records: &[Record], opts: &EndpointOptions) -> Vec<Finding>
 #[cfg(test)]
 mod tests {
     use super::*;
-    use agentdfir_schema::Event;
+    use dfir_ai_schema::Event;
 
     fn ev(id: &str, cmd: &str, ts: &str) -> Event {
         Event {
             event_id: id.into(),
-            event_type: agentdfir_schema::EVENT_TOOL_CALL.into(),
+            event_type: dfir_ai_schema::EVENT_TOOL_CALL.into(),
             command: Some(cmd.into()),
             timestamp: Some(ts.into()),
-            corroboration_state: agentdfir_schema::STATE_OBSERVED.into(),
+            corroboration_state: dfir_ai_schema::STATE_OBSERVED.into(),
             ..Default::default()
         }
     }

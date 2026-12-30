@@ -2,7 +2,7 @@
 //! Codex SQLite stores: `state_*.sqlite` (threads, spawn edges) and
 //! `thread_history_*.sqlite` (thread_items), beside the rollout transcripts.
 //!
-//! Port of `.upstream/internal/parsers/codexdb`. Rollout JSONL stays the
+//! Port of `.reference/internal/parsers/codexdb`. Rollout JSONL stays the
 //! primary transcript: where a thread's rollout is in the package this
 //! parser adds only the thread row (policy, git, source) and spawn edges;
 //! where the rollout is missing the item rows become the transcript.
@@ -15,8 +15,8 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use agentdfir_casepkg::{read_manifest, ArtifactRecord, Store, STATUS_OK};
-use agentdfir_schema::{
+use dfir_ai_casepkg::{read_manifest, ArtifactRecord, Store, STATUS_OK};
+use dfir_ai_schema::{
     Normalized, ACTOR_AGENT, ACTOR_HUMAN, ACTOR_MODEL, ACTOR_SYSTEM, EVENT_AGENT_SPAWN,
     EVENT_HUMAN_PROMPT, EVENT_MODEL_RESPONSE, EVENT_SESSION_META, EVENT_TOOL_CALL,
     EVENT_TOOL_RESULT, EVENT_TRACE_GAP, STATE_OBSERVED, STATE_REPORTED, STATE_UNKNOWN,
@@ -43,7 +43,7 @@ pub type Result = Normalized;
 #[derive(Debug, Error)]
 pub enum CodexDbError {
     #[error("read manifest: {0}")]
-    Manifest(#[from] agentdfir_casepkg::CasePkgError),
+    Manifest(#[from] dfir_ai_casepkg::CasePkgError),
     #[error("{0}")]
     Msg(String),
 }
@@ -62,7 +62,7 @@ pub fn parse_package(pkg_dir: &Path) -> std::result::Result<Normalized, CodexDbE
 /// Parse and emit every event to `sink` instead of accumulating them.
 pub fn stream_package(
     pkg_dir: &Path,
-    sink: &mut dyn FnMut(agentdfir_schema::Event),
+    sink: &mut dyn FnMut(dfir_ai_schema::Event),
 ) -> std::result::Result<Normalized, CodexDbError> {
     parse_with(pkg_dir, Some(sink))
 }
@@ -74,7 +74,7 @@ pub fn stream_package(
 /// cached segment would then be wrong.
 pub fn stream_package_cached<C>(
     pkg_dir: &Path,
-    sink: &mut dyn FnMut(agentdfir_schema::Event),
+    sink: &mut dyn FnMut(dfir_ai_schema::Event),
     _cache: &C,
 ) -> std::result::Result<Normalized, CodexDbError> {
     parse_with(pkg_dir, Some(sink))
@@ -82,7 +82,7 @@ pub fn stream_package_cached<C>(
 
 fn parse_with(
     pkg_dir: &Path,
-    sink: Option<&mut dyn FnMut(agentdfir_schema::Event)>,
+    sink: Option<&mut dyn FnMut(dfir_ai_schema::Event)>,
 ) -> std::result::Result<Normalized, CodexDbError> {
     let man = read_manifest(pkg_dir)?;
     let store = Store::new(pkg_dir, &man);
@@ -125,11 +125,11 @@ fn parse_with(
 
 struct Parser<'a> {
     res: Normalized,
-    sink: Option<&'a mut dyn FnMut(agentdfir_schema::Event)>,
+    sink: Option<&'a mut dyn FnMut(dfir_ai_schema::Event)>,
     case_id: String,
     host: String,
     seq: i64,
-    entities: BTreeMap<String, agentdfir_schema::Entity>,
+    entities: BTreeMap<String, dfir_ai_schema::Entity>,
     rollouts: HashSet<String>,
 }
 
@@ -212,7 +212,7 @@ impl Parser<'_> {
     }
 
     fn gap(&mut self, art: &ArtifactRecord, result: &str, summary: &str) {
-        let mut ev = agentdfir_schema::Event::default();
+        let mut ev = dfir_ai_schema::Event::default();
         ev.event_type = EVENT_TRACE_GAP.to_string();
         ev.actor_type = Some(ACTOR_SYSTEM.to_string());
         ev.result = Some(result.to_string());
@@ -230,7 +230,7 @@ impl Parser<'_> {
             if id.is_empty() {
                 continue;
             }
-            let mut ev = agentdfir_schema::Event::default();
+            let mut ev = dfir_ai_schema::Event::default();
             ev.timestamp = opt_str(ts_from(
                 col_int(&table, row, "created_at_ms"),
                 col_int(&table, row, "created_at"),
@@ -301,7 +301,7 @@ impl Parser<'_> {
             if parent.is_empty() || child.is_empty() {
                 continue;
             }
-            let mut ev = agentdfir_schema::Event::default();
+            let mut ev = dfir_ai_schema::Event::default();
             ev.session_id = Some(parent.clone());
             ev.agent_id = Some(format!("main:{parent}"));
             ev.task_id = Some(child.clone());
@@ -319,7 +319,7 @@ impl Parser<'_> {
             self.emit(ev.clone(), art, *rowid, 0);
             self.touch_session(&parent, &format!("main:{parent}"), BTreeMap::new());
             self.touch_session(&child, &format!("main:{child}"), BTreeMap::new());
-            self.add_rel(agentdfir_schema::Relationship {
+            self.add_rel(dfir_ai_schema::Relationship {
                 from: format!("agent:main:{parent}"),
                 to: format!("agent:main:{child}"),
                 type_: "spawned".to_string(),
@@ -375,7 +375,7 @@ impl Parser<'_> {
             let parsed: Json = match serde_json::from_str(&r.raw) {
                 Ok(v) => v,
                 Err(e) => {
-                    let mut ev = agentdfir_schema::Event::default();
+                    let mut ev = dfir_ai_schema::Event::default();
                     ev.event_type = EVENT_TRACE_GAP.to_string();
                     ev.actor_type = Some(ACTOR_SYSTEM.to_string());
                     ev.session_id = Some(r.thread.clone());
@@ -418,7 +418,7 @@ impl Parser<'_> {
         rowid: i64,
         ordinal: i64,
     ) {
-        let mut base = agentdfir_schema::Event::default();
+        let mut base = dfir_ai_schema::Event::default();
         base.timestamp = opt_str(ts);
         base.timestamp_source = Some("database".to_string());
         base.session_id = Some(thread.to_string());
@@ -585,7 +585,7 @@ impl Parser<'_> {
 
     fn emit(
         &mut self,
-        mut ev: agentdfir_schema::Event,
+        mut ev: dfir_ai_schema::Event,
         art: &ArtifactRecord,
         rowid: i64,
         ordinal: i64,
@@ -620,21 +620,21 @@ impl Parser<'_> {
         if session_id.is_empty() {
             return;
         }
-        self.add_entity(agentdfir_schema::Entity {
+        self.add_entity(dfir_ai_schema::Entity {
             entity_id: format!("session:{session_id}"),
             kind: "session".to_string(),
             label: session_id.to_string(),
             product: Some("codex-cli".to_string()),
             attributes: attrs,
         });
-        self.add_entity(agentdfir_schema::Entity {
+        self.add_entity(dfir_ai_schema::Entity {
             entity_id: format!("agent:{agent_id}"),
             kind: "agent".to_string(),
             label: agent_id.to_string(),
             product: Some("codex-cli".to_string()),
             attributes: BTreeMap::new(),
         });
-        self.add_rel(agentdfir_schema::Relationship {
+        self.add_rel(dfir_ai_schema::Relationship {
             from: format!("agent:{agent_id}"),
             to: format!("session:{session_id}"),
             type_: "belongs_to".to_string(),
@@ -643,11 +643,11 @@ impl Parser<'_> {
         });
     }
 
-    fn link_tool(&mut self, ev: &agentdfir_schema::Event) {
+    fn link_tool(&mut self, ev: &dfir_ai_schema::Event) {
         let Some(tool) = ev.tool.clone() else {
             return;
         };
-        self.add_entity(agentdfir_schema::Entity {
+        self.add_entity(dfir_ai_schema::Entity {
             entity_id: format!("tool:{tool}"),
             kind: "tool".to_string(),
             label: tool.clone(),
@@ -655,7 +655,7 @@ impl Parser<'_> {
             attributes: BTreeMap::new(),
         });
         if let Some(agent) = &ev.agent_id {
-            self.add_rel(agentdfir_schema::Relationship {
+            self.add_rel(dfir_ai_schema::Relationship {
                 from: format!("agent:{agent}"),
                 to: format!("tool:{tool}"),
                 type_: "invoked".to_string(),
@@ -664,14 +664,14 @@ impl Parser<'_> {
             });
         }
         if let Some(server) = &ev.mcp_server {
-            self.add_entity(agentdfir_schema::Entity {
+            self.add_entity(dfir_ai_schema::Entity {
                 entity_id: format!("mcp:{server}"),
                 kind: "mcp_server".to_string(),
                 label: server.clone(),
                 product: None,
                 attributes: BTreeMap::new(),
             });
-            self.add_rel(agentdfir_schema::Relationship {
+            self.add_rel(dfir_ai_schema::Relationship {
                 from: format!("tool:{tool}"),
                 to: format!("mcp:{server}"),
                 type_: "invoked".to_string(),
@@ -681,7 +681,7 @@ impl Parser<'_> {
         }
     }
 
-    fn add_entity(&mut self, e: agentdfir_schema::Entity) {
+    fn add_entity(&mut self, e: dfir_ai_schema::Entity) {
         if let Some(ex) = self.entities.get_mut(&e.entity_id) {
             // Merge attributes; the first label wins.
             for (k, v) in e.attributes {
@@ -692,7 +692,7 @@ impl Parser<'_> {
         self.entities.insert(e.entity_id.clone(), e);
     }
 
-    fn add_rel(&mut self, r: agentdfir_schema::Relationship) {
+    fn add_rel(&mut self, r: dfir_ai_schema::Relationship) {
         if self
             .res
             .relationships
@@ -721,7 +721,7 @@ pub fn parse_image(
     data: &[u8],
     wal: &[u8],
     rollouts: &[String],
-    sink: &mut dyn FnMut(agentdfir_schema::Event),
+    sink: &mut dyn FnMut(dfir_ai_schema::Event),
 ) -> Normalized {
     let mut p = Parser {
         res: Normalized::default(),
@@ -756,7 +756,7 @@ fn open_db(data: &[u8], wal: &[u8]) -> Option<Db> {
     static COUNTER: AtomicU64 = AtomicU64::new(0);
     let unique = COUNTER.fetch_add(1, Ordering::Relaxed);
     let dir =
-        std::env::temp_dir().join(format!("agentdfir-codexdb-{}-{unique}", std::process::id()));
+        std::env::temp_dir().join(format!("dfir-ai-codexdb-{}-{unique}", std::process::id()));
     std::fs::create_dir_all(&dir).ok()?;
     let db_path = dir.join("db.sqlite");
     std::fs::write(&db_path, data).ok()?;
@@ -950,7 +950,7 @@ mod tests {
 
     fn make_db(sql: &str) -> Vec<u8> {
         let path = std::env::temp_dir().join(format!(
-            "agentdfir-codexdb-test-{}-{}",
+            "dfir-ai-codexdb-test-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -1129,18 +1129,18 @@ mod tests {
     #[test]
     fn parse_package_roundtrip() {
         let root =
-            std::env::temp_dir().join(format!("agentdfir-codexdb-pkg-{}", std::process::id()));
+            std::env::temp_dir().join(format!("dfir-ai-codexdb-pkg-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).unwrap();
         let state_path = root.join("state_5.sqlite");
         std::fs::write(&state_path, state_db()).unwrap();
         let hist_path = root.join("thread_history_1.sqlite");
         std::fs::write(&hist_path, history_db()).unwrap();
-        let pkg = root.join("case.adfir");
-        let mut b = agentdfir_casepkg::Builder::new(
+        let pkg = root.join("case.dfirai");
+        let mut b = dfir_ai_casepkg::Builder::new(
             &pkg,
             "CODEXDB-T1",
-            agentdfir_casepkg::CaseInfo::default(),
+            dfir_ai_casepkg::CaseInfo::default(),
         )
         .unwrap();
         b.ingest_file(

@@ -1,14 +1,14 @@
 //! Host witness: what the host says about the actions an agent claimed
 //! to take, recorded at acquisition time.
 //!
-//! Port of `.upstream/internal/witness`. Gathering happens during
+//! Port of `.reference/internal/witness`. Gathering happens during
 //! acquisition, into the sealed zone with its own provenance; comparing
 //! happens later in analysis. Three witnesses cost nothing and need no EDR:
 //! the filesystem (does the file the agent said it wrote exist?), git
 //! (did the commit it claimed actually land?), and shell history.
 
-use agentdfir_casepkg::{read_manifest, ArtifactRecord, Builder, CasePkgError, Store, STATUS_OK};
-use agentdfir_schema::{Event, Finding, STATE_CORROBORATED};
+use dfir_ai_casepkg::{read_manifest, ArtifactRecord, Builder, CasePkgError, Store, STATUS_OK};
+use dfir_ai_schema::{Event, Finding, STATE_CORROBORATED};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
@@ -186,7 +186,7 @@ pub fn gather(events: &[Event], host: &str, round: i32, lim: Limits) -> Record {
     rec
 }
 
-/// Go-named alias for [`gather`].
+/// Go-style alias for [`gather`].
 #[allow(non_snake_case)]
 pub fn Gather(events: &[Event], host: &str, round: i32, lim: Limits) -> Record {
     gather(events, host, round, lim)
@@ -321,7 +321,7 @@ pub fn content_hash(b: &[u8]) -> String {
     hex_encode(&h.finalize())
 }
 
-/// Go-named alias for [`content_hash`].
+/// Go-style alias for [`content_hash`].
 #[allow(non_snake_case)]
 pub fn ContentHash(b: &[u8]) -> String {
     content_hash(b)
@@ -333,7 +333,7 @@ pub fn write(builder: &mut Builder, rec: &Record) -> std::result::Result<(), Cas
     let data = serde_json::to_string_pretty(rec)?;
     let mut tmp = std::env::temp_dir();
     let n = TEMP_COUNTER.fetch_add(1, Ordering::Relaxed);
-    tmp.push(format!("adfir-witness-{}-{n}.json", std::process::id()));
+    tmp.push(format!("dfirai-witness-{}-{n}.json", std::process::id()));
     std::fs::write(&tmp, format!("{data}\n"))?;
     let result = builder.ingest_file(
         &tmp,
@@ -358,7 +358,7 @@ pub fn write(builder: &mut Builder, rec: &Record) -> std::result::Result<(), Cas
     )
 }
 
-/// Go-named alias for [`write`].
+/// Go-style alias for [`write`].
 #[allow(non_snake_case)]
 pub fn Write(builder: &mut Builder, rec: &Record) -> std::result::Result<(), CasePkgError> {
     write(builder, rec)
@@ -383,7 +383,7 @@ pub fn load(pkg_dir: &Path) -> std::result::Result<Record, CasePkgError> {
     Ok(serde_json::from_slice(&data)?)
 }
 
-/// Go-named alias for [`load`].
+/// Go-style alias for [`load`].
 #[allow(non_snake_case)]
 pub fn Load(pkg_dir: &Path) -> std::result::Result<Record, CasePkgError> {
     load(pkg_dir)
@@ -439,7 +439,7 @@ pub fn apply(events: &mut [Event], rec: &Record) -> (Result, Vec<Finding>) {
     (res, out)
 }
 
-/// Go-named alias for [`apply`].
+/// Go-style alias for [`apply`].
 #[allow(non_snake_case)]
 pub fn Apply(events: &mut [Event], rec: &Record) -> (Result, Vec<Finding>) {
     apply(events, rec)
@@ -550,7 +550,7 @@ fn format_rfc3339(secs: i64, nanos: u32) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use agentdfir_schema::{EVENT_TOOL_CALL, STATE_OBSERVED};
+    use dfir_ai_schema::{EVENT_TOOL_CALL, STATE_OBSERVED};
 
     fn ev(action: &str, file: &str) -> Event {
         Event {
@@ -564,7 +564,7 @@ mod tests {
 
     #[test]
     fn confirms_a_write_that_landed() {
-        let dir = std::env::temp_dir().join(format!("adfir-wit-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfirai-wit-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("config.json");
@@ -584,7 +584,7 @@ mod tests {
     #[test]
     fn absence_is_not_disproof() {
         let path = std::env::temp_dir()
-            .join(format!("adfir-wit-absent-{}", std::process::id()))
+            .join(format!("dfirai-wit-absent-{}", std::process::id()))
             .join("gone.txt");
         let mut events = vec![ev("write_file", &path.to_string_lossy())];
         let rec = gather(&events, "host", 1, DEFAULT_LIMITS);
@@ -597,7 +597,7 @@ mod tests {
 
     #[test]
     fn gather_is_bounded_and_read_only() {
-        let dir = std::env::temp_dir().join(format!("adfir-wit-big-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfirai-wit-big-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let big = dir.join("big.bin");
@@ -626,7 +626,7 @@ mod tests {
 
     #[test]
     fn repo_reflog_read_without_executing_git() {
-        let dir = std::env::temp_dir().join(format!("adfir-wit-repo-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfirai-wit-repo-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join(".git").join("logs")).unwrap();
         std::fs::write(

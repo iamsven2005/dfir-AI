@@ -1,5 +1,5 @@
 //! Declarative, shareable detection rules (Sigma-style), ported from
-//! `.upstream/internal/rulepack`.
+//! `.reference/internal/rulepack`.
 //!
 //! Rules are JSON documents loadable at triage time (`LoadDir` /
 //! `LoadFile`); no code changes are needed to add org- or
@@ -618,7 +618,7 @@ pub fn dedupe(packs: Vec<Pack>) -> (Vec<Pack>, Vec<String>) {
 }
 
 // ---------------------------------------------------------------------------
-// Embedded packs (byte-for-byte copies of .upstream/internal/rulepack/packs,
+// Embedded packs (byte-for-byte copies of .reference/internal/rulepack/packs,
 // identical to crates/rules/src/*.json — verified by md5).
 // ---------------------------------------------------------------------------
 
@@ -1956,7 +1956,7 @@ mod tests {
 
     #[test]
     fn load_dir_roundtrip() {
-        let dir = std::env::temp_dir().join(format!("agentdfir-rulepack-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfir-ai-rulepack-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("a.json"), pack_json()).unwrap();
         std::fs::write(dir.join("ignore.txt"), "x").unwrap();

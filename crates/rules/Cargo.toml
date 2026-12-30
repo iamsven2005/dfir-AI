@@ -1,11 +1,11 @@
 [package]
-name = "agentdfir-rules"
+name = "dfir-ai-rules"
 version = "0.2.0"
 edition.workspace = true
 license.workspace = true
 
 [dependencies]
-agentdfir-detect = { path = "../detect" }
+dfir-ai-detect = { path = "../detect" }
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true

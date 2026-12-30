@@ -4,7 +4,7 @@
 //! Forensic rule: detection NEVER executes a discovered binary (a suspect
 //! host's binaries may be trojaned). Presence, paths and hashes only.
 //!
-//! Port of `.upstream/internal/products`.
+//! Port of `.reference/internal/products`.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -485,15 +485,15 @@ fn install_hint(path: &Path) -> String {
 }
 
 /// Knowledge-pack override directory
-/// (`$AGENTDFIR_PACKS_DIR` or `~/.agentdfir/packs`).
+/// (`$DFIR_AI_PACKS_DIR` or `~/.dfir-ai/packs`).
 pub fn packs_dir() -> Option<PathBuf> {
-    if let Ok(v) = std::env::var("AGENTDFIR_PACKS_DIR") {
+    if let Ok(v) = std::env::var("DFIR_AI_PACKS_DIR") {
         if !v.is_empty() {
             return Some(PathBuf::from(v));
         }
     }
     let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"))?;
-    Some(PathBuf::from(home).join(".agentdfir").join("packs"))
+    Some(PathBuf::from(home).join(".dfir-ai").join("packs"))
 }
 
 /// A signed collector-manifest override for a product, if one is
@@ -658,7 +658,7 @@ mod tests {
 
     #[test]
     fn detects_config_dir_without_executing() {
-        let dir = std::env::temp_dir().join(format!("agentdfir-products-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfir-ai-products-{}", std::process::id()));
         std::fs::create_dir_all(dir.join(".claude")).unwrap();
         let detections = detect_all(&dir).unwrap();
         let claude = detections
@@ -684,17 +684,17 @@ mod tests {
         assert_eq!(one.names(), ["CLAUDE_CONFIG_DIR"]);
         let many: EnvVars = serde_json::from_str(r#"["A","B"]"#).unwrap();
         assert_eq!(many.names(), ["A", "B"]);
-        std::env::set_var("AGENTDFIR_TEST_ENV_A", "first");
-        std::env::set_var("AGENTDFIR_TEST_ENV_B", "second");
+        std::env::set_var("DFIR_AI_TEST_ENV_A", "first");
+        std::env::set_var("DFIR_AI_TEST_ENV_B", "second");
         let both: EnvVars =
-            serde_json::from_str(r#"["AGENTDFIR_TEST_ENV_A","AGENTDFIR_TEST_ENV_B"]"#).unwrap();
+            serde_json::from_str(r#"["DFIR_AI_TEST_ENV_A","DFIR_AI_TEST_ENV_B"]"#).unwrap();
         assert_eq!(both.lookup(), "first");
         let missing: EnvVars =
-            serde_json::from_str(r#"["AGENTDFIR_TEST_ENV_MISSING","AGENTDFIR_TEST_ENV_B"]"#)
+            serde_json::from_str(r#"["DFIR_AI_TEST_ENV_MISSING","DFIR_AI_TEST_ENV_B"]"#)
                 .unwrap();
         assert_eq!(missing.lookup(), "second");
-        std::env::remove_var("AGENTDFIR_TEST_ENV_A");
-        std::env::remove_var("AGENTDFIR_TEST_ENV_B");
+        std::env::remove_var("DFIR_AI_TEST_ENV_A");
+        std::env::remove_var("DFIR_AI_TEST_ENV_B");
     }
 
     #[test]
@@ -751,9 +751,9 @@ mod tests {
 
     #[test]
     fn load_override_absent_and_rejected() {
-        let dir = std::env::temp_dir().join(format!("agentdfir-packs-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfir-ai-packs-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        std::env::set_var("AGENTDFIR_PACKS_DIR", &dir);
+        std::env::set_var("DFIR_AI_PACKS_DIR", &dir);
         assert_eq!(packs_dir().unwrap(), dir);
         let verify_ok = |_: &Path, _: &Path, _: &Path| -> Result<(), String> { Ok(()) };
         assert!(load_override("claude-code", &verify_ok).unwrap().is_none());
@@ -768,7 +768,7 @@ mod tests {
         let verify_bad =
             |_: &Path, _: &Path, _: &Path| -> Result<(), String> { Err("bad sig".into()) };
         assert!(load_override("claude-code", &verify_bad).is_err());
-        std::env::remove_var("AGENTDFIR_PACKS_DIR");
+        std::env::remove_var("DFIR_AI_PACKS_DIR");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

@@ -405,7 +405,7 @@ mod tests {
         static COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
         let unique = COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let dir = std::env::temp_dir().join(format!(
-            "agentdfir-watch-{}-{unique}-{name}",
+            "dfir-ai-watch-{}-{unique}-{name}",
             std::process::id()
         ));
         std::fs::create_dir_all(&dir).unwrap();

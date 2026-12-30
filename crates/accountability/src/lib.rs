@@ -17,7 +17,7 @@ pub use render::{html, markdown, write_html, write_json, write_markdown};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-pub const SCHEMA: &str = "agentdfir.accountability/1";
+pub const SCHEMA: &str = "dfir-ai.accountability/1";
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Options {
@@ -926,7 +926,7 @@ fn mask(s: &str) -> String {
 fn limits(input: &Input, rep: &Report) -> Vec<String> {
     let mut out = Vec::new();
     if rep.case.simulated {
-        out.push("This case was collected from a profile written by `agentdfir simulate`; it is synthetic and not evidence of a real incident.".to_string());
+        out.push("This case was collected from a profile written by `dfir-ai simulate`; it is synthetic and not evidence of a real incident.".to_string());
     }
     out.push("No OS telemetry (auditd, Sysmon, EDR) or cloud audit log was imported: actions are OBSERVED in the agent's own transcript, not CORROBORATED by a second witness, unless the host witness says otherwise.".to_string());
     out.push("No host witness record (witness.json) is in the package: whether the files the agent claimed to write exist was not asked at acquisition time.".to_string());

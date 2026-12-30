@@ -2,7 +2,7 @@
 //! Zeek, Squid, Falco, unified log, eslogger, cloud audit logs and
 //! external alerts, normalized into one [`Record`] model.
 //!
-//! Port of `.upstream/internal/endpoint` (Go). Inputs are hostile evidence:
+//! Port of `.reference/internal/endpoint` (Go). Inputs are hostile evidence:
 //! bounded reads, no execution, tolerant parsing that records problems
 //! instead of aborting. Times are stored as normalized RFC 3339 UTC
 //! strings in [`Record::time`] (empty when the source gave none); the
@@ -4826,7 +4826,7 @@ fn load_falco(path: &Path) -> Result<LoadResult, EndpointError> {
         }
         if *rules.entry(rule.clone()).or_insert(0) == 0 {
             res.notice(format!(
-                "Falco (third-party detection, not an AgentDFIR finding): rule {rule:?} [{prio}] first at {}: {}",
+                "Falco (third-party detection, not an dfir-AI finding): rule {rule:?} [{prio}] first at {}: {}",
                 pt.normalized(),
                 trim_text(&leaf(doc, "output"), 240)
             ));
@@ -6449,7 +6449,7 @@ mod tests {
 
     fn write_tmp_bytes(name: &str, content: &[u8]) -> PathBuf {
         let dir =
-            std::env::temp_dir().join(format!("agentdfir-endpoint-test-{}", std::process::id()));
+            std::env::temp_dir().join(format!("dfir-ai-endpoint-test-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let p = dir.join(name);
         std::fs::write(&p, content).unwrap();
@@ -6457,7 +6457,7 @@ mod tests {
     }
 
     fn write_tmp(name: &str, content: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("agentdfir-endpoint-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfir-ai-endpoint-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let p = dir.join(name);
         let mut f = File::create(&p).unwrap();

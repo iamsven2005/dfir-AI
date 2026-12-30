@@ -3,7 +3,7 @@
 **All synthetic, machine-written.** The files of the cases below are the
 output of `TestGenerateV5RuleFixtures` (`internal/corpus/gen_v5_test.go`):
 
-    AGENTDFIR_REGEN_V5=1 go test ./internal/corpus -run TestGenerateV5RuleFixtures
+    DFIR_AI_REGEN_V5=1 go test ./internal/corpus -run TestGenerateV5RuleFixtures
 
 Nothing was copied from a real host. Paths, users, buckets, servers and
 session ids are invented; the one credential (in `credential-in-mcp-message`)

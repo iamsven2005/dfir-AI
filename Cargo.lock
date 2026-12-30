@@ -50,1145 +50,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "agentdfir-abliteration-detector"
-version = "0.2.0"
-dependencies = [
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-accountability"
-version = "0.2.0"
-dependencies = [
- "regex",
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-accounts"
-version = "0.2.0"
-dependencies = [
- "agentdfir-casepkg",
- "agentdfir-sanitize",
- "base64",
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-agentcli"
-version = "0.2.0"
-dependencies = [
- "agentdfir-shellshape",
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-aiexport"
-version = "0.2.0"
-dependencies = [
- "agentdfir-casepkg",
- "agentdfir-schema",
- "agentdfir-suite",
- "agentdfir-toolargs",
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-analysis"
-version = "0.2.0"
-dependencies = [
- "agentdfir-abliteration-detector",
- "agentdfir-accounts",
- "agentdfir-casepkg",
- "agentdfir-chain",
- "agentdfir-correlate",
- "agentdfir-detect",
- "agentdfir-endpoint",
- "agentdfir-extinv",
- "agentdfir-fingerprint",
- "agentdfir-gaps",
- "agentdfir-index",
- "agentdfir-ioc",
- "agentdfir-lineage",
- "agentdfir-mcpaudit",
- "agentdfir-normalize",
- "agentdfir-overlay",
- "agentdfir-provenance",
- "agentdfir-rulepack",
- "agentdfir-schema",
- "agentdfir-supplychain",
- "agentdfir-verify",
- "agentdfir-version",
- "agentdfir-witness",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "agentdfir-artmemo"
-version = "0.2.0"
-dependencies = [
- "agentdfir-casepkg",
- "agentdfir-fingerprint",
- "flate2",
- "serde",
- "serde_json",
- "sha2",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-baseline"
-version = "0.2.0"
-dependencies = [
- "agentdfir-casepkg",
- "serde",
- "serde_json",
- "sha2",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-benchmark"
-version = "0.2.0"
-dependencies = [
- "agentdfir-casepkg",
- "agentdfir-detect",
- "agentdfir-integrity",
- "agentdfir-mitre",
- "agentdfir-normalize",
- "agentdfir-products",
- "agentdfir-rulepack",
- "agentdfir-seal",
- "agentdfir-version",
- "base64",
- "serde",
- "serde_json",
- "sha1",
- "sha2",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-browser"
-version = "0.2.0"
-dependencies = [
- "agentdfir-casepkg",
- "agentdfir-schema",
- "regex",
- "rusqlite",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-casepkg"
-version = "0.2.0"
-dependencies = [
- "agentdfir-collector",
- "agentdfir-core",
- "agentdfir-hashchain",
- "agentdfir-version",
- "flate2",
- "serde",
- "serde_json",
- "sha2",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-catalog"
-version = "0.2.0"
-dependencies = [
- "agentdfir-chain",
- "agentdfir-detect",
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-chain"
-version = "0.2.0"
-dependencies = [
- "agentdfir-detect",
- "regex",
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-cli"
-version = "0.2.0"
-dependencies = [
- "agentdfir-abliteration-detector",
- "agentdfir-accountability",
- "agentdfir-accounts",
- "agentdfir-agentcli",
- "agentdfir-analysis",
- "agentdfir-artmemo",
- "agentdfir-baseline",
- "agentdfir-benchmark",
- "agentdfir-casepkg",
- "agentdfir-catalog",
- "agentdfir-chain",
- "agentdfir-collector",
- "agentdfir-compat",
- "agentdfir-core",
- "agentdfir-corpus",
- "agentdfir-correlate",
- "agentdfir-crosscase",
- "agentdfir-custody",
- "agentdfir-decode",
- "agentdfir-detect",
- "agentdfir-diskimage",
- "agentdfir-encrypt",
- "agentdfir-endpoint",
- "agentdfir-envhint",
- "agentdfir-export",
- "agentdfir-extinv",
- "agentdfir-fingerprint",
- "agentdfir-gaps",
- "agentdfir-gentle",
- "agentdfir-hashchain",
- "agentdfir-hostpersist",
- "agentdfir-index",
- "agentdfir-integrity",
- "agentdfir-ioc",
- "agentdfir-lineage",
- "agentdfir-live",
- "agentdfir-macoshost",
- "agentdfir-mcpaudit",
- "agentdfir-mitigate",
- "agentdfir-mitre",
- "agentdfir-monitor",
- "agentdfir-netdest",
- "agentdfir-normalize",
- "agentdfir-notes",
- "agentdfir-overlay",
- "agentdfir-productpack",
- "agentdfir-products",
- "agentdfir-progress",
- "agentdfir-proof",
- "agentdfir-provenance",
- "agentdfir-realtime",
- "agentdfir-receipt",
- "agentdfir-reconstruct",
- "agentdfir-recorder",
- "agentdfir-redact",
- "agentdfir-report",
- "agentdfir-reposcan",
- "agentdfir-repro",
- "agentdfir-rulepack",
- "agentdfir-rules",
- "agentdfir-sanitize",
- "agentdfir-schema",
- "agentdfir-seal",
- "agentdfir-secretpat",
- "agentdfir-selfcheck",
- "agentdfir-serve",
- "agentdfir-shellshape",
- "agentdfir-simulate",
- "agentdfir-store",
- "agentdfir-supplychain",
- "agentdfir-supportpkg",
- "agentdfir-toolargs",
- "agentdfir-unpack",
- "agentdfir-verify",
- "agentdfir-version",
- "agentdfir-watch",
- "agentdfir-witness",
- "agentdfir-yarasub",
- "base64",
- "criterion",
- "serde_json",
- "tokio",
-]
-
-[[package]]
-name = "agentdfir-codexdb"
-version = "0.2.0"
-dependencies = [
- "agentdfir-casepkg",
- "agentdfir-schema",
- "rusqlite",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-collector"
-version = "0.2.0"
-dependencies = [
- "agentdfir-core",
- "agentdfir-products",
- "rustix",
- "sha2",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-compat"
-version = "0.2.0"
-dependencies = [
- "flate2",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-core"
-version = "0.2.0"
-dependencies = [
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "agentdfir-corpus"
-version = "0.2.0"
-dependencies = [
- "agentdfir-aiexport",
- "agentdfir-casepkg",
- "agentdfir-collector",
- "agentdfir-products",
- "serde",
- "serde_json",
- "sha2",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-correlate"
-version = "0.2.0"
-dependencies = [
- "agentdfir-endpoint",
- "agentdfir-netdest",
- "agentdfir-products",
- "agentdfir-rulepack",
- "agentdfir-schema",
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-crosscase"
-version = "0.2.0"
-dependencies = [
- "agentdfir-casepkg",
- "agentdfir-detect",
- "agentdfir-ioc",
- "agentdfir-mcpaudit",
- "agentdfir-netdest",
- "agentdfir-overlay",
- "agentdfir-sanitize",
- "agentdfir-schema",
- "agentdfir-seal",
- "serde",
- "serde_json",
- "sha2",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-custody"
-version = "0.2.0"
-dependencies = [
- "agentdfir-casepkg",
- "agentdfir-hashchain",
- "agentdfir-version",
- "serde",
- "serde_json",
- "sha2",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-decode"
-version = "0.2.0"
-dependencies = [
- "base64",
- "bzip2",
- "flate2",
- "regex",
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-detect"
-version = "0.2.0"
-dependencies = [
- "regex",
- "serde",
- "serde_json",
- "sha2",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-diskimage"
-version = "0.2.0"
-dependencies = [
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-encrypt"
-version = "0.2.0"
-dependencies = [
- "aes-gcm",
- "pbkdf2",
- "rand",
- "sha2",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-endpoint"
-version = "0.2.0"
-dependencies = [
- "serde",
- "serde_json",
- "sha2",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-envhint"
-version = "0.2.0"
-dependencies = [
- "agentdfir-products",
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-export"
-version = "0.2.0"
-dependencies = [
- "agentdfir-casepkg",
- "agentdfir-custody",
- "agentdfir-ioc",
- "agentdfir-lineage",
- "agentdfir-netdest",
- "agentdfir-notes",
- "agentdfir-report",
- "agentdfir-rulepack",
- "agentdfir-schema",
- "agentdfir-seal",
- "agentdfir-version",
- "ed25519-dalek",
- "getrandom 0.3.4",
- "regex",
- "serde",
- "serde_json",
- "sha2",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-extinv"
-version = "0.2.0"
-dependencies = [
- "agentdfir-casepkg",
- "agentdfir-decode",
- "agentdfir-detect",
- "agentdfir-mcpaudit",
- "agentdfir-netdest",
- "agentdfir-schema",
- "agentdfir-shellshape",
- "regex",
- "serde",
- "serde_json",
- "sha2",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-fingerprint"
-version = "0.2.0"
-dependencies = [
- "serde",
- "serde_json",
- "sha2",
-]
-
-[[package]]
-name = "agentdfir-gaps"
-version = "0.2.0"
-dependencies = [
- "agentdfir-casepkg",
- "agentdfir-correlate",
- "agentdfir-endpoint",
- "agentdfir-sanitize",
- "agentdfir-schema",
- "agentdfir-witness",
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-genericchat"
-version = "0.2.0"
-dependencies = [
- "agentdfir-casepkg",
- "agentdfir-schema",
- "agentdfir-toolargs",
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-gentle"
-version = "0.2.0"
-dependencies = [
- "libc",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-hashchain"
-version = "0.2.0"
-dependencies = [
- "serde",
- "serde_json",
- "sha2",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-hostpersist"
-version = "0.2.0"
-dependencies = [
- "agentdfir-casepkg",
- "agentdfir-collector",
- "agentdfir-products",
- "base64",
- "serde",
- "serde_json",
- "sha2",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-index"
-version = "0.2.0"
-dependencies = [
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-integrity"
-version = "0.2.0"
-dependencies = [
- "agentdfir-casepkg",
- "agentdfir-hashchain",
- "agentdfir-seal",
- "ed25519-dalek",
- "serde",
- "serde_json",
- "sha2",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-ioc"
-version = "0.2.0"
-dependencies = [
- "agentdfir-sanitize",
- "regex",
- "serde",
- "serde_json",
- "sha2",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-journal"
-version = "0.2.0"
-dependencies = [
- "agentdfir-hashchain",
- "serde",
- "serde_json",
- "sha2",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-lineage"
-version = "0.2.0"
-dependencies = [
- "agentdfir-correlate",
- "agentdfir-detect",
- "agentdfir-endpoint",
- "agentdfir-netdest",
- "agentdfir-sanitize",
- "agentdfir-schema",
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-linereader"
-version = "0.2.0"
-
-[[package]]
-name = "agentdfir-live"
-version = "0.2.0"
-dependencies = [
- "agentdfir-casepkg",
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-macoshost"
-version = "0.2.0"
-dependencies = [
- "agentdfir-casepkg",
- "agentdfir-endpoint",
- "agentdfir-sqlitero",
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-mcpaudit"
-version = "0.2.0"
-dependencies = [
- "agentdfir-casepkg",
- "agentdfir-detect",
- "agentdfir-ioc",
- "agentdfir-schema",
- "agentdfir-toolargs",
- "agentdfir-version",
- "serde",
- "serde_json",
- "sha2",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-mitigate"
-version = "0.2.0"
-dependencies = [
- "regex",
- "serde",
- "serde_json",
- "sha2",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-mitre"
-version = "0.2.0"
-dependencies = [
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-monitor"
-version = "0.2.0"
-dependencies = [
- "agentdfir-hashchain",
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-netdest"
-version = "0.2.0"
-dependencies = [
- "regex",
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-normalize"
-version = "0.2.0"
-dependencies = [
- "agentdfir-casepkg",
- "agentdfir-netdest",
- "agentdfir-overlay",
- "agentdfir-schema",
- "agentdfir-version",
- "flate2",
- "serde",
- "serde_json",
- "sha2",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-notes"
-version = "0.2.0"
-dependencies = [
- "agentdfir-hashchain",
- "serde",
- "serde_json",
- "sha2",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-overlay"
-version = "0.2.0"
-dependencies = [
- "flate2",
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-plaso"
-version = "0.2.0"
-dependencies = [
- "agentdfir-linereader",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-productpack"
-version = "0.2.0"
-dependencies = [
- "agentdfir-genericchat",
- "agentdfir-products",
- "serde",
- "serde_json",
- "sha2",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-products"
-version = "0.2.0"
-dependencies = [
- "serde",
- "serde_json",
- "sha2",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-progress"
-version = "0.2.0"
-dependencies = [
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-proof"
-version = "0.2.0"
-dependencies = [
- "agentdfir-analysis",
- "agentdfir-casepkg",
- "agentdfir-correlate",
- "agentdfir-detect",
- "agentdfir-endpoint",
- "agentdfir-lineage",
- "agentdfir-overlay",
- "agentdfir-sanitize",
- "agentdfir-schema",
- "agentdfir-version",
- "regex",
- "serde",
- "serde_json",
- "sha2",
-]
-
-[[package]]
-name = "agentdfir-provenance"
-version = "0.2.0"
-dependencies = [
- "agentdfir-casepkg",
- "agentdfir-detect",
- "agentdfir-schema",
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-realtime"
-version = "0.2.0"
-dependencies = [
- "agentdfir-codexdb",
- "agentdfir-detect",
- "agentdfir-genericchat",
- "agentdfir-products",
- "agentdfir-sanitize",
- "agentdfir-schema",
- "agentdfir-version",
- "serde",
- "serde_json",
- "sha2",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-receipt"
-version = "0.2.0"
-dependencies = [
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-reconstruct"
-version = "0.2.0"
-dependencies = [
- "agentdfir-analysis",
- "agentdfir-casepkg",
- "agentdfir-correlate",
- "agentdfir-crosscase",
- "agentdfir-detect",
- "agentdfir-lineage",
- "agentdfir-netdest",
- "agentdfir-overlay",
- "agentdfir-sanitize",
- "agentdfir-schema",
- "regex",
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-recorder"
-version = "0.2.0"
-dependencies = [
- "agentdfir-endpoint",
- "agentdfir-hashchain",
- "agentdfir-journal",
- "serde",
- "serde_json",
- "sha2",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-redact"
-version = "0.2.0"
-dependencies = [
- "agentdfir-secretpat",
- "regex",
- "serde",
- "serde_json",
- "sha2",
-]
-
-[[package]]
-name = "agentdfir-report"
-version = "0.2.0"
-dependencies = [
- "agentdfir-casepkg",
- "agentdfir-detect",
- "agentdfir-lineage",
- "agentdfir-notes",
- "agentdfir-products",
- "agentdfir-redact",
- "agentdfir-sanitize",
- "agentdfir-schema",
- "agentdfir-version",
- "base64",
- "flate2",
- "serde",
- "serde_json",
- "sha2",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-reposcan"
-version = "0.2.0"
-dependencies = [
- "agentdfir-decode",
- "agentdfir-detect",
- "agentdfir-mcpaudit",
- "agentdfir-netdest",
- "agentdfir-schema",
- "regex",
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-repro"
-version = "0.2.0"
-dependencies = [
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-rulepack"
-version = "0.2.0"
-dependencies = [
- "regex",
- "serde",
- "serde_json",
- "sha2",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-rules"
-version = "0.2.0"
-dependencies = [
- "agentdfir-detect",
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-sanitize"
-version = "0.2.0"
-dependencies = [
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-schema"
-version = "0.2.0"
-dependencies = [
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-seal"
-version = "0.2.0"
-dependencies = [
- "ed25519-dalek",
- "getrandom 0.3.4",
- "sha2",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-secretpat"
-version = "0.2.0"
-dependencies = [
- "regex",
-]
-
-[[package]]
-name = "agentdfir-segment"
-version = "0.2.0"
-dependencies = [
- "agentdfir-casepkg",
- "agentdfir-schema",
-]
-
-[[package]]
-name = "agentdfir-selfcheck"
-version = "0.2.0"
-dependencies = [
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-serve"
-version = "0.2.0"
-dependencies = [
- "agentdfir-casepkg",
- "agentdfir-crosscase",
- "agentdfir-lineage",
- "agentdfir-notes",
- "agentdfir-overlay",
- "agentdfir-report",
- "agentdfir-sanitize",
- "agentdfir-schema",
- "agentdfir-version",
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-shellshape"
-version = "0.2.0"
-dependencies = [
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-simulate"
-version = "0.2.0"
-dependencies = [
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-sqlitero"
-version = "0.2.0"
-dependencies = [
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-store"
-version = "0.2.0"
-dependencies = [
- "agentdfir-seal",
- "ed25519-dalek",
- "getrandom 0.3.4",
- "serde",
- "serde_json",
- "sha2",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-suite"
-version = "0.2.0"
-dependencies = [
- "agentdfir-casepkg",
- "agentdfir-schema",
- "serde",
- "serde_json",
- "sha2",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-supplychain"
-version = "0.2.0"
-dependencies = [
- "agentdfir-detect",
- "agentdfir-ioc",
- "agentdfir-mcpaudit",
- "agentdfir-sanitize",
- "agentdfir-schema",
- "serde",
- "serde_json",
- "sha2",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-supportpkg"
-version = "0.2.0"
-dependencies = [
- "agentdfir-casepkg",
- "regex",
- "serde",
- "serde_json",
- "sha2",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-toolargs"
-version = "0.2.0"
-dependencies = [
- "agentdfir-schema",
- "agentdfir-secretpat",
- "regex",
- "serde",
- "serde_json",
- "sha2",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-unpack"
-version = "0.2.0"
-dependencies = [
- "agentdfir-products",
- "flate2",
- "serde",
- "serde_json",
- "sha2",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-verify"
-version = "0.2.0"
-dependencies = [
- "agentdfir-casepkg",
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-version"
-version = "0.2.0"
-
-[[package]]
-name = "agentdfir-watch"
-version = "0.2.0"
-dependencies = [
- "serde_json",
-]
-
-[[package]]
-name = "agentdfir-witness"
-version = "0.2.0"
-dependencies = [
- "agentdfir-casepkg",
- "agentdfir-schema",
- "serde",
- "serde_json",
- "sha2",
- "thiserror",
-]
-
-[[package]]
-name = "agentdfir-yarasub"
-version = "0.2.0"
-dependencies = [
- "regex",
-]
-
-[[package]]
 name = "ahash"
 version = "0.8.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1543,6 +404,1145 @@ checksum = "e7c1832837b905bbfb5101e07cc24c8deddf52f93225eee6ead5f4d63d53ddcb"
 dependencies = [
  "const-oid 0.9.6",
  "zeroize",
+]
+
+[[package]]
+name = "dfir-ai-abliteration-detector"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-accountability"
+version = "0.2.0"
+dependencies = [
+ "regex",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-accounts"
+version = "0.2.0"
+dependencies = [
+ "base64",
+ "dfir-ai-casepkg",
+ "dfir-ai-sanitize",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-agentcli"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-shellshape",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-aiexport"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-casepkg",
+ "dfir-ai-schema",
+ "dfir-ai-suite",
+ "dfir-ai-toolargs",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-analysis"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-abliteration-detector",
+ "dfir-ai-accounts",
+ "dfir-ai-casepkg",
+ "dfir-ai-chain",
+ "dfir-ai-correlate",
+ "dfir-ai-detect",
+ "dfir-ai-endpoint",
+ "dfir-ai-extinv",
+ "dfir-ai-fingerprint",
+ "dfir-ai-gaps",
+ "dfir-ai-index",
+ "dfir-ai-ioc",
+ "dfir-ai-lineage",
+ "dfir-ai-mcpaudit",
+ "dfir-ai-normalize",
+ "dfir-ai-overlay",
+ "dfir-ai-provenance",
+ "dfir-ai-rulepack",
+ "dfir-ai-schema",
+ "dfir-ai-supplychain",
+ "dfir-ai-verify",
+ "dfir-ai-version",
+ "dfir-ai-witness",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "dfir-ai-artmemo"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-casepkg",
+ "dfir-ai-fingerprint",
+ "flate2",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-baseline"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-casepkg",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-benchmark"
+version = "0.2.0"
+dependencies = [
+ "base64",
+ "dfir-ai-casepkg",
+ "dfir-ai-detect",
+ "dfir-ai-integrity",
+ "dfir-ai-mitre",
+ "dfir-ai-normalize",
+ "dfir-ai-products",
+ "dfir-ai-rulepack",
+ "dfir-ai-seal",
+ "dfir-ai-version",
+ "serde",
+ "serde_json",
+ "sha1",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-browser"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-casepkg",
+ "dfir-ai-schema",
+ "regex",
+ "rusqlite",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-casepkg"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-collector",
+ "dfir-ai-core",
+ "dfir-ai-hashchain",
+ "dfir-ai-version",
+ "flate2",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-catalog"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-chain",
+ "dfir-ai-detect",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-chain"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-detect",
+ "regex",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-cli"
+version = "0.2.0"
+dependencies = [
+ "base64",
+ "criterion",
+ "dfir-ai-abliteration-detector",
+ "dfir-ai-accountability",
+ "dfir-ai-accounts",
+ "dfir-ai-agentcli",
+ "dfir-ai-analysis",
+ "dfir-ai-artmemo",
+ "dfir-ai-baseline",
+ "dfir-ai-benchmark",
+ "dfir-ai-casepkg",
+ "dfir-ai-catalog",
+ "dfir-ai-chain",
+ "dfir-ai-collector",
+ "dfir-ai-compat",
+ "dfir-ai-core",
+ "dfir-ai-corpus",
+ "dfir-ai-correlate",
+ "dfir-ai-crosscase",
+ "dfir-ai-custody",
+ "dfir-ai-decode",
+ "dfir-ai-detect",
+ "dfir-ai-diskimage",
+ "dfir-ai-encrypt",
+ "dfir-ai-endpoint",
+ "dfir-ai-envhint",
+ "dfir-ai-export",
+ "dfir-ai-extinv",
+ "dfir-ai-fingerprint",
+ "dfir-ai-gaps",
+ "dfir-ai-gentle",
+ "dfir-ai-hashchain",
+ "dfir-ai-hostpersist",
+ "dfir-ai-index",
+ "dfir-ai-integrity",
+ "dfir-ai-ioc",
+ "dfir-ai-lineage",
+ "dfir-ai-live",
+ "dfir-ai-macoshost",
+ "dfir-ai-mcpaudit",
+ "dfir-ai-mitigate",
+ "dfir-ai-mitre",
+ "dfir-ai-monitor",
+ "dfir-ai-netdest",
+ "dfir-ai-normalize",
+ "dfir-ai-notes",
+ "dfir-ai-overlay",
+ "dfir-ai-productpack",
+ "dfir-ai-products",
+ "dfir-ai-progress",
+ "dfir-ai-proof",
+ "dfir-ai-provenance",
+ "dfir-ai-realtime",
+ "dfir-ai-receipt",
+ "dfir-ai-reconstruct",
+ "dfir-ai-recorder",
+ "dfir-ai-redact",
+ "dfir-ai-report",
+ "dfir-ai-reposcan",
+ "dfir-ai-repro",
+ "dfir-ai-rulepack",
+ "dfir-ai-rules",
+ "dfir-ai-sanitize",
+ "dfir-ai-schema",
+ "dfir-ai-seal",
+ "dfir-ai-secretpat",
+ "dfir-ai-selfcheck",
+ "dfir-ai-serve",
+ "dfir-ai-shellshape",
+ "dfir-ai-simulate",
+ "dfir-ai-store",
+ "dfir-ai-supplychain",
+ "dfir-ai-supportpkg",
+ "dfir-ai-toolargs",
+ "dfir-ai-unpack",
+ "dfir-ai-verify",
+ "dfir-ai-version",
+ "dfir-ai-watch",
+ "dfir-ai-witness",
+ "dfir-ai-yarasub",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "dfir-ai-codexdb"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-casepkg",
+ "dfir-ai-schema",
+ "rusqlite",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-collector"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-core",
+ "dfir-ai-products",
+ "rustix",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-compat"
+version = "0.2.0"
+dependencies = [
+ "flate2",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-core"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "dfir-ai-corpus"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-aiexport",
+ "dfir-ai-casepkg",
+ "dfir-ai-collector",
+ "dfir-ai-products",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-correlate"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-endpoint",
+ "dfir-ai-netdest",
+ "dfir-ai-products",
+ "dfir-ai-rulepack",
+ "dfir-ai-schema",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-crosscase"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-casepkg",
+ "dfir-ai-detect",
+ "dfir-ai-ioc",
+ "dfir-ai-mcpaudit",
+ "dfir-ai-netdest",
+ "dfir-ai-overlay",
+ "dfir-ai-sanitize",
+ "dfir-ai-schema",
+ "dfir-ai-seal",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-custody"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-casepkg",
+ "dfir-ai-hashchain",
+ "dfir-ai-version",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-decode"
+version = "0.2.0"
+dependencies = [
+ "base64",
+ "bzip2",
+ "flate2",
+ "regex",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-detect"
+version = "0.2.0"
+dependencies = [
+ "regex",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-diskimage"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-encrypt"
+version = "0.2.0"
+dependencies = [
+ "aes-gcm",
+ "pbkdf2",
+ "rand",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-endpoint"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-envhint"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-products",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-export"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-casepkg",
+ "dfir-ai-custody",
+ "dfir-ai-ioc",
+ "dfir-ai-lineage",
+ "dfir-ai-netdest",
+ "dfir-ai-notes",
+ "dfir-ai-report",
+ "dfir-ai-rulepack",
+ "dfir-ai-schema",
+ "dfir-ai-seal",
+ "dfir-ai-version",
+ "ed25519-dalek",
+ "getrandom 0.3.4",
+ "regex",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-extinv"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-casepkg",
+ "dfir-ai-decode",
+ "dfir-ai-detect",
+ "dfir-ai-mcpaudit",
+ "dfir-ai-netdest",
+ "dfir-ai-schema",
+ "dfir-ai-shellshape",
+ "regex",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-fingerprint"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
+name = "dfir-ai-gaps"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-casepkg",
+ "dfir-ai-correlate",
+ "dfir-ai-endpoint",
+ "dfir-ai-sanitize",
+ "dfir-ai-schema",
+ "dfir-ai-witness",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-genericchat"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-casepkg",
+ "dfir-ai-schema",
+ "dfir-ai-toolargs",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-gentle"
+version = "0.2.0"
+dependencies = [
+ "libc",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-hashchain"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-hostpersist"
+version = "0.2.0"
+dependencies = [
+ "base64",
+ "dfir-ai-casepkg",
+ "dfir-ai-collector",
+ "dfir-ai-products",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-index"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-integrity"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-casepkg",
+ "dfir-ai-hashchain",
+ "dfir-ai-seal",
+ "ed25519-dalek",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-ioc"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-sanitize",
+ "regex",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-journal"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-hashchain",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-lineage"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-correlate",
+ "dfir-ai-detect",
+ "dfir-ai-endpoint",
+ "dfir-ai-netdest",
+ "dfir-ai-sanitize",
+ "dfir-ai-schema",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-linereader"
+version = "0.2.0"
+
+[[package]]
+name = "dfir-ai-live"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-casepkg",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-macoshost"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-casepkg",
+ "dfir-ai-endpoint",
+ "dfir-ai-sqlitero",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-mcpaudit"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-casepkg",
+ "dfir-ai-detect",
+ "dfir-ai-ioc",
+ "dfir-ai-schema",
+ "dfir-ai-toolargs",
+ "dfir-ai-version",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-mitigate"
+version = "0.2.0"
+dependencies = [
+ "regex",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-mitre"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-monitor"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-hashchain",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-netdest"
+version = "0.2.0"
+dependencies = [
+ "regex",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-normalize"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-casepkg",
+ "dfir-ai-netdest",
+ "dfir-ai-overlay",
+ "dfir-ai-schema",
+ "dfir-ai-version",
+ "flate2",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-notes"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-hashchain",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-overlay"
+version = "0.2.0"
+dependencies = [
+ "flate2",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-plaso"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-linereader",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-productpack"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-genericchat",
+ "dfir-ai-products",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-products"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-progress"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-proof"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-analysis",
+ "dfir-ai-casepkg",
+ "dfir-ai-correlate",
+ "dfir-ai-detect",
+ "dfir-ai-endpoint",
+ "dfir-ai-lineage",
+ "dfir-ai-overlay",
+ "dfir-ai-sanitize",
+ "dfir-ai-schema",
+ "dfir-ai-version",
+ "regex",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
+name = "dfir-ai-provenance"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-casepkg",
+ "dfir-ai-detect",
+ "dfir-ai-schema",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-realtime"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-codexdb",
+ "dfir-ai-detect",
+ "dfir-ai-genericchat",
+ "dfir-ai-products",
+ "dfir-ai-sanitize",
+ "dfir-ai-schema",
+ "dfir-ai-version",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-receipt"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-reconstruct"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-analysis",
+ "dfir-ai-casepkg",
+ "dfir-ai-correlate",
+ "dfir-ai-crosscase",
+ "dfir-ai-detect",
+ "dfir-ai-lineage",
+ "dfir-ai-netdest",
+ "dfir-ai-overlay",
+ "dfir-ai-sanitize",
+ "dfir-ai-schema",
+ "regex",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-recorder"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-endpoint",
+ "dfir-ai-hashchain",
+ "dfir-ai-journal",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-redact"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-secretpat",
+ "regex",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
+name = "dfir-ai-report"
+version = "0.2.0"
+dependencies = [
+ "base64",
+ "dfir-ai-casepkg",
+ "dfir-ai-detect",
+ "dfir-ai-lineage",
+ "dfir-ai-notes",
+ "dfir-ai-products",
+ "dfir-ai-redact",
+ "dfir-ai-sanitize",
+ "dfir-ai-schema",
+ "dfir-ai-version",
+ "flate2",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-reposcan"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-decode",
+ "dfir-ai-detect",
+ "dfir-ai-mcpaudit",
+ "dfir-ai-netdest",
+ "dfir-ai-schema",
+ "regex",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-repro"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-rulepack"
+version = "0.2.0"
+dependencies = [
+ "regex",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-rules"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-detect",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-sanitize"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-schema"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-seal"
+version = "0.2.0"
+dependencies = [
+ "ed25519-dalek",
+ "getrandom 0.3.4",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-secretpat"
+version = "0.2.0"
+dependencies = [
+ "regex",
+]
+
+[[package]]
+name = "dfir-ai-segment"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-casepkg",
+ "dfir-ai-schema",
+]
+
+[[package]]
+name = "dfir-ai-selfcheck"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-serve"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-casepkg",
+ "dfir-ai-crosscase",
+ "dfir-ai-lineage",
+ "dfir-ai-notes",
+ "dfir-ai-overlay",
+ "dfir-ai-report",
+ "dfir-ai-sanitize",
+ "dfir-ai-schema",
+ "dfir-ai-version",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-shellshape"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-simulate"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-sqlitero"
+version = "0.2.0"
+dependencies = [
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-store"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-seal",
+ "ed25519-dalek",
+ "getrandom 0.3.4",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-suite"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-casepkg",
+ "dfir-ai-schema",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-supplychain"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-detect",
+ "dfir-ai-ioc",
+ "dfir-ai-mcpaudit",
+ "dfir-ai-sanitize",
+ "dfir-ai-schema",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-supportpkg"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-casepkg",
+ "regex",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-toolargs"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-schema",
+ "dfir-ai-secretpat",
+ "regex",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-unpack"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-products",
+ "flate2",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-verify"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-casepkg",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-version"
+version = "0.2.0"
+
+[[package]]
+name = "dfir-ai-watch"
+version = "0.2.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
+name = "dfir-ai-witness"
+version = "0.2.0"
+dependencies = [
+ "dfir-ai-casepkg",
+ "dfir-ai-schema",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
+name = "dfir-ai-yarasub"
+version = "0.2.0"
+dependencies = [
+ "regex",
 ]
 
 [[package]]

@@ -4,7 +4,7 @@ use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {
     // Invariant: must return Ok or Err, never panic, for any input.
-    match agentdfir_diskimage::parse_mft_record(data) {
+    match dfir_ai_diskimage::parse_mft_record(data) {
         Ok(_) | Err(_) => {}
     }
 });

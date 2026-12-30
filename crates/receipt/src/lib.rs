@@ -23,7 +23,7 @@ mod tests {
     fn verifies_receipt() {
         let receipt = Receipt {
             id: "r1".into(),
-            issuer: "agentdfir".into(),
+            issuer: "dfir-ai".into(),
             subject: "case".into(),
             digest: "abc".into(),
             signature: None,

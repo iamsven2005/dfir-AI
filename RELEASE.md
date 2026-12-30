@@ -1,8 +1,8 @@
-# AgentDFIR Rust Rewrite — Release Checklist
+# dfir-AI Rust Rewrite — Release Checklist
 
 Release manager: Agent 5 (hardening pass). Evidence gathered locally on
 Windows 11, cargo/rustc 1.93.0, 2026-12-28, then verified on GitHub
-Actions (Rust 1.101) after pushing to `github.com/iamsven2005/AgentDFIR`
+Actions (Rust 1.101) after pushing to `github.com/iamsven2005/dfir-AI`
 and tagging `v0.1.0`.
 
 ## Checklist
@@ -11,11 +11,11 @@ and tagging `v0.1.0`.
 |---|------|--------|---------|
 | 1 | Integration tests pass | PASS | `cargo test --workspace` → 772 passed / 0 failed. `sh tests/integration/go_rust_roundtrip.sh` → **ALL PASS** with Go 1.27.5 on PATH: Go builds the package, Rust `verify` passes, `analyze` matches golden counts, and `verify` fails after corrupting one raw byte (Go-style `stored_sha256` check added to `verify_package`). |
 | 2 | Fuzz ≥ 60 s, no crashes | PASS | `cargo-fuzz` 0.13.2 installed (`cargo install --locked cargo-fuzz`). All 9 targets run for 60 s each with `-max_len=1048576` on nightly + ASan: `parse_jsonl` 1,184,530 runs, `parse_ntfs_boot` 4,621,213, `parse_mft_record` 513,561 (after fix), `parse_ext_superblock` 5,816,282, `parse_apfs_container` 5,829,706, `parse_fat_boot` 4,485,847, `parse_claude_line` 1,341,873, `parse_codex_line` 2,087,828, `parse_cline_roo_line` 7,466,642 — all exit 0, 0 crashes. Two panics found and fixed (see below). Windows ASan needed a wrapper `clang_rt.asan_dynamic-x86_64.dll` (forwards the VS 14.51 DLL's 653 exports + 11 unsuffixed weak-hook aliases + a `__sanitizer_register_weak_function` that looks up in the wrapper) because the exe's static thunk passes unsuffixed weak-hook names while the DLL exports only `__dll`-suffixed ones. |
-| 3 | CI green on 3 platforms | PASS | Pushed to `github.com/iamsven2005/AgentDFIR` (main, `fc2156f`); CI run 52473150779 **success**: test + build jobs green on ubuntu-latest, macos-latest, windows-latest. The full-migration push exposed unix-only bugs the Windows-only local runs missed (`.upstream` fixtures vendored into crates, `CollectError::Io` rustix `Errno`, `statvfs` via `libc`, 0o600 key writes, drive-prefix globbing) — all fixed and re-verified. |
-| 4 | Benchmark: Rust ≥ Go | PASS (local) | Go 1.27.5 installed (`GoLang.Go` via winget). Latest `cargo bench -p agentdfir-cli --bench perf`: collect_file 645.52 µs, parse_jsonl 35.25 µs, analyze_full 8.88 ms. End-to-end on the 2-turn fixture: Rust `analyze` 0.097 s vs Go `analyze` 39 s on its host-collected 43,818-event package (different inputs — Go `analyze` takes a package, Rust takes a transcript); Rust `run` 0.17 s vs Go `run` 61.5 s (host collect). Rust ≥ Go on transcript-scale work. |
-| 5 | Binaries signed + checksummed | PASS | Tag `v0.1.0` pushed; release run 52302814295 **success**: musl / macOS-arm64 / Windows-x86_64 binaries, `SHA256SUMS.txt` (all 3 `OK` on download), cosign keyless OIDC `.sig` + `.bundle` per binary. Verified locally: `cosign verify-blob --bundle agentdfir-windows-x86_64.exe.bundle --certificate-identity-regexp "github.com/iamsven2005/AgentDFIR" --certificate-oidc-issuer "https://token.actions.githubusercontent.com" agentdfir-windows-x86_64.exe` → **Verified OK**. |
+| 3 | CI green on 3 platforms | PASS | Pushed to `github.com/iamsven2005/dfir-AI` (main, `fc2156f`); CI run 52473150779 **success**: test + build jobs green on ubuntu-latest, macos-latest, windows-latest. The full-migration push exposed unix-only bugs the Windows-only local runs missed (`.reference` fixtures vendored into crates, `CollectError::Io` rustix `Errno`, `statvfs` via `libc`, 0o600 key writes, drive-prefix globbing) — all fixed and re-verified. |
+| 4 | Benchmark: Rust ≥ Go | PASS (local) | Go 1.27.5 installed (`GoLang.Go` via winget). Latest `cargo bench -p dfir-ai-cli --bench perf`: collect_file 645.52 µs, parse_jsonl 35.25 µs, analyze_full 8.88 ms. End-to-end on the 2-turn fixture: Rust `analyze` 0.097 s vs Go `analyze` 39 s on its host-collected 43,818-event package (different inputs — Go `analyze` takes a package, Rust takes a transcript); Rust `run` 0.17 s vs Go `run` 61.5 s (host collect). Rust ≥ Go on transcript-scale work. |
+| 5 | Binaries signed + checksummed | PASS | Tag `v0.1.0` pushed; release run 52302814295 **success**: musl / macOS-arm64 / Windows-x86_64 binaries, `SHA256SUMS.txt` (all 3 `OK` on download), cosign keyless OIDC `.sig` + `.bundle` per binary. Verified locally: `cosign verify-blob --bundle dfir-ai-windows-x86_64.exe.bundle --certificate-identity-regexp "github.com/iamsven2005/dfir-AI" --certificate-oidc-issuer "https://token.actions.githubusercontent.com" dfir-ai-windows-x86_64.exe` → **Verified OK**. |
 | 6 | `CONVERSION.md` updated | PASS | Updated: crate count corrected to **89** (counted from root `Cargo.toml` `members`), stale "not yet run" statuses replaced with verified evidence (fuzz, CI, benchmark, release all done). |
-| 7 | Adversarial proof (fuzz panics) | PASS (local) | New tests in `crates/diskimage/src/lib.rs`: `adversarial_shift_overflow_boot_sector_does_not_panic` (512-byte NTFS boot sector, `bytes[64] = bytes[68] = 0x80` → `parse_ntfs_boot` returns `mft_record_size_bytes == 0`, `walk_ntfs_mft` is `Err`, no panic) and `adversarial_truncated_resident_header_returns_empty_not_panic` (80-byte `FILE` record, first attribute at 64, `offset+20 > len` → `Ok` with no attributes). `cargo test -p agentdfir-diskimage --lib adversarial` → 2 passed; full crate → 15 passed / 0 failed. |
+| 7 | Adversarial proof (fuzz panics) | PASS (local) | New tests in `crates/diskimage/src/lib.rs`: `adversarial_shift_overflow_boot_sector_does_not_panic` (512-byte NTFS boot sector, `bytes[64] = bytes[68] = 0x80` → `parse_ntfs_boot` returns `mft_record_size_bytes == 0`, `walk_ntfs_mft` is `Err`, no panic) and `adversarial_truncated_resident_header_returns_empty_not_panic` (80-byte `FILE` record, first attribute at 64, `offset+20 > len` → `Ok` with no attributes). `cargo test -p dfir-ai-diskimage --lib adversarial` → 2 passed; full crate → 15 passed / 0 failed. |
 
 Supporting evidence (local, 2026-12-29):
 
@@ -39,7 +39,7 @@ Supporting evidence (local, 2026-12-29):
   eslogger/auditd themselves.
 - **Go installed locally** — Go 1.27.5 (`GoLang.Go` via winget); the
   Go↔Rust round-trip uses the real Go binary (see Item 1).
-- **Integration test files done** — `crates/cli/tests/adfir_roundtrip.rs`
+- **Integration test files done** — `crates/cli/tests/dfirai_roundtrip.rs`
   and `tests/integration/go_rust_roundtrip.sh` both exist and pass
   (Go branch verified with Go 1.27.5).
 - **Fuzz executed** — `cargo-fuzz` 0.13.2 installed; all 9 targets run
@@ -51,7 +51,7 @@ Supporting evidence (local, 2026-12-29):
     `offset+16` and `offset+20` made `bytes[offset + 16..offset + 20]`
     panic ("range end index 82 out of range for slice of length 80").
     Guard strengthened to `offset + 20 > len`.
-  Both have regression tests; `cargo test -p agentdfir-diskimage` → 13
+  Both have regression tests; `cargo test -p dfir-ai-diskimage` → 13
   passed. Windows ASan needed a wrapper DLL (see Item 2).
 - **Formatting fixed** — `cargo fmt` applied; `cargo fmt --check`
   and clippy both exit 0.
@@ -65,7 +65,7 @@ Supporting evidence (local, 2026-12-29):
    cargo clippy --workspace --all-targets -- -D warnings
    cargo test --workspace
    sh fuzz/run_all.sh          # 60 s per target, no crashes expected
-   cargo bench -p agentdfir-cli --bench perf
+   cargo bench -p dfir-ai-cli --bench perf
    ```
 
 2. Push the tree to GitHub and confirm `.github/workflows/ci.yml` is
@@ -87,7 +87,7 @@ Supporting evidence (local, 2026-12-29):
 5. Verify a downloaded binary:
 
    ```sh
-   cosign verify-blob --bundle agentdfir-linux-musl.bundle agentdfir-linux-musl
+   cosign verify-blob --bundle dfir-ai-linux-musl.bundle dfir-ai-linux-musl
    sha256sum -c SHA256SUMS.txt
    ```
 
@@ -111,7 +111,7 @@ produced signed, checksummed binaries, verified locally with
 ### What flips this to APPROVED
 
 1. `cargo fmt` applied; `cargo fmt --check` and clippy both exit 0.
-2. `crates/cli/tests/adfir_roundtrip.rs` exists and passes;
+2. `crates/cli/tests/dfirai_roundtrip.rs` exists and passes;
    `tests/integration/go_rust_roundtrip.sh` created and passing
    (`cargo test --workspace` still 0 failures).
 3. ~~`cargo install cargo-fuzz`, then `sh fuzz/run_all.sh` — 9 targets ×

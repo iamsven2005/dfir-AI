@@ -3,7 +3,7 @@
 version = 4
 
 [[package]]
-name = "agentdfir-abliteration-detector"
+name = "dfir-ai-abliteration-detector"
 version = "0.1.0"
 dependencies = [
  "serde",
@@ -12,7 +12,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "agentdfir-diskimage"
+name = "dfir-ai-diskimage"
 version = "0.1.0"
 dependencies = [
  "serde",
@@ -21,18 +21,18 @@ dependencies = [
 ]
 
 [[package]]
-name = "agentdfir-fuzz"
+name = "dfir-ai-fuzz"
 version = "0.1.0"
 dependencies = [
- "agentdfir-abliteration-detector",
- "agentdfir-diskimage",
- "agentdfir-normalize",
+ "dfir-ai-abliteration-detector",
+ "dfir-ai-diskimage",
+ "dfir-ai-normalize",
  "libfuzzer-sys",
  "serde_json",
 ]
 
 [[package]]
-name = "agentdfir-normalize"
+name = "dfir-ai-normalize"
 version = "0.1.0"
 dependencies = [
  "serde",

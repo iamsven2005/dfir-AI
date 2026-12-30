@@ -1,8 +1,8 @@
 //! Read-only SQLite file reader with no dependencies outside the standard
 //! library.
 //!
-//! Port of `.upstream/internal/parsers/sqlitero` (`sqlitero.go`, `wal.go`).
-//! The Go original deliberately avoids a driver: the collector core is
+//! Port of `.reference/internal/parsers/sqlitero` (`sqlitero.go`, `wal.go`).
+//! The original Go implementation deliberately avoids a driver: the collector core is
 //! stdlib-only by policy, so a forensic tool can be audited in an afternoon
 //! and cross-compiled for every release target without cgo. What the
 //! parsers need is small — walk one table, hand back its rows — and the

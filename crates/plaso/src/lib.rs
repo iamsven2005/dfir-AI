@@ -1,6 +1,6 @@
 //! Plaso (log2timeline) timeline reader.
 //!
-//! Port of `.upstream/internal/parsers/plaso/plaso.go`.
+//! Port of `.reference/internal/parsers/plaso/plaso.go`.
 //!
 //! Reads Plaso timelines produced by psort:
 //!
@@ -11,7 +11,7 @@
 //! It is a reader only: it turns each line into an [`Entry`] carrying the
 //! fields Plaso documents for every event (timestamp, timestamp_desc,
 //! source/sourcetype, parser, display_name/filename, message, host, user)
-//! plus the few event-data attributes AgentDFIR maps (url, title,
+//! plus the few event-data attributes dfir-AI maps (url, title,
 //! command, executable). Everything else on the line is left in the
 //! original file, which the callers keep sealed.
 //!
@@ -21,7 +21,7 @@
 
 use std::io::{self, Read};
 
-use agentdfir_linereader::Reader;
+use dfir_ai_linereader::Reader;
 use serde_json::Value;
 use thiserror::Error;
 

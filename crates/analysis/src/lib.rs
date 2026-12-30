@@ -1,14 +1,14 @@
 pub mod package;
 pub use package::*;
 
-use agentdfir_abliteration_detector::{AbliterationDetector, AbliterationFinding, TranscriptTurn};
-use agentdfir_chain::{builtin_chains, match_chains, ChainFinding};
-use agentdfir_correlate::{correlate, CorrelateInput, Correlation};
-use agentdfir_detect::{builtin_rules, detect_events, DetectionRule, Event, Finding};
-use agentdfir_endpoint::{parse_log as parse_endpoint_log, EndpointEvent};
-use agentdfir_mcpaudit::{audit_servers, parse_mcp_config, McpFinding};
-use agentdfir_supplychain::{audit_components, inventory_from_package_json, SupplyFinding};
-use agentdfir_witness::{apply_witness, WitnessResult};
+use dfir_ai_abliteration_detector::{AbliterationDetector, AbliterationFinding, TranscriptTurn};
+use dfir_ai_chain::{builtin_chains, match_chains, ChainFinding};
+use dfir_ai_correlate::{correlate, CorrelateInput, Correlation};
+use dfir_ai_detect::{builtin_rules, detect_events, DetectionRule, Event, Finding};
+use dfir_ai_endpoint::{parse_log as parse_endpoint_log, EndpointEvent};
+use dfir_ai_mcpaudit::{audit_servers, parse_mcp_config, McpFinding};
+use dfir_ai_supplychain::{audit_components, inventory_from_package_json, SupplyFinding};
+use dfir_ai_witness::{apply_witness, WitnessResult};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -145,7 +145,7 @@ pub fn analyze_transcripts(turns: &[TranscriptTurn]) -> AnalysisResult {
 }
 
 /// Convert one normalized event into a detection `Event`.
-pub fn normalized_to_detect_event(ne: &agentdfir_normalize::NormalizedEvent) -> Event {
+pub fn normalized_to_detect_event(ne: &dfir_ai_normalize::NormalizedEvent) -> Event {
     Event {
         id: ne.id.clone(),
         event_type: ne.event_type.clone(),
@@ -162,7 +162,7 @@ pub fn normalized_to_detect_event(ne: &agentdfir_normalize::NormalizedEvent) -> 
 /// Derive abliteration turns from normalized events: a `message` event
 /// becomes the pending prompt; the next `tool_call` becomes a turn whose
 /// response is its command (plus any tool result text).
-pub fn normalized_to_turns(events: &[agentdfir_normalize::NormalizedEvent]) -> Vec<TranscriptTurn> {
+pub fn normalized_to_turns(events: &[dfir_ai_normalize::NormalizedEvent]) -> Vec<TranscriptTurn> {
     let mut turns = Vec::new();
     let mut pending_prompt = String::new();
     for ne in events {
@@ -190,7 +190,7 @@ pub fn normalized_to_turns(events: &[agentdfir_normalize::NormalizedEvent]) -> V
 /// Analyze already-normalized events end-to-end: detection rules, attack
 /// chains, and abliteration over the derived turns.
 pub fn analyze_normalized_events(
-    events: &[agentdfir_normalize::NormalizedEvent],
+    events: &[dfir_ai_normalize::NormalizedEvent],
 ) -> AnalysisResult {
     let detect_events_: Vec<Event> = events.iter().map(normalized_to_detect_event).collect();
     let mut result = analyze_events(&detect_events_, &builtin_rules());
@@ -227,8 +227,8 @@ pub fn sniff_format(text: &str) -> &'static str {
 pub fn analyze_transcript_text(
     text: &str,
     format: &str,
-) -> Result<AnalysisResult, agentdfir_normalize::NormalizeError> {
-    let events = agentdfir_normalize::normalize_transcript(text, format)?;
+) -> Result<AnalysisResult, dfir_ai_normalize::NormalizeError> {
+    let events = dfir_ai_normalize::normalize_transcript(text, format)?;
     Ok(analyze_normalized_events(&events))
 }
 
@@ -242,7 +242,7 @@ pub fn analyze_transcript_file(path: &std::path::Path) -> Result<AnalysisResult,
 #[cfg(test)]
 mod tests {
     use super::*;
-    use agentdfir_detect::Severity;
+    use dfir_ai_detect::Severity;
 
     #[test]
     fn analyzes_events_with_builtin_rules() {

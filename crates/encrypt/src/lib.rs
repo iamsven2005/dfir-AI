@@ -8,7 +8,7 @@ use pbkdf2::pbkdf2_hmac;
 use sha2::Sha256;
 use thiserror::Error;
 
-pub const MAGIC: &[u8; 8] = b"ADFIRENC";
+pub const MAGIC: &[u8; 9] = b"DFIRAIENC";
 pub const VERSION: u8 = 1;
 pub const SALT_LEN: usize = 16;
 pub const NONCE_LEN: usize = 12;
@@ -19,7 +19,7 @@ pub enum EncryptError {
     #[error("io error: {0}")]
     Io(#[from] std::io::Error),
 
-    #[error("bad magic: expected ADFIRENC")]
+    #[error("bad magic: expected DFIRAIENC")]
     BadMagic,
 
     #[error("unsupported version: {0}")]
@@ -75,10 +75,10 @@ pub fn decrypt_file(input: &Path, output: &Path, passphrase: &str) -> Result<(),
         return Err(EncryptError::UnsupportedVersion(data[MAGIC.len()]));
     }
 
-    let iterations = u32::from_be_bytes(data[9..13].try_into().unwrap());
-    let salt = &data[13..13 + SALT_LEN];
-    let nonce_bytes = &data[13 + SALT_LEN..13 + SALT_LEN + NONCE_LEN];
-    let ciphertext = &data[13 + SALT_LEN + NONCE_LEN..];
+    let iterations = u32::from_be_bytes(data[10..14].try_into().unwrap());
+    let salt = &data[14..14 + SALT_LEN];
+    let nonce_bytes = &data[14 + SALT_LEN..14 + SALT_LEN + NONCE_LEN];
+    let ciphertext = &data[14 + SALT_LEN + NONCE_LEN..];
 
     let key = derive_key_with_iterations(passphrase, salt, iterations);
     let mut cipher =
@@ -129,7 +129,7 @@ pub fn decrypt_package(
 ) -> Result<(), EncryptError> {
     let data = fs::read(in_file)?;
     let (salt, nonce_bytes, header_len) = parse_header(&data)?;
-    let iterations = u32::from_be_bytes(data[9..13].try_into().unwrap());
+    let iterations = u32::from_be_bytes(data[10..14].try_into().unwrap());
     let key = derive_key_with_iterations(passphrase, salt, iterations);
     let mut cipher =
         Aes256Gcm::new_from_slice(&key).map_err(|e| EncryptError::Crypto(e.to_string()))?;
@@ -366,7 +366,7 @@ mod tests {
 
     #[test]
     fn encrypt_decrypt_roundtrip() {
-        let dir = std::env::temp_dir().join(format!("agentdfir-enc-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfir-ai-enc-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let input = dir.join("plain.txt");
         let encrypted = dir.join("plain.enc");
@@ -382,7 +382,7 @@ mod tests {
     }
 
     fn make_pkg(root: &Path) -> PathBuf {
-        let dir = root.join("case.adfir");
+        let dir = root.join("case.dfirai");
         std::fs::create_dir_all(dir.join("raw")).unwrap();
         std::fs::write(dir.join("manifest.json"), r#"{"case_id":"E-1"}"#).unwrap();
         std::fs::write(dir.join("SHA256SUMS"), "abc  manifest.json\n").unwrap();
@@ -392,14 +392,14 @@ mod tests {
 
     #[test]
     fn encrypt_package_round_trip() {
-        let dir = std::env::temp_dir().join(format!("agentdfir-enc-pkg-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfir-ai-enc-pkg-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let src = make_pkg(&dir);
-        let enc = dir.join("case.adfir.enc");
+        let enc = dir.join("case.dfirai.enc");
         encrypt_package(&src, &enc, "correct horse battery staple").unwrap();
 
         let data = std::fs::read(&enc).unwrap();
-        assert_eq!(&data[..8], b"ADFIRENC");
+        assert_eq!(&data[..9], b"DFIRAIENC");
         for leak in ["manifest.json", "secret evidence bytes", "case_id"] {
             assert!(
                 !data.windows(leak.len()).any(|w| w == leak.as_bytes()),
@@ -421,7 +421,7 @@ mod tests {
 
     #[test]
     fn decrypt_package_wrong_passphrase_and_tampered() {
-        let dir = std::env::temp_dir().join(format!("agentdfir-enc-pkg2-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfir-ai-enc-pkg2-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let src = make_pkg(&dir);
         let enc = dir.join("c.enc");
@@ -437,7 +437,7 @@ mod tests {
 
     #[test]
     fn untar_rejects_traversal() {
-        let dir = std::env::temp_dir().join(format!("agentdfir-enc-slip-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfir-ai-enc-slip-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let mut tar = Vec::new();
         write_tar_header(&mut tar, "../escape.txt", 3, b'0', 0).unwrap();

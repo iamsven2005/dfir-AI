@@ -4,7 +4,7 @@
 //! the records on. A checkpoint after every poll lets a restarted monitor
 //! resume where it stopped instead of skipping or re-reading.
 //!
-//! Port of `.upstream/internal/recorder/live.go`.
+//! Port of `.reference/internal/recorder/live.go`.
 
 use std::fs::File;
 use std::io::{Read, Write};
@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::SystemTime;
 
-use agentdfir_endpoint::{load, parse_format, Format, Record};
+use dfir_ai_endpoint::{load, parse_format, Format, Record};
 use serde::{Deserialize, Serialize};
 
 use crate::source::{parse_seq, Source, SEQ_AUDIT_SERIAL};
@@ -323,7 +323,7 @@ impl RecordTap {
                 });
                 (0, true)
             };
-            let id = agentdfir_journal::file_id(fi);
+            let id = dfir_ai_journal::file_id(fi);
             if !c.file_id.is_empty() && !id.is_empty() && id != c.file_id {
                 return from_start("input replaced (device:inode changed)");
             }
@@ -419,7 +419,7 @@ impl Tap for RecordTap {
         }
         let mut c = Checkpoint {
             input: self.input.clone(),
-            file_id: agentdfir_journal::file_id(fi),
+            file_id: dfir_ai_journal::file_id(fi),
             size: fi.len() as i64,
             offset: at,
             last_line_sha256: self.last_sum.clone(),
@@ -531,7 +531,7 @@ mod tests {
     use std::sync::Arc;
 
     fn tmp(name: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("adfir-tap-{name}-{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("dfirai-tap-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
         d

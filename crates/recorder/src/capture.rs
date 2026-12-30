@@ -35,9 +35,9 @@ pub trait Journal: Send {
     fn journaled_size(&self, path: &Path) -> Option<i64>;
 }
 
-impl Journal for agentdfir_journal::Journal {
+impl Journal for dfir_ai_journal::Journal {
     fn grow(&mut self, path: &Path, from: i64, to: i64) {
-        agentdfir_journal::Journal::grow(self, path, from, to)
+        dfir_ai_journal::Journal::grow(self, path, from, to)
     }
     fn prune(
         &mut self,
@@ -48,7 +48,7 @@ impl Journal for agentdfir_journal::Journal {
         prefix_sha: &str,
         reason: &str,
     ) {
-        agentdfir_journal::Journal::prune(
+        dfir_ai_journal::Journal::prune(
             self,
             path,
             size,
@@ -59,10 +59,10 @@ impl Journal for agentdfir_journal::Journal {
         )
     }
     fn prune_failed(&mut self, path: &Path, reason: &str) {
-        agentdfir_journal::Journal::prune_failed(self, path, reason)
+        dfir_ai_journal::Journal::prune_failed(self, path, reason)
     }
     fn journaled_size(&self, path: &Path) -> Option<i64> {
-        agentdfir_journal::Journal::journaled_size(self, path)
+        dfir_ai_journal::Journal::journaled_size(self, path)
     }
 }
 
@@ -82,7 +82,7 @@ pub fn capture(dir: &Path, source: &str, line: &str) -> std::io::Result<PathBuf>
         .append(true)
         .open(&path)?;
     writeln!(file, "{line}")?;
-    let _ = agentdfir_hashchain::append_chain(
+    let _ = dfir_ai_hashchain::append_chain(
         dir.join("journal.jsonl"),
         &[CaptureRecord {
             source: source.to_string(),
@@ -352,7 +352,7 @@ mod tests {
     use std::sync::Arc;
 
     fn tmp(name: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("adfir-rec-{name}-{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("dfirai-rec-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
         d
@@ -391,7 +391,7 @@ mod tests {
     fn capture_journals_ranges() {
         let dir = tmp("journal");
         let jn: Arc<Mutex<dyn Journal>> = Arc::new(Mutex::new(
-            agentdfir_journal::Journal::open(&dir.join("journal.jsonl")).unwrap(),
+            dfir_ai_journal::Journal::open(&dir.join("journal.jsonl")).unwrap(),
         ));
         let c = Capture::new(&dir, "auditd", ".log", Some(Arc::clone(&jn)), None);
         c.write(b"hello\n").unwrap();

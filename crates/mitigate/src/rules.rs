@@ -39,7 +39,7 @@ pub fn fix_rules() -> HashMap<&'static str, &'static str> {
 
 pub fn none_rules() -> HashMap<&'static str, &'static str> {
     HashMap::from([
-        ("ORPHAN_AGENT", "Collect the parent session too (agentdfir run collects every agent on the machine); orphans are often a parent transcript that was never copied."),
+        ("ORPHAN_AGENT", "Collect the parent session too (dfir-ai run collects every agent on the machine); orphans are often a parent transcript that was never copied."),
         ("AGENT_IDENTITY_MISMATCH", "Collect every agent profile on the machine so the identity can be matched."),
         ("UNEXPECTED_AGENT_RESUME", "Review the session; resuming is normal, resuming someone else's is not."),
         ("TIMESTOMP_INDICATOR", "Add endpoint logs (--endpoint) so file times have an independent witness."),

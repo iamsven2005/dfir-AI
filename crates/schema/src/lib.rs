@@ -3,7 +3,7 @@
 //! tool outputs) is never duplicated here — events reference raw evidence
 //! by artifact, offset and hash.
 //!
-//! Ported from `.upstream/internal/schema` (`schema.go`, `label.go`).
+//! Ported from `.reference/internal/schema` (`schema.go`, `label.go`).
 
 use std::collections::BTreeMap;
 
@@ -471,7 +471,7 @@ impl Normalized {
 // ---------------------------------------------------------------------------
 
 /// Stored states in reporting order, weakest evidence first, with their
-/// labels. The stored values stay exactly as they are: `.adfir` is a
+/// labels. The stored values stay exactly as they are: `.dfirai` is a
 /// published format. "ENRICHED" is deliberately not a label — enrichment
 /// is the action, and the label has to say whether the host confirmed or
 /// disproved the claim.
@@ -546,7 +546,7 @@ pub enum SchemaError {
     Json(#[from] serde_json::Error),
 }
 
-/// Validate an event object against the minimal AgentDFIR event schema.
+/// Validate an event object against the minimal dfir-AI event schema.
 pub fn validate_event(value: &Value) -> Result<(), SchemaError> {
     let object = value
         .as_object()

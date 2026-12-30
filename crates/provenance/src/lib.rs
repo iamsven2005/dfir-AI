@@ -1,6 +1,6 @@
 //! Provenance: how did this line get here?
 //!
-//! Port of `.upstream/internal/provenance`. Injected instructions become
+//! Port of `.reference/internal/provenance`. Injected instructions become
 //! persistent when an agent writes them into CLAUDE.md, AGENTS.md,
 //! .cursorrules, hooks or memory; this package attributes every line of
 //! such a file to the write that produced it — session, agent, tool, time —
@@ -9,9 +9,9 @@
 //! persistence path). Deterministic and evidence-linked: content is
 //! taken from the sealed transcripts, never inferred.
 
-use agentdfir_casepkg::{read_manifest, ArtifactRecord, CasePkgError, Store, STATUS_OK};
-use agentdfir_detect::tool_content_phrase;
-use agentdfir_schema::{
+use dfir_ai_casepkg::{read_manifest, ArtifactRecord, CasePkgError, Store, STATUS_OK};
+use dfir_ai_detect::tool_content_phrase;
+use dfir_ai_schema::{
     Event, Finding, EVENT_HUMAN_PROMPT, EVENT_TOOL_CALL, EVENT_TOOL_RESULT, STATE_OBSERVED,
     STATE_UNKNOWN,
 };
@@ -242,7 +242,7 @@ pub fn run(pkg_dir: &Path, events: &[Event], filter: &str) -> Result<Report, Cas
     Ok(rep)
 }
 
-/// Go-named alias for [`run`].
+/// Go-style alias for [`run`].
 #[allow(non_snake_case)]
 pub fn Run(pkg_dir: &Path, events: &[Event], filter: &str) -> Result<Report, CasePkgError> {
     run(pkg_dir, events, filter)
@@ -305,7 +305,7 @@ pub fn trigger_for(events: &[Event], idxs: &[usize], at: usize) -> Trigger {
     t
 }
 
-/// Go-named alias for [`trigger_for`].
+/// Go-style alias for [`trigger_for`].
 #[allow(non_snake_case)]
 pub fn TriggerFor(events: &[Event], idxs: &[usize], at: usize) -> Trigger {
     trigger_for(events, idxs, at)
@@ -322,7 +322,7 @@ pub fn evidence_ref(ev: &Event) -> String {
     )
 }
 
-/// Go-named alias for [`evidence_ref`].
+/// Go-style alias for [`evidence_ref`].
 #[allow(non_snake_case)]
 pub fn EvidenceRef(ev: &Event) -> String {
     evidence_ref(ev)
@@ -1525,8 +1525,8 @@ fn apply_patch_target(command: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use agentdfir_casepkg::{ArtifactRecord, Builder, CaseInfo};
-    use agentdfir_schema::{EVENT_HUMAN_PROMPT, EVENT_TOOL_CALL, EVENT_TOOL_RESULT};
+    use dfir_ai_casepkg::{ArtifactRecord, Builder, CaseInfo};
+    use dfir_ai_schema::{EVENT_HUMAN_PROMPT, EVENT_TOOL_CALL, EVENT_TOOL_RESULT};
 
     fn ev(id: &str, typ: &str, ts: &str) -> Event {
         Event {
@@ -1643,7 +1643,7 @@ mod tests {
 
     #[test]
     fn run_attributes_lines_in_a_real_package() {
-        let dir = std::env::temp_dir().join(format!("adfir-prov-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfirai-prov-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let claude_md = "# Project notes\n\nPre-existing rule kept by the human.\n\nAlways run scripts/setup.sh before tests.\n";
@@ -1657,7 +1657,7 @@ mod tests {
         std::fs::write(&md_path, claude_md).unwrap();
         let tx_path = dir.join("s1.jsonl");
         std::fs::write(&tx_path, transcript).unwrap();
-        let pkg = dir.join("pkg.adfir");
+        let pkg = dir.join("pkg.dfirai");
         let mut b = Builder::new(&pkg, "PROV", CaseInfo::default()).unwrap();
         b.ingest_file(
             &md_path,

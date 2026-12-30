@@ -2,7 +2,7 @@
 //! flushes captures to the journal, applies retention when due and
 //! rewrites status.json when due.
 //!
-//! Port of `.upstream/internal/recorder/recorder.go`.
+//! Port of `.reference/internal/recorder/recorder.go`.
 
 use std::collections::{HashMap, HashSet};
 use std::io::Write;
@@ -22,7 +22,7 @@ use crate::tail::Tailer;
 use crate::timefmt::format_rfc3339;
 
 pub const STATUS_FILE: &str = "status.json";
-pub const STATUS_SCHEMA: &str = "agentdfir.monitor.status/1";
+pub const STATUS_SCHEMA: &str = "dfir-ai.monitor.status/1";
 
 /// How often the recorder rewrites status.json and applies retention.
 pub const STATUS_EVERY: Duration = Duration::from_secs(10);
@@ -30,7 +30,7 @@ pub const PRUNE_EVERY: Duration = Duration::from_secs(60);
 
 /// The monitor state directory under a user's home.
 pub fn dir(home: &Path) -> PathBuf {
-    home.join(".agentdfir").join("monitor")
+    home.join(".dfir-ai").join("monitor")
 }
 
 /// Capture-file name pattern: `<source>-<UTC>[-n].<ext>`.
@@ -158,7 +158,7 @@ pub fn endpoint_files(dir: &Path) -> (Vec<PathBuf>, Vec<String>) {
             notices.push(format!("{base}: empty capture, nothing to import"));
             continue;
         }
-        match agentdfir_endpoint::sniff(&p) {
+        match dfir_ai_endpoint::sniff(&p) {
             Ok(_) => files.push(p),
             Err(e) => notices.push(format!("{base}: UNSUPPORTED: {e}")),
         }
@@ -241,7 +241,7 @@ pub struct Recorder {
     mcp: Option<MCPConfigWatcher>,
     captures: Vec<Arc<Capture>>,
     ret_state: Option<RetentionState>,
-    known: Option<HashMap<PathBuf, agentdfir_journal::JournaledFile>>,
+    known: Option<HashMap<PathBuf, dfir_ai_journal::JournaledFile>>,
     started: SystemTime,
     last_save: SystemTime,
     last_prune: SystemTime,
@@ -357,7 +357,7 @@ impl Recorder {
     /// Attach live detection to every tailed source added so far.
     pub fn detect_tails(
         &mut self,
-        on: Arc<dyn Fn(Vec<agentdfir_endpoint::Record>, SystemTime) -> i64 + Send + Sync>,
+        on: Arc<dyn Fn(Vec<dfir_ai_endpoint::Record>, SystemTime) -> i64 + Send + Sync>,
     ) {
         for te in &mut self.tails {
             let tap = new_record_tap(
@@ -473,11 +473,11 @@ impl Recorder {
         pruned
     }
 
-    fn known_captures(&mut self) -> HashMap<PathBuf, agentdfir_journal::JournaledFile> {
+    fn known_captures(&mut self) -> HashMap<PathBuf, dfir_ai_journal::JournaledFile> {
         if self.known.is_none() {
             let mut m = HashMap::new();
             if !self.journal_log.is_empty() {
-                if let Ok(jp) = agentdfir_journal::journaled_paths(Path::new(&self.journal_log)) {
+                if let Ok(jp) = dfir_ai_journal::journaled_paths(Path::new(&self.journal_log)) {
                     for (p, t) in jp {
                         if Path::new(&p).parent() == Some(self.dir.as_path()) {
                             m.insert(PathBuf::from(p), t);
@@ -493,7 +493,7 @@ impl Recorder {
                     if !known.contains_key(Path::new(&p)) && self.journal.is_some() {
                         known.insert(
                             PathBuf::from(&p),
-                            agentdfir_journal::JournaledFile {
+                            dfir_ai_journal::JournaledFile {
                                 first: std::time::UNIX_EPOCH,
                                 size: 0,
                             },
@@ -639,7 +639,7 @@ fn sniff_tail(path: &Path, kind: &str, src: &Arc<Source>, cap: &Arc<Capture>) {
         }
         return;
     }
-    match agentdfir_endpoint::sniff(path) {
+    match dfir_ai_endpoint::sniff(path) {
         Err(e) => {
             src.set_format("UNSUPPORTED");
             src.problem(&format!(
@@ -649,18 +649,18 @@ fn sniff_tail(path: &Path, kind: &str, src: &Arc<Source>, cap: &Arc<Capture>) {
         Ok(f) => {
             src.set_format(f.as_str());
             match f {
-                agentdfir_endpoint::Format::Auditd => {
+                dfir_ai_endpoint::Format::Auditd => {
                     src.set_seq(SEQ_AUDIT_SERIAL);
                     cap.set_ext(".log");
                 }
-                agentdfir_endpoint::Format::Sysmon => cap.set_ext(".xml"),
-                agentdfir_endpoint::Format::Eslogger => src.set_seq(crate::source::SEQ_ES_GLOBAL),
-                agentdfir_endpoint::Format::Evtx => {
+                dfir_ai_endpoint::Format::Sysmon => cap.set_ext(".xml"),
+                dfir_ai_endpoint::Format::Eslogger => src.set_seq(crate::source::SEQ_ES_GLOBAL),
+                dfir_ai_endpoint::Format::Evtx => {
                     src.problem("binary .evtx files are not tailed (records are not appended as lines); export them or pass the file to --endpoint")
                 }
                 _ => {}
             }
-            if kind == "auditd" && f != agentdfir_endpoint::Format::Auditd {
+            if kind == "auditd" && f != dfir_ai_endpoint::Format::Auditd {
                 src.problem(&format!(
                     "--auditd input sniffed as {}, not an auditd log",
                     f.as_str()
@@ -676,7 +676,7 @@ mod tests {
     use crate::retention::parse_retention;
 
     fn tmp(name: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("adfir-rec-{name}-{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("dfirai-rec-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
         d
@@ -696,7 +696,7 @@ mod tests {
     fn dir_and_state_dir() {
         assert_eq!(
             dir(Path::new("/home/u")),
-            PathBuf::from("/home/u/.agentdfir/monitor")
+            PathBuf::from("/home/u/.dfir-ai/monitor")
         );
         let d = tmp("state");
         assert!(!is_state_dir(&d));

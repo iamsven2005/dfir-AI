@@ -1,5 +1,5 @@
 //! Structured tool-call evidence fields derived from raw tool arguments
-//! and results, ported from `.upstream/internal/toolargs`
+//! and results, ported from `.reference/internal/toolargs`
 //! (`toolargs.go`, `pair.go`).
 //!
 //! Raw arguments and results stay in the sealed source artifact. What comes
@@ -22,7 +22,7 @@ use std::collections::BTreeMap;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
-use agentdfir_schema::Event;
+use dfir_ai_schema::Event;
 
 /// Largest argument or result document that is re-encoded canonically.
 /// Larger ones are digested as raw bytes: still stable for the same input,
@@ -151,7 +151,7 @@ fn scrub_secrets(s: &str) -> String {
         return String::new();
     }
     let mut out = scrub_private_keys(s);
-    for pattern in agentdfir_secretpat::patterns() {
+    for pattern in dfir_ai_secretpat::patterns() {
         if pattern.name == "PRIVATE_KEY_BLOCK" {
             continue; // handled above: header through the END marker
         }
@@ -832,12 +832,12 @@ impl<'a> Pairer<'a> {
     /// Takes one event (event_id already assigned).
     pub fn push(&mut self, mut ev: Event) {
         let key = Self::pair_key(&ev);
-        if !key.is_empty() && ev.event_type == agentdfir_schema::EVENT_TOOL_CALL {
+        if !key.is_empty() && ev.event_type == dfir_ai_schema::EVENT_TOOL_CALL {
             if !self.calls.contains_key(&key) && self.calls.len() < MAX_CALLS {
                 self.calls.insert(key.clone(), ev.event_id.clone());
                 self.open.insert(key, self.held.len());
             }
-        } else if !key.is_empty() && ev.event_type == agentdfir_schema::EVENT_TOOL_RESULT {
+        } else if !key.is_empty() && ev.event_type == dfir_ai_schema::EVENT_TOOL_RESULT {
             if let Some(id) = self.calls.remove(&key) {
                 if ev.result_ref.is_none() {
                     ev.result_ref = Some(id);
@@ -888,7 +888,7 @@ impl<'a> Pairer<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use agentdfir_schema::{
+    use dfir_ai_schema::{
         EVENT_HUMAN_PROMPT, EVENT_MODEL_RESPONSE, EVENT_TOOL_CALL, EVENT_TOOL_RESULT,
     };
 

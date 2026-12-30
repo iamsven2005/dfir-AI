@@ -65,13 +65,13 @@ jobs:
         uses: Swatinem/rust-cache@v2
 
       - name: Build release binary
-        run: cargo build --release -p agentdfir-cli --target ${{ matrix.target }}
+        run: cargo build --release -p dfir-ai-cli --target ${{ matrix.target }}
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: agentdfir-${{ matrix.os }}
+          name: dfir-ai-${{ matrix.os }}
           path: |
-            target/${{ matrix.target }}/release/agentdfir
-            target/${{ matrix.target }}/release/agentdfir.exe
+            target/${{ matrix.target }}/release/dfir-ai
+            target/${{ matrix.target }}/release/dfir-ai.exe
           if-no-files-found: error

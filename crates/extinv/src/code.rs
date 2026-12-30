@@ -1,7 +1,7 @@
 //! Invisible-character and loader heuristics over extension entry code,
 //! plus hidden-instruction detection in skill / agent / command markdown.
 //!
-//! Port of `.upstream/internal/extinv/code.go`.
+//! Port of `.reference/internal/extinv/code.go`.
 
 use super::*;
 use std::sync::OnceLock;

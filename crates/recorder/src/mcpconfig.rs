@@ -5,7 +5,7 @@
 //! (MCP configs carry API keys in env blocks); the hash ties the
 //! record to the file a later collection seals.
 //!
-//! Port of `.upstream/internal/recorder/mcpconfig.go`.
+//! Port of `.reference/internal/recorder/mcpconfig.go`.
 
 use std::collections::HashMap;
 use std::io::{Read, Write};
@@ -319,7 +319,7 @@ mod tests {
 
     #[test]
     fn hash_file_bound() {
-        let dir = std::env::temp_dir().join(format!("adfir-mcp-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfirai-mcp-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let p = dir.join("cfg.json");
@@ -335,7 +335,7 @@ mod tests {
 
     #[test]
     fn watcher_records_present_then_changed() {
-        let dir = std::env::temp_dir().join(format!("adfir-mcp2-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfirai-mcp2-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let cfg = dir.join("mcp.json");

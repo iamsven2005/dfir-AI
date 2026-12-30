@@ -2,12 +2,12 @@
 //! mechanism behind every `*_CHANGED` and `UNEXPECTED_*` detection
 //! ("unexpected relative to what?").
 //!
-//! Port of `.upstream/internal/baseline`.
+//! Port of `.reference/internal/baseline`.
 
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use agentdfir_casepkg::{read_manifest, Store, STATUS_OK};
+use dfir_ai_casepkg::{read_manifest, Store, STATUS_OK};
 use serde::{Deserialize, Serialize};
 use sha2::Sha256;
 use thiserror::Error;
@@ -19,7 +19,7 @@ pub enum BaselineError {
     #[error("json error: {0}")]
     Json(#[from] serde_json::Error),
     #[error("casepkg error: {0}")]
-    CasePkg(#[from] agentdfir_casepkg::CasePkgError),
+    CasePkg(#[from] dfir_ai_casepkg::CasePkgError),
     #[error("{0}")]
     Message(String),
 }
@@ -328,7 +328,7 @@ fn sha256_hex(bytes: &[u8]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use agentdfir_casepkg::{ArtifactRecord, Builder, CaseInfo};
+    use dfir_ai_casepkg::{ArtifactRecord, Builder, CaseInfo};
 
     fn write_profile(root: &Path, files: &[(&str, &str)]) {
         for (rel, content) in files {
@@ -416,7 +416,7 @@ mod tests {
 
     #[test]
     fn detects_drift() {
-        let dir = std::env::temp_dir().join(format!("agentdfir-base-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfir-ai-base-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("settings.json"), "{}").unwrap();
         let baseline = create(&dir);
@@ -427,7 +427,7 @@ mod tests {
 
     #[test]
     fn snapshot_and_check_drift() {
-        let tmp = std::env::temp_dir().join(format!("agentdfir-baseline-{}", std::process::id()));
+        let tmp = std::env::temp_dir().join(format!("dfir-ai-baseline-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&tmp);
         std::fs::create_dir_all(&tmp).unwrap();
         let root_a = tmp.join("a");
@@ -468,8 +468,8 @@ mod tests {
                 ),
             ],
         );
-        let pkg_a = tmp.join("a.adfir");
-        let pkg_b = tmp.join("b.adfir");
+        let pkg_a = tmp.join("a.dfirai");
+        let pkg_b = tmp.join("b.dfirai");
         collect_pkg(&root_a, &pkg_a);
         collect_pkg(&root_b, &pkg_b);
 

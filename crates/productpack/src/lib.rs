@@ -1,23 +1,23 @@
 //! Declarative product packs: one signed JSON file that teaches
-//! AgentDFIR a new AI agent product — how to detect it, what to
+//! dfir-AI a new AI agent product — how to detect it, what to
 //! collect, and how to normalize its transcripts — with no Go change.
 //! This is the KAPE-Targets model applied to the agentic layer.
 //!
 //! Trust model: a pack is loaded only when its detached ed25519
 //! signature verifies against the trusted key in the packs directory.
-//! `AGENTDFIR_ALLOW_UNSIGNED_PACKS=1` permits unsigned packs for pack
+//! `DFIR_AI_ALLOW_UNSIGNED_PACKS=1` permits unsigned packs for pack
 //! development; the case records the pack's id, hash and signed state
 //! so provenance is never ambiguous.
 //!
-//! Port of `.upstream/internal/productpack`.
+//! Port of `.reference/internal/productpack`.
 
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use agentdfir_genericchat::{FieldMap, ProductConfig};
-use agentdfir_products::{CollectorManifest, ManifestEntry, Product};
+use dfir_ai_genericchat::{FieldMap, ProductConfig};
+use dfir_ai_products::{CollectorManifest, ManifestEntry, Product};
 
 /// The pack schema version this build understands.
 pub const FORMAT: &str = "1";
@@ -66,7 +66,7 @@ pub struct Installed {
 
 /// The product-pack install directory.
 pub fn dir() -> Option<PathBuf> {
-    agentdfir_products::packs_dir().map(|base| base.join("products"))
+    dfir_ai_products::packs_dir().map(|base| base.join("products"))
 }
 
 /// Load and validate a pack file (no signature check). Returns the pack
@@ -256,11 +256,11 @@ pub fn scan(verify: &dyn Fn(&Path, &Path, &Path) -> Result<(), String>) -> Vec<I
         })
         .unwrap_or_default();
     matches.sort();
-    let Some(base) = agentdfir_products::packs_dir() else {
+    let Some(base) = dfir_ai_products::packs_dir() else {
         return Vec::new();
     };
     let trusted = base.join("trusted.pub");
-    let allow_unsigned = std::env::var("AGENTDFIR_ALLOW_UNSIGNED_PACKS").is_ok_and(|v| v == "1");
+    let allow_unsigned = std::env::var("DFIR_AI_ALLOW_UNSIGNED_PACKS").is_ok_and(|v| v == "1");
     let mut out = Vec::new();
     for path in matches {
         let mut inst = Installed {
@@ -286,7 +286,7 @@ pub fn scan(verify: &dyn Fn(&Path, &Path, &Path) -> Result<(), String>) -> Vec<I
             }
         } else if !allow_unsigned {
             inst.err = Some(
-                "REJECTED (unsigned): sign with `agentdfir sign --file` or set AGENTDFIR_ALLOW_UNSIGNED_PACKS=1 for development"
+                "REJECTED (unsigned): sign with `dfir-ai sign --file` or set DFIR_AI_ALLOW_UNSIGNED_PACKS=1 for development"
                     .into(),
             );
         }
@@ -325,9 +325,9 @@ pub fn activate(
 
 /// Bind one validated pack into the running process.
 pub fn register(p: &Pack) -> Result<(), String> {
-    agentdfir_products::register(p.product.clone(), p.manifest.clone())
+    dfir_ai_products::register(p.product.clone(), p.manifest.clone())
         .map_err(|e| e.to_string())?;
-    agentdfir_genericchat::register(ProductConfig {
+    dfir_ai_genericchat::register(ProductConfig {
         rule_prefix: p.parser.rule_prefix.clone(),
         product: p.product.id.clone(),
         vendor: p.parser.vendor.clone(),
@@ -495,7 +495,7 @@ mod tests {
         let tpl = template("bar-agent", "Bar", ".bar");
         assert!(validate(&tpl).is_ok());
         let data = serde_json::to_string(&tpl).unwrap();
-        let dir = std::env::temp_dir().join(format!("agentdfir-pack-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfir-ai-pack-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join(format!("bar-agent{SUFFIX}"));
         std::fs::write(&path, &data).unwrap();

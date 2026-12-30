@@ -12,7 +12,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use agentdfir_casepkg::{add_artifact, create_package, verify_package};
+use dfir_ai_casepkg::{add_artifact, create_package, verify_package};
 
 fn temp_root() -> PathBuf {
     let unique = SystemTime::now()
@@ -20,7 +20,7 @@ fn temp_root() -> PathBuf {
         .map(|d| d.as_nanos())
         .unwrap_or(0);
     std::env::temp_dir().join(format!(
-        "agentdfir-roundtrip-{}-{unique}",
+        "dfir-ai-roundtrip-{}-{unique}",
         std::process::id()
     ))
 }
@@ -28,7 +28,7 @@ fn temp_root() -> PathBuf {
 #[test]
 fn create_add_verify_then_tamper_fails() {
     let root = temp_root();
-    let pkg = root.join("case.adfir");
+    let pkg = root.join("case.dfirai");
     let transcript = root.join("transcript.jsonl");
     fs::create_dir_all(&root).unwrap();
 

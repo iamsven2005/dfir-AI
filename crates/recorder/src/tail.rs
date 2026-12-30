@@ -3,7 +3,7 @@
 //! replaced, the old file is read to its end first, then the new one from
 //! the start; a file truncated in place (copytruncate) restarts at 0.
 //!
-//! Port of `.upstream/internal/recorder/tail.go`.
+//! Port of `.reference/internal/recorder/tail.go`.
 
 use std::fs::{File, Metadata};
 use std::io::Write;
@@ -320,7 +320,7 @@ mod tests {
     }
 
     fn tmp(name: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("adfir-tail-{name}-{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("dfirai-tail-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
         d

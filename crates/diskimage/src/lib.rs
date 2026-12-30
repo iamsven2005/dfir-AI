@@ -1071,7 +1071,7 @@ mod tests {
 
     #[test]
     fn identifies_qcow2_magic() {
-        let dir = std::env::temp_dir().join(format!("agentdfir-disk-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfir-ai-disk-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("image.qcow2");
         std::fs::write(&path, b"QFI\xfb\x00\x00\x00\x03").unwrap();
@@ -1081,7 +1081,7 @@ mod tests {
 
     #[test]
     fn identifies_vhdx_magic() {
-        let dir = std::env::temp_dir().join(format!("agentdfir-disk-vhdx-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfir-ai-disk-vhdx-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("image.vhdx");
         std::fs::write(&path, b"vhdxfile\x00\x00\x00\x00").unwrap();

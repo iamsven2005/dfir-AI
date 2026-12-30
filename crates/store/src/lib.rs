@@ -1,9 +1,9 @@
-//! Per-machine AgentDFIR home and the blob store shared between cases.
+//! Per-machine dfir-AI home and the blob store shared between cases.
 //!
-//! Port of `.upstream/internal/store` (`store.go`, `keys.go`,
+//! Port of `.reference/internal/store` (`store.go`, `keys.go`,
 //! `sys_unix.go`, `sys_windows.go`).
 //!
-//! Why a home at all: `agentdfir run` used to write `<case-id>.adfir` into
+//! Why a home at all: `dfir-ai run` used to write `<case-id>.dfirai` into
 //! the current working directory, so running it from three directories
 //! produced three complete, independent copies of the same multi-gigabyte
 //! evidence. Cases now live at a predictable path and are reused, so a
@@ -37,7 +37,7 @@ use sha2::{Digest, Sha256};
 use thiserror::Error;
 
 /// Environment variable overriding the default home location.
-pub const ENV_HOME: &str = "AGENTDFIR_HOME";
+pub const ENV_HOME: &str = "DFIR_AI_HOME";
 
 const KEYS_DIR: &str = "keys";
 const SEAL_KEY: &str = "seal.ed25519";
@@ -52,7 +52,7 @@ pub enum StoreError {
     #[error("json error: {0}")]
     Json(#[from] serde_json::Error),
     #[error("seal error: {0}")]
-    Seal(#[from] agentdfir_seal::SealError),
+    Seal(#[from] dfir_ai_seal::SealError),
     #[error("{0}")]
     Message(String),
 }
@@ -138,14 +138,14 @@ fn default_base() -> Result<PathBuf, StoreError> {
     {
         if let Ok(local) = std::env::var("LOCALAPPDATA") {
             if !local.is_empty() {
-                return Ok(PathBuf::from(local).join("AgentDFIR"));
+                return Ok(PathBuf::from(local).join("dfir-AI"));
             }
         }
     }
     let home = std::env::var_os("HOME")
         .or_else(|| std::env::var_os("USERPROFILE"))
         .ok_or_else(|| StoreError::msg("no home directory"))?;
-    Ok(PathBuf::from(home).join(".agentdfir"))
+    Ok(PathBuf::from(home).join(".dfir-ai"))
 }
 
 fn home_dir() -> PathBuf {
@@ -154,10 +154,10 @@ fn home_dir() -> PathBuf {
             return PathBuf::from(v);
         }
     }
-    default_base().unwrap_or_else(|_| PathBuf::from(".agentdfir"))
+    default_base().unwrap_or_else(|_| PathBuf::from(".dfir-ai"))
 }
 
-/// Home returns the AgentDFIR home directory, creating it if needed.
+/// Home returns the dfir-AI home directory, creating it if needed.
 pub fn home() -> Result<PathBuf, StoreError> {
     let dir = if let Ok(v) = std::env::var(ENV_HOME) {
         if v.is_empty() {
@@ -178,7 +178,7 @@ pub fn case_dir(host: &str, user: &str) -> Result<PathBuf, StoreError> {
     let home = home()?;
     let cases = home.join("cases");
     ensure_secure_dir(&cases)?;
-    Ok(cases.join(format!("{}-{}.adfir", safe_name(host), safe_name(user))))
+    Ok(cases.join(format!("{}-{}.dfirai", safe_name(host), safe_name(user))))
 }
 
 /// safeName reduces a host or user name to something safe in a path.
@@ -322,7 +322,7 @@ pub struct Shared {
 }
 
 impl Shared {
-    /// Open prepares the shared store under the AgentDFIR home.
+    /// Open prepares the shared store under the dfir-AI home.
     pub fn open() -> Result<Shared, StoreError> {
         let home = home()?;
         let store_dir = home.join("store");
@@ -525,7 +525,7 @@ pub fn machine_public_key() -> String {
     let Some(priv_path) = existing_key() else {
         return String::new();
     };
-    agentdfir_seal::public_key_hex(&priv_path).unwrap_or_default()
+    dfir_ai_seal::public_key_hex(&priv_path).unwrap_or_default()
 }
 
 /// CacheKey is the key that authenticates derived caches (the normalized
@@ -534,8 +534,8 @@ pub fn machine_public_key() -> String {
 pub fn cache_key() -> Option<Vec<u8>> {
     let priv_path = existing_key()?;
     let text = fs::read_to_string(&priv_path).ok()?;
-    let begin = "-----BEGIN AGENTDFIR ED25519 PRIVATE KEY-----";
-    let end = "-----END AGENTDFIR ED25519 PRIVATE KEY-----";
+    let begin = "-----BEGIN DFIR_AI ED25519 PRIVATE KEY-----";
+    let end = "-----END DFIR_AI ED25519 PRIVATE KEY-----";
     let start = text.find(begin)? + begin.len();
     let end_idx = text[start..].find(end)? + start;
     let b64: String = text[start..end_idx]
@@ -548,7 +548,7 @@ pub fn cache_key() -> Option<Vec<u8>> {
     }
     Some(hmac_sha256(
         &bytes[..32],
-        b"agentdfir derived-cache authentication v1",
+        b"dfir-ai derived-cache authentication v1",
     ))
 }
 
@@ -619,7 +619,7 @@ fn write_pem(path: &Path, block_type: &str, key: &[u8]) -> Result<(), StoreError
     Ok(())
 }
 
-/// Generate a keypair in the PEM format `agentdfir_seal` reads: a 64-byte
+/// Generate a keypair in the PEM format `dfir_ai_seal` reads: a 64-byte
 /// private key (seed || public key) and a 32-byte public key.
 fn generate_key_pem(priv_path: &Path, pub_path: &Path) -> Result<(), StoreError> {
     use ed25519_dalek::SigningKey;
@@ -629,10 +629,10 @@ fn generate_key_pem(priv_path: &Path, pub_path: &Path) -> Result<(), StoreError>
     let mut priv_bytes = Vec::with_capacity(64);
     priv_bytes.extend_from_slice(&seed);
     priv_bytes.extend_from_slice(signing_key.verifying_key().as_bytes());
-    write_pem(priv_path, "AGENTDFIR ED25519 PRIVATE KEY", &priv_bytes)?;
+    write_pem(priv_path, "DFIR_AI ED25519 PRIVATE KEY", &priv_bytes)?;
     write_pem(
         pub_path,
-        "AGENTDFIR ED25519 PUBLIC KEY",
+        "DFIR_AI ED25519 PUBLIC KEY",
         signing_key.verifying_key().as_bytes(),
     )?;
     Ok(())
@@ -760,7 +760,7 @@ fn anchor_path() -> PathBuf {
 }
 
 /// RecordAnchor appends a sealed round to the anchor log, a hash chain of
-/// its own in the AgentDFIR home.
+/// its own in the dfir-AI home.
 pub fn record_anchor(mut a: Anchor) -> Result<(), StoreError> {
     let home = home()?;
     let path = home.join(ANCHOR_FILE);
@@ -957,7 +957,7 @@ mod tests {
 
     fn temp_dir(tag: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!(
-            "agentdfir-store-{tag}-{}-{}",
+            "dfir-ai-store-{tag}-{}-{}",
             std::process::id(),
             SystemTime::now()
                 .duration_since(UNIX_EPOCH)
@@ -999,7 +999,7 @@ mod tests {
         let h = home().unwrap();
         assert_eq!(h, dir);
         let cd = case_dir("my host", "dev").unwrap();
-        assert!(cd.to_string_lossy().ends_with("my-host-dev.adfir"));
+        assert!(cd.to_string_lossy().ends_with("my-host-dev.dfirai"));
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -1068,7 +1068,7 @@ mod tests {
             round: 1,
             seals_digest: "abc".into(),
             signer: "key1".into(),
-            package: "/cases/C1.adfir".into(),
+            package: "/cases/C1.dfirai".into(),
             ts_utc: String::new(),
         })
         .unwrap();
@@ -1076,14 +1076,14 @@ mod tests {
             case_id: "C1".into(),
             round: 2,
             seals_digest: "def".into(),
-            package: "/cases/C1.adfir".into(),
+            package: "/cases/C1.dfirai".into(),
             ..Default::default()
         })
         .unwrap();
-        let latest = latest_anchor("C1", "/cases/C1.adfir").unwrap().unwrap();
+        let latest = latest_anchor("C1", "/cases/C1.dfirai").unwrap().unwrap();
         assert_eq!(latest.round, 2);
         assert_eq!(latest.seals_digest, "def");
-        let (all, intact) = anchors_for_case("C1", "/cases/C1.adfir").unwrap();
+        let (all, intact) = anchors_for_case("C1", "/cases/C1.dfirai").unwrap();
         assert!(intact);
         assert_eq!(all.len(), 2);
         assert!(latest_anchor("C1", "/other").unwrap().is_none());

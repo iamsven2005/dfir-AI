@@ -1,5 +1,5 @@
 [package]
-name = "agentdfir-crosscase"
+name = "dfir-ai-crosscase"
 version = "0.2.0"
 edition.workspace = true
 license.workspace = true
@@ -9,12 +9,12 @@ serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 sha2.workspace = true
-agentdfir-schema = { path = "../schema" }
-agentdfir-casepkg = { path = "../casepkg" }
-agentdfir-seal = { path = "../seal" }
-agentdfir-overlay = { path = "../overlay" }
-agentdfir-detect = { path = "../detect" }
-agentdfir-mcpaudit = { path = "../mcpaudit" }
-agentdfir-netdest = { path = "../netdest" }
-agentdfir-ioc = { path = "../ioc" }
-agentdfir-sanitize = { path = "../sanitize" }
+dfir-ai-schema = { path = "../schema" }
+dfir-ai-casepkg = { path = "../casepkg" }
+dfir-ai-seal = { path = "../seal" }
+dfir-ai-overlay = { path = "../overlay" }
+dfir-ai-detect = { path = "../detect" }
+dfir-ai-mcpaudit = { path = "../mcpaudit" }
+dfir-ai-netdest = { path = "../netdest" }
+dfir-ai-ioc = { path = "../ioc" }
+dfir-ai-sanitize = { path = "../sanitize" }

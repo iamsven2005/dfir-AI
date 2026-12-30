@@ -1,6 +1,6 @@
  ▐▛███▛█   Claude Code v2.1.351
 ▝▜██████▀  claude-opus-5-6 · API Usage Billing
- ▝▝   ▝▝   ~\Documents\AgentDFIR
+ ▝▝   ▝▝   ~\Documents\dfir-AI
 
 
 ❯ /clear                                                                        
@@ -8,7 +8,7 @@
 ❯ <system>                                                                      
   You are an Advanced Multi-Agent Orchestrator simulating a specialized         
   security and release engineering team. Your objective is to close the most    
-  critical pending gap in the AgentDFIR Rust rewrite production hardening:      
+  critical pending gap in the dfir-AI Rust rewrite production hardening:      
   executing the fuzzing suite and proving the parsers are panic-free against    
   hostile input.                                                                
   </system>                                                                     
@@ -50,7 +50,7 @@
   Structure your response EXACTLY as a Kanban progression. Use the following    
   headers:                                                                      
                                                                                 
-  ### 📋 KANBAN BOARD: AgentDFIR Fuzzing Execution                              
+  ### 📋 KANBAN BOARD: dfir-AI Fuzzing Execution                              
   | Task | Assigned Agent | Status | Notes / Blockers |                         
   |---|---|---|---|                                                             
   | Toolchain Setup | DevSecOps | ✅ DONE | cargo-fuzz installed |              
@@ -958,7 +958,7 @@
        9  | # | Item | Status | Evidence |
       10  |---|------|--------|---------|
       11  | 1 | Integration tests pass | PASS (local) | `cargo test --wor
-          kspace` → all suites 0 failed (incl. `crates/cli/tests/adfir_ro
+          kspace` → all suites 0 failed (incl. `crates/cli/tests/dfirai_ro
           undtrip.rs`: 1 passed). `sh tests/integration/go_rust_roundtrip
           .sh` → **ALL PASS** (verify exit 0, analyze matches golden coun
           ts, verify fails after corrupting one raw byte). Go branch unte
@@ -992,7 +992,7 @@
           rgo fmt` has now been applied and `cargo fmt --check` + clippy
           both exit 0 (re-verified after the hardening pass). |
       14  | 4 | Benchmark: Rust ≥ Go | PENDING | `crates/cli/benches/perf
-          .rs` exists (criterion, `cargo bench -p agentdfir-cli --bench p
+          .rs` exists (criterion, `cargo bench -p dfir-ai-cli --bench p
           erf`). **Go is not installed** (`go: command not found`, exit 1
           27), so no Go baseline exists and the bench has not been run lo
           cally. No comparison evidence. |
@@ -1021,7 +1021,7 @@
 
 ● Update(RELEASE.md)
   ⎿  Added 11 lines, removed 2 lines
-      45  - **Integration test files done** — `crates/cli/tests/adfir_rou
+      45  - **Integration test files done** — `crates/cli/tests/dfirai_rou
           ndtrip.rs`
       46    and `tests/integration/go_rust_roundtrip.sh` both exist and p
           ass
@@ -1045,7 +1045,7 @@
       55 +    panic ("range end index 82 out of range for slice of length
          + 80").                                                         
       56 +    Guard strengthened to `offset + 20 > len`.                 
-      57 +  Both have regression tests; `cargo test -p agentdfir-diskimag
+      57 +  Both have regression tests; `cargo test -p dfir-ai-diskimag
          +e` → 13                                                        
       58 +  passed. Windows ASan needed a wrapper DLL (see Item 2).      
       59  - **Formatting fixed** — `cargo fmt` applied; `cargo fmt --chec
@@ -1102,7 +1102,7 @@
       115 
 ● Update(RELEASE.md)
   ⎿  Added 3 lines, removed 2 lines
-      117  2. `crates/cli/tests/adfir_roundtrip.rs` exists and passes;
+      117  2. `crates/cli/tests/dfirai_roundtrip.rs` exists and passes;
       118     `tests/integration/go_rust_roundtrip.sh` created and passin
            g
       119     (`cargo test --workspace` still 0 failures).
@@ -1132,7 +1132,7 @@
 
   Thought for 2s, listed 1 directory (ctrl+o to expand)
 
-● 📋 KANBAN BOARD: AgentDFIR Fuzzing Execution
+● 📋 KANBAN BOARD: dfir-AI Fuzzing Execution
 
   ┌───────────────────┬────────────────────┬────────┬──────────────────────┐
   │       Card        │       Agent        │ Status │       Evidence       │
@@ -1209,7 +1209,7 @@
      panic (debug) / wrap (release). Guard: shift ≥ 64 → 0. Regression test
      decode_record_size_extreme_negative_values_do_not_panic added.
 
-  Verification: cargo test -p agentdfir-diskimage → 13 passed; cargo test 
+  Verification: cargo test -p dfir-ai-diskimage → 13 passed; cargo test 
   --workspace → 114 passed / 0 failed. parse_mft_record re-run: 60 s, exit 0,
   513,561 runs, 0 panics.
 
@@ -1243,4 +1243,4 @@
 
 ✻ Sautéed for 7h 8m 1s · done 5:31 PM
 
-※ recap: Goal: prove the AgentDFIR parsers panic-free by fuzzing all 9 targets for 60 seconds each. Done: all 9 passed with 2 panics fixed and RELEASE.md updated to PASS. Next: push to GitHub so CI can run on three platforms. (turn off recaps in /config)
+※ recap: Goal: prove the dfir-AI parsers panic-free by fuzzing all 9 targets for 60 seconds each. Done: all 9 passed with 2 panics fixed and RELEASE.md updated to PASS. Next: push to GitHub so CI can run on three platforms. (turn off recaps in /config)

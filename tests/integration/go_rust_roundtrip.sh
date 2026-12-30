@@ -1,15 +1,15 @@
 #!/bin/sh
-# Go <-> Rust round-trip smoke test for AgentDFIR.
+# Go <-> Rust round-trip smoke test for dfir-AI.
 #
 # Steps:
-#   (a) Build the Go CLI from .upstream/cmd/agentdfir if `go` is present;
+#   (a) Build the Go CLI from .reference/cmd/dfir-ai if `go` is present;
 #       otherwise print SKIP-GO and fall back to the Rust binary.
 #   (b) Use the checked-in synthetic transcript
 #       (crates/cli/tests/fixtures/transcript.jsonl: one Claude Code
 #       tool_use line + one plain line).
-#   (c) Create a package: `agentdfir-go run <pkg> <transcript>` when Go
-#       was built, else `cargo run -q -p agentdfir-cli -- run <pkg> <transcript>`.
-#   (d) `cargo run -q -p agentdfir-cli -- verify <pkg>` must exit 0.
+#   (c) Create a package: `dfir-ai-go run <pkg> <transcript>` when Go
+#       was built, else `cargo run -q -p dfir-ai-cli -- run <pkg> <transcript>`.
+#   (d) `cargo run -q -p dfir-ai-cli -- verify <pkg>` must exit 0.
 #   (e) `analyze <transcript>` (Rust analyze takes a TRANSCRIPT, not a
 #       package -- the spec's `analyze <pkg>` is wrong) must exit 0, print
 #       `"events":`, and match the checked-in golden
@@ -30,12 +30,12 @@ cd "$ROOT"
 FIXTURE="crates/cli/tests/fixtures/transcript.jsonl"
 GOLDEN="crates/cli/tests/fixtures/analyze_golden.json"
 
-TMP=$(mktemp -d "${TMPDIR:-/tmp}/agentdfir-roundtrip.XXXXXX")
+TMP=$(mktemp -d "${TMPDIR:-/tmp}/dfir-ai-roundtrip.XXXXXX")
 trap 'rm -rf "$TMP"' EXIT INT TERM
 
 TRANSCRIPT="$TMP/transcript.jsonl"
-PKG="$TMP/go-case.adfir"
-CORRUPT_PKG="$TMP/go-case-corrupt.adfir"
+PKG="$TMP/go-case.dfirai"
+CORRUPT_PKG="$TMP/go-case-corrupt.dfirai"
 
 if [ -f "$FIXTURE" ]; then
     cp "$FIXTURE" "$TRANSCRIPT"
@@ -50,8 +50,8 @@ fi
 # (a) Go binary, if available.
 GO_BIN=""
 if command -v go >/dev/null 2>&1; then
-    if (cd .upstream && go build -o "$TMP/agentdfir-go" ./cmd/agentdfir); then
-        GO_BIN="$TMP/agentdfir-go"
+    if (cd .reference && go build -o "$TMP/dfir-ai-go" ./cmd/dfir-ai); then
+        GO_BIN="$TMP/dfir-ai-go"
         echo "GO: built $GO_BIN"
     else
         echo "SKIP-GO: go present but build failed; using Rust fallback"
@@ -65,30 +65,30 @@ if [ -n "$GO_BIN" ]; then
     # Spec form first (positional pkg + transcript); Go's real `run` is
     # flag-based and collects from the host, so fall back to --out form.
     if "$GO_BIN" run "$PKG" "$TRANSCRIPT"; then
-        echo "GO: created $PKG with agentdfir-go run <pkg> <transcript>"
+        echo "GO: created $PKG with dfir-ai-go run <pkg> <transcript>"
     elif "$GO_BIN" run --no-serve --no-sign --out "$PKG" --new; then
-        echo "GO: created $PKG with agentdfir-go run --out (flag form)"
+        echo "GO: created $PKG with dfir-ai-go run --out (flag form)"
     else
         echo "GO: run failed; falling back to Rust run" >&2
-        cargo run -q -p agentdfir-cli -- run "$PKG" "$TRANSCRIPT"
+        cargo run -q -p dfir-ai-cli -- run "$PKG" "$TRANSCRIPT"
     fi
 else
-    cargo run -q -p agentdfir-cli -- run "$PKG" "$TRANSCRIPT"
+    cargo run -q -p dfir-ai-cli -- run "$PKG" "$TRANSCRIPT"
 fi
 
 # (d) Rust verify must pass. If a Go-built package uses a different
 # on-disk layout than rust-0.1, rebuild with the Rust `run` and re-verify.
-if ! cargo run -q -p agentdfir-cli -- verify "$PKG"; then
+if ! cargo run -q -p dfir-ai-cli -- verify "$PKG"; then
     echo "NOTE: package layout not rust-0.1; rebuilding with Rust run" >&2
     rm -rf "$PKG"
-    cargo run -q -p agentdfir-cli -- run "$PKG" "$TRANSCRIPT"
-    cargo run -q -p agentdfir-cli -- verify "$PKG"
+    cargo run -q -p dfir-ai-cli -- run "$PKG" "$TRANSCRIPT"
+    cargo run -q -p dfir-ai-cli -- verify "$PKG"
 fi
 echo "PASS: verify $PKG (exit 0)"
 
 # (e) analyze takes the transcript, not the package.
 ANALYZE_OUT="$TMP/analyze.json"
-cargo run -q -p agentdfir-cli -- analyze "$TRANSCRIPT" > "$ANALYZE_OUT"
+cargo run -q -p dfir-ai-cli -- analyze "$TRANSCRIPT" > "$ANALYZE_OUT"
 echo "PASS: analyze exited 0"
 
 grep -q '"events":' "$ANALYZE_OUT" || {
@@ -147,7 +147,7 @@ else
     chmod u+w "$RAW_FILE"
     printf 'Z' | dd of="$RAW_FILE" bs=1 count=1 conv=notrunc 2>/dev/null
 fi
-if cargo run -q -p agentdfir-cli -- verify "$CORRUPT_PKG" >/dev/null 2>&1; then
+if cargo run -q -p dfir-ai-cli -- verify "$CORRUPT_PKG" >/dev/null 2>&1; then
     echo "FAIL: verify passed after corrupting $RAW_FILE" >&2
     exit 1
 fi

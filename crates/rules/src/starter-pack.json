@@ -1,5 +1,5 @@
 {
-  "pack": "agentdfir-starter",
+  "pack": "dfir-ai-starter",
   "version": "2",
   "rules": [
     {
@@ -65,7 +65,7 @@
       },
       "false_positive_notes": "Some teams intentionally allow blanket Bash on sandboxed CI hosts.",
       "references": [
-        "https://efij.github.io/AgentDFIR/"
+        "https://efij.github.io/dfir-AI/"
       ],
       "mitre_atlas": "AML.T0081",
       "mitre_attack": "T1685"

@@ -1,8 +1,8 @@
-//! Backward-compatibility guarantee for the `.adfir` evidence format:
+//! Backward-compatibility guarantee for the `.dfirai` evidence format:
 //! packages actually produced by released binaries, which the current
 //! binary must verify, read and analyze.
 //!
-//! Port of `.upstream/internal/compat`. Historical packages are embedded
+//! Port of `.reference/internal/compat`. Historical packages are embedded
 //! (the v1.0.0 directory and one `.tar.gz` per later tag) so they can be
 //! checked from an installed binary.
 
@@ -305,7 +305,7 @@ mod tests {
     }
     #[test]
     fn extract_v1_and_tar() {
-        let dir = std::env::temp_dir().join(format!("agentdfir-compat-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfir-ai-compat-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let v1 = &packages()[0];
@@ -325,7 +325,7 @@ mod tests {
     #[test]
     fn detects_v5() {
         let dir =
-            std::env::temp_dir().join(format!("agentdfir-compat-detect-{}", std::process::id()));
+            std::env::temp_dir().join(format!("dfir-ai-compat-detect-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("case.json"), "{}").unwrap();
         assert_eq!(detect_version(&dir), "v5");

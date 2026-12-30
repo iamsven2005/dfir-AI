@@ -1,15 +1,15 @@
-//! Port of `.upstream/internal/ioc/decoys.go`: decoy assets
+//! Port of `.reference/internal/ioc/decoys.go`: decoy assets
 //! (`hunt --decoys`): the `decoy_assets.csv` list of honey users,
 //! applications, keys, vaults, documents and files that ThreatDefence's
 //! `decoy.py` plants. Nobody has a reason to touch a decoy, so any hit is
 //! critical.
 //!
-//! `load_decoys` parses the CSV text (the Go original reads a file path);
+//! `load_decoys` parses the CSV text (the original Go implementation reads a file path);
 //! `load_decoys_file` is the file wrapper. The header must be one upstream
 //! writes; an unknown Kind is an error.
 
 use crate::{parse_rfc3339, Indicator, SkipKind, KIND_FIELD, MAX_FILE_BYTES, MAX_INDICATORS};
-use agentdfir_sanitize::terminal;
+use dfir_ai_sanitize::terminal;
 use std::path::Path;
 
 const DECOY_HEADERS: [&[&str]; 2] = [
