@@ -2206,11 +2206,7 @@ pub struct Live {
 impl Live {
     /// Creates a line parser bound to a product ID; unknown products are
     /// still parsed with a generic identity so nothing is dropped.
-    pub fn new(
-        product_id: &str,
-        host: &str,
-        sink: Box<dyn FnMut(dfir_ai_schema::Event)>,
-    ) -> Self {
+    pub fn new(product_id: &str, host: &str, sink: Box<dyn FnMut(dfir_ai_schema::Event)>) -> Self {
         let cfg = product_table()
             .iter()
             .find(|c| c.product == product_id)

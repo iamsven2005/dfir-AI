@@ -392,9 +392,7 @@ impl Ingest for BuilderIngest<'_> {
             .and_then(|_| {
                 self.builder
                     .ingest_file(&tmp, to_casepkg_record(record))
-                    .map_err(|e| {
-                        dfir_ai_collector::io_error(std::io::Error::other(e.to_string()))
-                    })
+                    .map_err(|e| dfir_ai_collector::io_error(std::io::Error::other(e.to_string())))
             });
         let _ = std::fs::remove_file(&tmp);
         result

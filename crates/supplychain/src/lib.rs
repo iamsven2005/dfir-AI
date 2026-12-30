@@ -11,9 +11,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::time::{Duration, UNIX_EPOCH};
 
-use dfir_ai_mcpaudit::{
-    Baseline as McpBaseline_, Inventory as McpInventory, Server as McpServer,
-};
+use dfir_ai_mcpaudit::{Baseline as McpBaseline_, Inventory as McpInventory, Server as McpServer};
 use dfir_ai_schema::{Event, Finding, EVENT_TOOL_CALL, STATE_OBSERVED, STATE_UNKNOWN};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};

@@ -1278,10 +1278,8 @@ mod tests {
             .duration_since(UNIX_EPOCH)
             .map(|d| d.as_nanos())
             .unwrap_or(0);
-        let path = std::env::temp_dir().join(format!(
-            "dfir-ai-test-{}-{unique}.txt",
-            std::process::id()
-        ));
+        let path =
+            std::env::temp_dir().join(format!("dfir-ai-test-{}-{unique}.txt", std::process::id()));
         std::fs::write(&path, b"dfir-ai evidence").unwrap();
         let artifact = collect_file(&path, None, "unix:0").unwrap();
         let _ = std::fs::remove_file(&path);

@@ -309,8 +309,7 @@ mod tests {
     #[test]
     fn round_trip_and_scope() {
         let (_home, _guard) = with_key();
-        let pkg =
-            std::env::temp_dir().join(format!("dfir-ai-artmemo-pkg-{}", std::process::id()));
+        let pkg = std::env::temp_dir().join(format!("dfir-ai-artmemo-pkg-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&pkg);
         std::fs::create_dir_all(&pkg).unwrap();
         let m = Memo::open(&pkg, "x", "rules-v1");

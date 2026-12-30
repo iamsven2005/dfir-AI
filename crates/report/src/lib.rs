@@ -2144,10 +2144,7 @@ fn event_custom(e: &schema::Event, findings: &HashMap<String, Vec<String>>) -> V
     customs(&[
         ("dfir_ai_event_id", &e.event_id),
         ("dfir_ai_event_type", &e.event_type),
-        (
-            "dfir_ai_actor_type",
-            e.actor_type.as_deref().unwrap_or(""),
-        ),
+        ("dfir_ai_actor_type", e.actor_type.as_deref().unwrap_or("")),
         ("dfir_ai_agent_id", e.agent_id.as_deref().unwrap_or("")),
         (
             "dfir_ai_parent_agent_id",
@@ -2757,11 +2754,7 @@ fn render_rsmf(
     );
     h(&mut out, "MIME-Version", "1.0");
     h(&mut out, "X-RSMF-Version", RSMF_VERSION);
-    h(
-        &mut out,
-        "X-RSMF-Generator",
-        &format!("dfir-AI {VERSION}"),
-    );
+    h(&mut out, "X-RSMF-Generator", &format!("dfir-AI {VERSION}"));
     h(&mut out, "X-RSMF-Application", &header_text(&conv.platform));
     h(&mut out, "X-RSMF-BeginDate", &rsmf_time(begin.0, begin.1));
     h(&mut out, "X-RSMF-EndDate", &rsmf_time(end.0, end.1));

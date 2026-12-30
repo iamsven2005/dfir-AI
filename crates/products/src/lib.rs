@@ -690,8 +690,7 @@ mod tests {
             serde_json::from_str(r#"["DFIR_AI_TEST_ENV_A","DFIR_AI_TEST_ENV_B"]"#).unwrap();
         assert_eq!(both.lookup(), "first");
         let missing: EnvVars =
-            serde_json::from_str(r#"["DFIR_AI_TEST_ENV_MISSING","DFIR_AI_TEST_ENV_B"]"#)
-                .unwrap();
+            serde_json::from_str(r#"["DFIR_AI_TEST_ENV_MISSING","DFIR_AI_TEST_ENV_B"]"#).unwrap();
         assert_eq!(missing.lookup(), "second");
         std::env::remove_var("DFIR_AI_TEST_ENV_A");
         std::env::remove_var("DFIR_AI_TEST_ENV_B");

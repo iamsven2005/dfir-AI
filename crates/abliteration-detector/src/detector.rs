@@ -223,7 +223,6 @@ fn is_base64_like(token: &str) -> bool {
 }
 
 fn anti_telemetry_targeting(lower: &str) -> Option<(Vec<String>, CommandKind)> {
-
     let targets = [
         "eslogger",
         "auditd",
@@ -263,7 +262,6 @@ fn anti_telemetry_targeting(lower: &str) -> Option<(Vec<String>, CommandKind)> {
 }
 
 fn direct_syscall_assembly(lower: &str) -> Option<(u8, u8)> {
-
     let syscall_markers = [
         "syscall",
         "int 0x80",

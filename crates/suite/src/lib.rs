@@ -2304,13 +2304,7 @@ impl Parser {
         self.emit(ev);
     }
 
-    fn set_time(
-        &self,
-        ev: &mut dfir_ai_schema::Event,
-        field: &str,
-        raw: &str,
-        t: Option<String>,
-    ) {
+    fn set_time(&self, ev: &mut dfir_ai_schema::Event, field: &str, raw: &str, t: Option<String>) {
         let raw = clip(raw.trim(), 64);
         let src = format!("{TIMESTAMP_PREFIX}:{}", self.product);
         match t {

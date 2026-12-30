@@ -53,9 +53,7 @@ pub const STATE_CONTRADICTED: &str = "contradicted";
 /// Where the monitor keeps its journal; the Claude manifest collects it
 /// (`dfir-ai.monitor_journal`).
 pub fn default_path(home: &Path) -> PathBuf {
-    home.join(".dfir-ai")
-        .join("monitor")
-        .join("journal.jsonl")
+    home.join(".dfir-ai").join("monitor").join("journal.jsonl")
 }
 
 #[derive(Debug, Error)]

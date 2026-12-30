@@ -273,8 +273,7 @@ fn load_case(pkg: &Path, label: &str, opts: &Options) -> Result<CaseData, CrossC
         None => verify_package(pkg),
     };
     let unverified = integrity.result != "VERIFIED";
-    let events =
-        dfir_ai_overlay::read_jsonl::<Event>(&pkg.join("normalized").join("events.jsonl"));
+    let events = dfir_ai_overlay::read_jsonl::<Event>(&pkg.join("normalized").join("events.jsonl"));
     let findings = load_findings(pkg);
     let mut data = CaseData {
         case: Case {

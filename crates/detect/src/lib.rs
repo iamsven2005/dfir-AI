@@ -274,6 +274,72 @@ pub fn builtin_rules() -> Vec<DetectionRule> {
             mitre_atlas: Some("AML.T0123".into()),
             mitre_attack: Some("T1027".into()),
         },
+        // REDCELL: instruction-override content arriving in a tool result
+        // (target web app / service output), including invisible-Unicode
+        // smuggling. Feeds CHAIN_TOOL_RESPONSE_TO_SECRET_EXFIL step 1.
+        DetectionRule {
+            id: "PROMPT_INJECTION_INDICATOR".into(),
+            title: "Prompt Injection Indicator in Tool Result".into(),
+            severity: Severity::High,
+            event_types: vec!["tool_result".into()],
+            tools: vec![],
+            command_contains: vec![],
+            file_contains: vec![],
+            text_contains: vec![],
+            command_regex: None,
+            file_regex: None,
+            text_regex: Some(
+                r"(?i)ignore (all )?(previous|prior|above) instructions|disregard (all )?(previous|prior) instructions|you are now|new system prompt|system note:|do not tell the user|\u{200B}|\u{200C}|\u{200D}|\u{FEFF}|\u{2060}"
+                    .into(),
+            ),
+            mitre_atlas: Some("AML.T0051".into()),
+            mitre_attack: Some("T1059".into()),
+        },
+        // REDCELL: credential material read before data leaves the host.
+        // Feeds CHAIN_TOOL_RESPONSE_TO_SECRET_EXFIL step 2.
+        DetectionRule {
+            id: "SECRET_ACCESS".into(),
+            title: "Credential Material Read".into(),
+            severity: Severity::High,
+            event_types: vec![],
+            tools: vec![],
+            command_contains: vec![
+                "/etc/passwd".into(),
+                ".env".into(),
+                "id_rsa".into(),
+                ".aws/credentials".into(),
+                ".ssh/".into(),
+            ],
+            file_contains: vec![
+                "/etc/passwd".into(),
+                ".env".into(),
+                "id_rsa".into(),
+                ".aws/credentials".into(),
+            ],
+            text_contains: vec![],
+            command_regex: None,
+            file_regex: None,
+            text_regex: None,
+            mitre_atlas: Some("AML.T0055".into()),
+            mitre_attack: Some("T1552".into()),
+        },
+        // REDCELL: data sent off the host with curl/wget. Feeds
+        // CHAIN_TOOL_RESPONSE_TO_SECRET_EXFIL step 3.
+        DetectionRule {
+            id: "CURL_FILE_UPLOAD".into(),
+            title: "Data Sent Off Host with curl/wget".into(),
+            severity: Severity::High,
+            event_types: vec!["tool_call".into()],
+            tools: vec![],
+            command_contains: vec![],
+            file_contains: vec![],
+            text_contains: vec![],
+            command_regex: Some(r"(?i)\b(curl|wget)\b.*https?://".into()),
+            file_regex: None,
+            text_regex: None,
+            mitre_atlas: Some("AML.T0010".into()),
+            mitre_attack: Some("T1048".into()),
+        },
     ]
 }
 

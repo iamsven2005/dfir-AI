@@ -19,10 +19,7 @@ fn temp_root() -> PathBuf {
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_nanos())
         .unwrap_or(0);
-    std::env::temp_dir().join(format!(
-        "dfir-ai-roundtrip-{}-{unique}",
-        std::process::id()
-    ))
+    std::env::temp_dir().join(format!("dfir-ai-roundtrip-{}-{unique}", std::process::id()))
 }
 
 #[test]

@@ -13,10 +13,10 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use base64::{engine::general_purpose::STANDARD as B64, Engine as _};
 use dfir_ai_casepkg::{ArtifactRecord, Builder, CasePkgError};
 use dfir_ai_collector::{self, CollectError, Ingest, Options, Stats};
 use dfir_ai_products::{ManifestEntry, ProductManifest};
-use base64::{engine::general_purpose::STANDARD as B64, Engine as _};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use thiserror::Error;

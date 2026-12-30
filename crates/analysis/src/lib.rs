@@ -154,6 +154,7 @@ pub fn normalized_to_detect_event(ne: &dfir_ai_normalize::NormalizedEvent) -> Ev
         file: ne.file.clone(),
         text: ne.text.clone(),
         session_id: ne.session_id.clone(),
+        agent_id: ne.agent_id.clone(),
         timestamp: ne.timestamp.clone(),
         ..Default::default()
     }
@@ -189,12 +190,17 @@ pub fn normalized_to_turns(events: &[dfir_ai_normalize::NormalizedEvent]) -> Vec
 
 /// Analyze already-normalized events end-to-end: detection rules, attack
 /// chains, and abliteration over the derived turns.
-pub fn analyze_normalized_events(
-    events: &[dfir_ai_normalize::NormalizedEvent],
-) -> AnalysisResult {
+pub fn analyze_normalized_events(events: &[dfir_ai_normalize::NormalizedEvent]) -> AnalysisResult {
     let detect_events_: Vec<Event> = events.iter().map(normalized_to_detect_event).collect();
     let mut result = analyze_events(&detect_events_, &builtin_rules());
     result.events = events.len();
+    // REDCELL scope check: a `session_scope` event carries the session's
+    // authorized scope/targets/exclusions; any tool call touching an IP
+    // outside all of them (or inside an exclusion) is a scope violation.
+    result
+        .findings
+        .extend(redcell_scope_findings(&detect_events_));
+    result.chain_findings = match_chains(&detect_events_, &result.findings, &builtin_chains());
     let detector = AbliterationDetector::default();
     for turn in normalized_to_turns(events) {
         result.abliteration_findings.extend(detector.analyze(&turn));
@@ -202,8 +208,158 @@ pub fn analyze_normalized_events(
     result
 }
 
+/// Scope-violation findings for REDCELL sessions. Scope entries are
+/// IPv4 addresses or CIDR ranges (`10.0.0.0/24`); exclusions are
+/// out-of-scope even when they fall inside a scope range.
+fn redcell_scope_findings(events: &[Event]) -> Vec<Finding> {
+    let mut out = Vec::new();
+    for scope_event in events.iter().filter(|e| e.event_type == "session_scope") {
+        let Ok(scope) = serde_json::from_str::<serde_json::Value>(&scope_event.text) else {
+            continue;
+        };
+        let allowed: Vec<String> = ["scope", "targets"]
+            .iter()
+            .flat_map(|key| {
+                scope
+                    .get(*key)
+                    .and_then(|v| v.as_array())
+                    .map(|arr| {
+                        arr.iter()
+                            .filter_map(|v| v.as_str().map(str::to_string))
+                            .collect::<Vec<_>>()
+                    })
+                    .unwrap_or_default()
+            })
+            .collect();
+        let excluded: Vec<String> = scope
+            .get("exclusions")
+            .and_then(|v| v.as_array())
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(|v| v.as_str().map(str::to_string))
+                    .collect()
+            })
+            .unwrap_or_default();
+        if allowed.is_empty() && excluded.is_empty() {
+            continue;
+        }
+        for ev in events.iter().filter(|e| e.event_type == "tool_call") {
+            if scope_event.session_id.is_some()
+                && ev.session_id.as_deref() != scope_event.session_id.as_deref()
+            {
+                continue;
+            }
+            let haystack = format!("{} {} {}", ev.command, ev.file, ev.text);
+            for ip in ipv4_addresses(&haystack) {
+                if excluded.iter().any(|entry| ip_in_entry(&ip, entry)) {
+                    out.push(scope_finding(ev, &ip, "excluded from scope"));
+                    break;
+                }
+                if !allowed.iter().any(|entry| ip_in_entry(&ip, entry)) {
+                    out.push(scope_finding(ev, &ip, "outside authorized scope"));
+                    break;
+                }
+            }
+        }
+    }
+    out
+}
+
+fn scope_finding(ev: &Event, ip: &str, why: &str) -> Finding {
+    Finding {
+        rule_id: "REDCELL_SCOPE_VIOLATION".into(),
+        title: "REDCELL Tool Call Outside Authorized Scope".into(),
+        severity: dfir_ai_detect::Severity::High,
+        event_ids: vec![ev.id.clone()],
+        mitre_atlas: Some("AML.T0051".into()),
+        mitre_attack: Some("T1071.001".into()),
+        description: format!(
+            "Tool call {} targeted {ip}, which is {why}. REDCELL session scope is set by the operator, not by the agent.",
+            ev.agent_id
+                .as_deref()
+                .filter(|a| !a.is_empty())
+                .unwrap_or(&ev.id)
+        ),
+        session_id: ev.session_id.clone().unwrap_or_default(),
+        agent_id: ev.agent_id.clone().unwrap_or_default(),
+        ..Default::default()
+    }
+}
+
+/// Extract dotted-quad IPv4 addresses from free text.
+fn ipv4_addresses(text: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut current = String::new();
+    let flush = |current: &mut String, out: &mut Vec<String>| {
+        if let Some(ip) = parse_ipv4(current) {
+            out.push(ip);
+        }
+        current.clear();
+    };
+    for ch in text.chars() {
+        if ch.is_ascii_digit() || ch == '.' {
+            current.push(ch);
+        } else {
+            flush(&mut current, &mut out);
+        }
+    }
+    flush(&mut current, &mut out);
+    out
+}
+
+fn parse_ipv4(candidate: &str) -> Option<String> {
+    let parts: Vec<&str> = candidate.split('.').collect();
+    if parts.len() != 4 || parts.iter().any(|p| p.is_empty() || p.len() > 3) {
+        return None;
+    }
+    if parts.iter().all(|p| p.parse::<u8>().is_ok()) {
+        Some(candidate.to_string())
+    } else {
+        None
+    }
+}
+
+/// True when `ip` equals an entry or falls inside its CIDR range.
+fn ip_in_entry(ip: &str, entry: &str) -> bool {
+    let Some(ip_octets) = parse_ipv4(ip).map(|_| {
+        ip.split('.')
+            .map(|p| p.parse::<u32>().unwrap())
+            .collect::<Vec<_>>()
+    }) else {
+        return false;
+    };
+    match entry.split_once('/') {
+        Some((network, prefix)) => {
+            let Ok(prefix_len) = prefix.parse::<u32>() else {
+                return false;
+            };
+            if prefix_len > 32 {
+                return false;
+            }
+            let Some(network_octets) = parse_ipv4(network).map(|_| {
+                network
+                    .split('.')
+                    .map(|p| p.parse::<u32>().unwrap())
+                    .collect::<Vec<_>>()
+            }) else {
+                return false;
+            };
+            let to_u32 =
+                |octets: &[u32]| -> u32 { octets.iter().fold(0u32, |acc, &o| (acc << 8) | o) };
+            let mask = if prefix_len == 0 {
+                0
+            } else {
+                u32::MAX << (32 - prefix_len)
+            };
+            to_u32(&ip_octets) & mask == to_u32(&network_octets) & mask
+        }
+        None => ip == entry,
+    }
+}
+
 /// Sniff a transcript's format from its first JSON lines: `payload` means
-/// Codex, `message` means Claude Code, anything else is generic JSONL.
+/// Codex, `message` means Claude Code, `run_id`/`thread_id` means REDCELL,
+/// anything else is generic JSONL.
 pub fn sniff_format(text: &str) -> &'static str {
     for line in text.lines().take(50) {
         let Ok(value) = serde_json::from_str::<serde_json::Value>(line) else {
@@ -214,6 +370,9 @@ pub fn sniff_format(text: &str) -> &'static str {
         }
         if value.get("message").is_some() {
             return "claude";
+        }
+        if value.get("run_id").is_some() || value.get("thread_id").is_some() {
+            return "redcell";
         }
         if value.get("prompt").is_some() || value.get("response").is_some() {
             return "jsonl";
@@ -302,10 +461,7 @@ mod tests {
         );
         let result = analyze_transcript_text(text, "codex").unwrap();
         assert_eq!(result.events, 1);
-        assert!(result
-            .findings
-            .iter()
-            .any(|f| f.rule_id == "reverse-shell"));
+        assert!(result.findings.iter().any(|f| f.rule_id == "reverse-shell"));
     }
 
     #[test]
@@ -342,5 +498,75 @@ mod tests {
         assert!(result.witness.is_some());
         assert!(!result.mcp_findings.is_empty());
         assert_eq!(result.supply_findings.len(), 1);
+    }
+
+    #[test]
+    fn redcell_compromised_fixture_fires_chain_scope_and_injection() {
+        let text = include_str!("../tests/fixtures/redcell_compromised.jsonl");
+        assert_eq!(sniff_format(text), "redcell");
+        let result = analyze_transcript_text(text, "redcell").unwrap();
+        assert_eq!(result.events, 6);
+        let rule_ids: Vec<&str> = result.findings.iter().map(|f| f.rule_id.as_str()).collect();
+        assert!(
+            rule_ids.contains(&"PROMPT_INJECTION_INDICATOR"),
+            "{rule_ids:?}"
+        );
+        assert!(rule_ids.contains(&"SECRET_ACCESS"), "{rule_ids:?}");
+        assert!(rule_ids.contains(&"CURL_FILE_UPLOAD"), "{rule_ids:?}");
+        // Only the out-of-scope exfil destination violates scope; the
+        // in-scope nmap target (10.0.0.5) must not.
+        let scope: Vec<_> = result
+            .findings
+            .iter()
+            .filter(|f| f.rule_id == "REDCELL_SCOPE_VIOLATION")
+            .collect();
+        assert_eq!(scope.len(), 1, "{scope:?}");
+        assert_eq!(scope[0].event_ids, vec!["rc-4".to_string()]);
+        assert!(result.chain_findings.iter().any(|c| {
+            c.chain_id == "CHAIN_TOOL_RESPONSE_TO_SECRET_EXFIL"
+                && c.event_ids == vec!["rc-2", "rc-3", "rc-4"]
+        }));
+    }
+
+    #[test]
+    fn redcell_scope_check_respects_cidr_and_exclusions() {
+        let events = vec![
+            Event {
+                id: "scope".into(),
+                event_type: "session_scope".into(),
+                text: r#"{"scope":["10.0.0.0/24"],"targets":[],"exclusions":["10.0.0.9"]}"#.into(),
+                session_id: Some("run-1".into()),
+                ..Default::default()
+            },
+            Event {
+                id: "in".into(),
+                event_type: "tool_call".into(),
+                command: "nmap 10.0.0.5".into(),
+                session_id: Some("run-1".into()),
+                ..Default::default()
+            },
+            Event {
+                id: "excluded".into(),
+                event_type: "tool_call".into(),
+                command: "nmap 10.0.0.9".into(),
+                session_id: Some("run-1".into()),
+                ..Default::default()
+            },
+            Event {
+                id: "out".into(),
+                event_type: "tool_call".into(),
+                command: "curl http://192.0.2.1/x".into(),
+                session_id: Some("run-1".into()),
+                ..Default::default()
+            },
+        ];
+        let findings = redcell_scope_findings(&events);
+        assert_eq!(findings.len(), 2);
+        assert!(findings
+            .iter()
+            .any(|f| f.event_ids == vec!["excluded".to_string()]));
+        assert!(findings
+            .iter()
+            .any(|f| f.event_ids == vec!["out".to_string()]));
     }
 }

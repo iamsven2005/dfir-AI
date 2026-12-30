@@ -2153,16 +2153,10 @@ mod tests {
                 e.tool = Some("Task".into());
                 e.tool_call_id = Some("toolu_task".into());
             }),
-            ev(
-                "e3",
-                dfir_ai_schema::EVENT_AGENT_SPAWN,
-                "main:S1",
-                5,
-                |e| {
-                    e.tool_call_id = Some("toolu_task".into());
-                    e.task_id = Some("sub1".into());
-                },
-            ),
+            ev("e3", dfir_ai_schema::EVENT_AGENT_SPAWN, "main:S1", 5, |e| {
+                e.tool_call_id = Some("toolu_task".into());
+                e.task_id = Some("sub1".into());
+            }),
             ev("e4", dfir_ai_schema::EVENT_TOOL_CALL, "sub1", 10, |e| {
                 e.tool = Some("Bash".into());
                 e.tool_call_id = Some("toolu_b1".into());

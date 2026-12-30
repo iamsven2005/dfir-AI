@@ -878,8 +878,7 @@ fn confidence(chain: &[Step]) -> String {
         };
         let independent = s.refs.iter().any(|r| !r.telemetry.is_empty())
             || s.basis.as_deref().is_some_and(|b| {
-                b.starts_with(dfir_ai_lineage::BASIS_OUTCOME_WITNESS)
-                    || b.contains("host witness:")
+                b.starts_with(dfir_ai_lineage::BASIS_OUTCOME_WITNESS) || b.contains("host witness:")
             });
         if !independent {
             continue;

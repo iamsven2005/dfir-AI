@@ -42,9 +42,7 @@ pub fn append_event(
     Ok(())
 }
 
-pub fn verify_journal(
-    journal_path: &Path,
-) -> Result<dfir_ai_hashchain::ChainState, MonitorError> {
+pub fn verify_journal(journal_path: &Path) -> Result<dfir_ai_hashchain::ChainState, MonitorError> {
     Ok(verify_chain(journal_path)?)
 }
 

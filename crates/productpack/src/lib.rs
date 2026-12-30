@@ -325,8 +325,7 @@ pub fn activate(
 
 /// Bind one validated pack into the running process.
 pub fn register(p: &Pack) -> Result<(), String> {
-    dfir_ai_products::register(p.product.clone(), p.manifest.clone())
-        .map_err(|e| e.to_string())?;
+    dfir_ai_products::register(p.product.clone(), p.manifest.clone()).map_err(|e| e.to_string())?;
     dfir_ai_genericchat::register(ProductConfig {
         rule_prefix: p.parser.rule_prefix.clone(),
         product: p.product.id.clone(),

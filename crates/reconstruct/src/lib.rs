@@ -2325,11 +2325,9 @@ pub fn LoadCase(label: &str, pkg: &Path) -> Result<CaseInput, String> {
 }
 
 fn stored_lineage(pkg: &Path) -> Option<Graph> {
-    let data = dfir_ai_overlay::read_file(
-        &pkg.join("normalized")
-            .join(dfir_ai_analysis::LINEAGE_FILE),
-    )
-    .ok()?;
+    let data =
+        dfir_ai_overlay::read_file(&pkg.join("normalized").join(dfir_ai_analysis::LINEAGE_FILE))
+            .ok()?;
     let g: Graph = serde_json::from_slice(&data).ok()?;
     if g.schema == dfir_ai_lineage::SCHEMA {
         Some(g)

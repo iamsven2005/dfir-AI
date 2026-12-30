@@ -248,10 +248,7 @@ pub fn stale_reason(pkg: &Path) -> String {
     };
     if meta.analysis_fingerprint.is_empty() {
         if !meta.dfir_ai_version.is_empty() {
-            return format!(
-                "analysis was produced by dfir-ai {}",
-                meta.dfir_ai_version
-            );
+            return format!("analysis was produced by dfir-ai {}", meta.dfir_ai_version);
         }
         return "analysis metadata carries no fingerprint".into();
     }

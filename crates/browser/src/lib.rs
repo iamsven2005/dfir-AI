@@ -1532,8 +1532,7 @@ struct Db {
 fn open_db(data: &[u8], wal: &[u8]) -> Option<Db> {
     static COUNTER: AtomicU64 = AtomicU64::new(0);
     let unique = COUNTER.fetch_add(1, Ordering::Relaxed);
-    let dir =
-        std::env::temp_dir().join(format!("dfir-ai-browser-{}-{unique}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("dfir-ai-browser-{}-{unique}", std::process::id()));
     std::fs::create_dir_all(&dir).ok()?;
     let db_path = dir.join("db.sqlite");
     std::fs::write(&db_path, data).ok()?;
@@ -1951,19 +1950,15 @@ mod tests {
 
     #[test]
     fn parse_package_roundtrip() {
-        let root =
-            std::env::temp_dir().join(format!("dfir-ai-browser-pkg-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("dfir-ai-browser-pkg-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).unwrap();
         let src = root.join("History");
         std::fs::write(&src, chrome_db()).unwrap();
         let pkg = root.join("browser.dfirai");
-        let mut b = dfir_ai_casepkg::Builder::new(
-            &pkg,
-            "BROWSER-T1",
-            dfir_ai_casepkg::CaseInfo::default(),
-        )
-        .unwrap();
+        let mut b =
+            dfir_ai_casepkg::Builder::new(&pkg, "BROWSER-T1", dfir_ai_casepkg::CaseInfo::default())
+                .unwrap();
         b.ingest_file(
             &src,
             ArtifactRecord {

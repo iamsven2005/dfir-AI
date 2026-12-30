@@ -285,10 +285,7 @@ pub fn uuid_v5(namespace: &str, name: &str) -> String {
 }
 
 pub fn stix_tool_identity() -> String {
-    format!(
-        "identity--{}",
-        uuid_v5(STIX_NAMESPACE, "identity|dfir-ai")
-    )
+    format!("identity--{}", uuid_v5(STIX_NAMESPACE, "identity|dfir-ai"))
 }
 
 fn sdo_id(typ: &str, case_id: &str, parts: &[&str]) -> String {

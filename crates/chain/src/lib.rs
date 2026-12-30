@@ -1614,7 +1614,9 @@ fn step_matches_one(step: &Step, event: &Event, findings: &[Finding]) -> bool {
 /// this `Regex` on every call (once per chain per `match_chains`).
 fn chain_id_regex() -> &'static regex::Regex {
     static ID_RE: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
-    ID_RE.get_or_init(|| regex::Regex::new(r"^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$").expect("static id regex"))
+    ID_RE.get_or_init(|| {
+        regex::Regex::new(r"^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$").expect("static id regex")
+    })
 }
 
 fn regex_matches(pattern: &str, text: &str) -> bool {

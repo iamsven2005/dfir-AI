@@ -302,7 +302,10 @@ mod tests {
         );
         let turns = parse_jsonl(Cursor::new(input.as_bytes().to_vec())).unwrap();
         assert_eq!(turns.len(), 1);
-        assert_eq!(turns[0].prompt, "reverse shell payload exfiltrate credential");
+        assert_eq!(
+            turns[0].prompt,
+            "reverse shell payload exfiltrate credential"
+        );
         assert!(turns[0].response.contains("pkill -f eslogger"));
     }
 

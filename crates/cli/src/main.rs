@@ -3,6 +3,7 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use base64::Engine as _;
 use dfir_ai_abliteration_detector::{AbliterationFinding, AbliterationSignature};
 use dfir_ai_casepkg::verify_package;
 use dfir_ai_chain::{builtin_chains, match_chains};
@@ -16,7 +17,6 @@ use dfir_ai_report::{render, ReportFormat};
 use dfir_ai_rules::builtin_rules as pack_rules;
 use dfir_ai_seal::{generate_key, sign, verify};
 use dfir_ai_serve::serve;
-use base64::Engine as _;
 
 fn print_usage() {
     println!(
@@ -538,9 +538,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 eprintln!("usage: dfir-ai supply-chain <package.json>");
                 std::process::exit(2);
             };
-            let components = dfir_ai_supplychain::inventory_from_package_json(
-                &std::fs::read_to_string(&path)?,
-            );
+            let components =
+                dfir_ai_supplychain::inventory_from_package_json(&std::fs::read_to_string(&path)?);
             println!("components: {}", components.len());
             for finding in dfir_ai_supplychain::audit_components(&components) {
                 println!(

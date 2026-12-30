@@ -571,10 +571,9 @@ fn read_tcc(store: &Store, a: &ArtifactRecord, wal_art: Option<&ArtifactRecord>,
             return;
         }
     };
-    let col =
-        |row: &[dfir_ai_sqlitero::Value], name: &str| -> Option<dfir_ai_sqlitero::Value> {
-            table.index(name).and_then(|i| row.get(i).cloned())
-        };
+    let col = |row: &[dfir_ai_sqlitero::Value], name: &str| -> Option<dfir_ai_sqlitero::Value> {
+        table.index(name).and_then(|i| row.get(i).cloned())
+    };
     let auth_col = if table.index("auth_value").is_some() {
         "auth_value"
     } else {
@@ -924,12 +923,8 @@ mod tests {
     fn temp_root(tag: &str) -> PathBuf {
         static COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
         let n = COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        let dir = std::env::temp_dir().join(format!(
-            "dfir-ai-mac-{}-{}-{}",
-            tag,
-            std::process::id(),
-            n
-        ));
+        let dir =
+            std::env::temp_dir().join(format!("dfir-ai-mac-{}-{}-{}", tag, std::process::id(), n));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         dir

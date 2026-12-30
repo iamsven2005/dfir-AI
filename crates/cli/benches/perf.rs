@@ -29,20 +29,18 @@
 use std::io::Cursor;
 use std::path::PathBuf;
 
+use criterion::{black_box, criterion_group, criterion_main, Criterion};
 use dfir_ai_abliteration_detector::parse_jsonl;
 use dfir_ai_analysis::analyze_full;
 use dfir_ai_collector::collect_file;
 use dfir_ai_detect::{builtin_rules, Event};
-use criterion::{black_box, criterion_group, criterion_main, Criterion};
 
 /// Deterministic ~1 MiB payload for `collect_file`. Written once in setup
 /// and reused for every iteration so the benchmark measures hashing/IO,
 /// not file creation.
 fn write_bench_file() -> PathBuf {
-    let path = std::env::temp_dir().join(format!(
-        "dfir-ai-bench-{}-collect.bin",
-        std::process::id()
-    ));
+    let path =
+        std::env::temp_dir().join(format!("dfir-ai-bench-{}-collect.bin", std::process::id()));
     let mut data = Vec::with_capacity(1 << 20);
     let chunk: &[u8] = b"dfir-ai bench payload line\n";
     while data.len() < (1 << 20) {

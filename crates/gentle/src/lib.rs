@@ -685,8 +685,7 @@ mod tests {
     }
     #[test]
     fn pace_stops_at_disk_floor() {
-        let dir =
-            std::env::temp_dir().join(format!("dfir-ai-gentle-floor-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfir-ai-gentle-floor-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let free = free_bytes(dir.to_str().unwrap()).unwrap();
         let g = Governor::new(GovernorOptions {

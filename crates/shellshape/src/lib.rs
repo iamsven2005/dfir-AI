@@ -1017,9 +1017,7 @@ mod tests {
         assert!(is_scratch_path("/home/u/proj/dist"));
         assert!(is_scratch_path("/home/u/proj/build"));
         assert!(!is_scratch_path("/home/u/.claude.json"));
-        assert!(self_referential_path(
-            "/home/u/dfir-AI/internal/rules/x.go"
-        ));
+        assert!(self_referential_path("/home/u/dfir-AI/internal/rules/x.go"));
         assert!(self_referential_path("/home/u/proj/testdata/fixture"));
         assert!(self_referential_path("/home/u/proj/foo_test.go"));
         assert!(!self_referential_path("/home/u/.aws/credentials"));

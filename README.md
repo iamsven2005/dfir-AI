@@ -69,6 +69,17 @@ dfir-ai rules list
 `dfir-ai help` prints the full command list; see
 [docs/cli-reference.md](docs/cli-reference.md) for every subcommand.
 
+## REDCELL integration
+
+REDCELL (`martian56/redcell`) runs are ingested as a first-class
+transcript format (`redcell`): export a run with
+`tools/redcell_export.py` (Postgres `events` / `sessions` /
+LangGraph checkpoints), then analyze it with `dfir-ai analyze`.
+Detection covers prompt injection in tool results, credential reads,
+curl/wget exfiltration, and a scope check that flags tool calls
+outside the operator-set session scope. See
+[docs/redcell-integration.md](docs/redcell-integration.md).
+
 ## Architecture overview
 
 89 crates in a Cargo workspace, grouped by function:
