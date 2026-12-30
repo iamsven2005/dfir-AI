@@ -1,5 +1,38 @@
 # dfir-AI Rust Rewrite — Release Checklist
 
+## v0.2.2 (unreleased — REDCELL integration)
+
+REDCELL agent transcript parsing and scope-violation detection
+(commits `6a26cca`, `9df2e26` on `main`):
+
+- **New**: REDCELL LangGraph transcript parser — `parse_redcell_lines`
+  (`crates/normalize/src/lib.rs:662`) expands LangGraph checkpoint rows
+  into one event per message; flat rows go through `parse_redcell_line`.
+  Session headers carry the operator-defined `scope` / `targets` /
+  `exclusions` as a `session_scope` event.
+- **New**: Scope-violation detection (`crates/analysis/src/lib.rs:214`,
+  `redcell_scope_findings`) — CIDR-aware IP checking of tool calls
+  against the session's authorized scope/targets/exclusions; an IP
+  inside an exclusion is a violation even when inside a scope range.
+- **New**: 3 built-in detection rules in `crates/detect/src/lib.rs` —
+  `PROMPT_INJECTION_INDICATOR`, `SECRET_ACCESS`, `CURL_FILE_UPLOAD`.
+- **Tools**: `tools/redcell_export.py` — exports REDCELL runs from
+  Postgres (`sessions` / `events`, plus LangGraph checkpoints with
+  `--checkpoints`) to REDCELL JSONL for `dfir-ai analyze --format redcell`.
+- **Fix**: parallel-test flake in `crates/codexdb` — temp DB paths now
+  use an `AtomicU64` counter (`crates/codexdb/src/lib.rs:756`).
+
+Evidence: local `cargo test --workspace` green (178 suites, per session
+record). CI run 52761110758 (head `9df2e26`): ubuntu-latest ✅ and
+windows-latest ✅; macos-latest attempt 3 cancelled after 15 min with
+no runner assigned (`runner_id: 0`, no steps) — GitHub runner-queue
+saturation, not a code failure (same pattern as v0.2.1). Re-run:
+`gh run rerun 52761110758 --job 163348330605`.
+
+Pending before tagging: version bump 0.2.1 → 0.2.2 in all 89 crate
+`Cargo.toml` files and `crates/version/src/lib.rs` (still `0.2.1`), and a
+green macOS re-run.
+
 ## v0.2.1 (2026-12-30)
 
 Native endpoint readers added to `crates/endpoint/src/lib.rs` (no new
