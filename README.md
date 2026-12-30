@@ -111,6 +111,13 @@ See [docs/architecture.md](docs/architecture.md) for details.
 
 ## Status
 
+- **v0.2.2** — REDCELL agent transcript parsing (`parse_redcell_lines`,
+  LangGraph checkpoint expansion) and CIDR-aware scope-violation
+  detection, plus 3 detection rules (`PROMPT_INJECTION_INDICATOR`,
+  `SECRET_ACCESS`, `CURL_FILE_UPLOAD`) and `tools/redcell_export.py`.
+  Release run 52794753928 (tag `v0.2.2`, commit `9b13009`): all 3
+  platform builds + release job green; `sha256sum -c` all OK; cosign
+  keyless OIDC `verify-blob` Verified OK for all 3 binaries.
 - **v0.2.1** — native endpoint readers for evtx, pcap/pcapng, k8s audit,
   M365 UAL, Plaso (psort JSON-line + l2t CSV), and Tetragon (eBPF JSON),
   ported from the Go reference into `crates/endpoint` (Binary XML parser

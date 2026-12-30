@@ -1,6 +1,6 @@
 # dfir-AI Rust Rewrite — Release Checklist
 
-## v0.2.2 (unreleased — REDCELL integration)
+## v0.2.2 (2026-12-31)
 
 REDCELL agent transcript parsing and scope-violation detection
 (commits `6a26cca`, `9df2e26` on `main`):
@@ -22,16 +22,18 @@ REDCELL agent transcript parsing and scope-violation detection
 - **Fix**: parallel-test flake in `crates/codexdb` — temp DB paths now
   use an `AtomicU64` counter (`crates/codexdb/src/lib.rs:756`).
 
-Evidence: local `cargo test --workspace` green (178 suites, per session
-record). CI run 52761110758 (head `9df2e26`): ubuntu-latest ✅ and
-windows-latest ✅; macos-latest attempt 3 cancelled after 15 min with
-no runner assigned (`runner_id: 0`, no steps) — GitHub runner-queue
-saturation, not a code failure (same pattern as v0.2.1). Re-run:
-`gh run rerun 52761110758 --job 163348330605`.
-
-Pending before tagging: version bump 0.2.1 → 0.2.2 in all 89 crate
-`Cargo.toml` files and `crates/version/src/lib.rs` (still `0.2.1`), and a
-green macOS re-run.
+Evidence: local gates on bumped commit `9b13009` — `cargo fmt --check`
+clean, `cargo clippy --workspace --all-targets -- -D warnings` clean,
+`cargo test --workspace` 178 suites ok (two consecutive green runs;
+one transient failure in the first run, not reproduced), `dfir-ai
+--version` → `dfir-ai 0.2.2 (dfirai format rust-0.1)`. CI run
+52782726845 (head `9b13009`): ubuntu ✅, windows ✅, macos ✅ (rerun 2 of
+3; attempts 1–2 cancelled queued with `runner_id: 0`, zero steps).
+Release run 52794753928 (tag `v0.2.2`): all 4 jobs success. Downloaded
+all 10 assets; `sha256sum -c SHA256SUMS.txt` all OK; cosign 3.1.7
+`verify-blob` Verified OK for all 3 binaries (identity
+`github.com/iamsven2005/dfir-AI`, OIDC issuer
+`https://token.actions.githubusercontent.com`).
 
 ## v0.2.1 (2026-12-30)
 
