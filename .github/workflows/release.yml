@@ -104,6 +104,18 @@ jobs:
               "${bin}"
           done
 
+      # The action's overwrite path deletes then re-uploads each asset;
+      # on re-runs the delete races a stale asset list and 404s, failing
+      # the job even though every asset is present. Clear assets first
+      # and let the action upload fresh.
+      - name: Clear existing release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for id in $(gh release view "${{ github.ref_name }}" --json assets --jq '.assets[].id' 2>/dev/null || true); do
+            gh release delete-asset "$id" --yes || true
+          done
+
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
@@ -113,3 +125,4 @@ jobs:
             dist/*.sig
             dist/*.bundle
           generate_release_notes: true
+          overwrite_files: false
