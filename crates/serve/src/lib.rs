@@ -1021,9 +1021,189 @@ fn sanitize_json(v: Value) -> Value {
 }
 
 fn ui_html() -> String {
-    "<!doctype html><html><head><meta charset=\"utf-8\"><title>dfir-AI</title></head>\
-     <body><h1>dfir-AI case explorer</h1><p>Read-only, loopback-only. API: /api/case, /api/events, /api/findings, /api/proof, /api/lineage, /api/compare, /api/coverage.</p></body></html>"
-        .to_string()
+    r##"<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dfir-AI case explorer</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:1rem;max-width:1100px}
+header{border-bottom:1px solid #ccc;padding-bottom:.5rem;margin-bottom:1rem}
+nav button{margin-right:.25rem}
+table{border-collapse:collapse;width:100%}
+th,td{border:1px solid #ccc;padding:.3rem .5rem;text-align:left;vertical-align:top}
+td{font-size:.9rem;word-break:break-word}
+pre{background:#f4f4f4;padding:.5rem;overflow:auto}
+.hidden{display:none}
+.badge{border:1px solid #888;border-radius:4px;padding:0 .3rem;margin-right:.25rem}
+</style>
+</head>
+<body>
+<header>
+<h1>dfir-AI case explorer</h1>
+<p id="summary">Loading case…</p>
+</header>
+<nav>
+<button data-tab="events">Events</button>
+<button data-tab="findings">Findings</button>
+<button data-tab="verify">Verify</button>
+</nav>
+<section id="tab-events">
+<label>Search <input id="q" type="search" placeholder="command, tool, file…"></label>
+<label>Type <select id="type-filter"><option value="">(all)</option></select></label>
+<button id="prev">Prev</button> <button id="next">Next</button>
+<p id="events-status"></p>
+<table id="events-table">
+<thead><tr><th>Timestamp</th><th>Type</th><th>Tool</th><th>Command / summary</th><th>Session</th><th>Agent</th></tr></thead>
+<tbody id="events-body"></tbody>
+</table>
+<pre id="event-detail" class="hidden"></pre>
+</section>
+<section id="tab-findings" class="hidden">
+<p id="findings-status"></p>
+<table>
+<thead><tr><th>Severity</th><th>Rule</th><th>Title</th><th>Description</th><th>Evidence</th></tr></thead>
+<tbody id="findings-body"></tbody>
+</table>
+</section>
+<section id="tab-verify" class="hidden">
+<pre id="verify-detail">Loading…</pre>
+</section>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const PAGE = 50;
+let offset = 0;
+
+function el(tag, text) {
+  const node = document.createElement(tag);
+  if (text !== undefined && text !== null) node.textContent = String(text);
+  return node;
+}
+async function getJson(path) {
+  const res = await fetch(path);
+  if (!res.ok) throw new Error(path + " -> " + res.status);
+  return res.json();
+}
+function showTab(name) {
+  for (const t of ["events", "findings", "verify"]) {
+    $("tab-" + t).classList.toggle("hidden", t !== name);
+  }
+  if (name === "findings") loadFindings();
+  if (name === "verify") loadVerify();
+}
+document.querySelectorAll("nav button").forEach((b) => {
+  b.addEventListener("click", () => showTab(b.dataset.tab));
+});
+
+async function loadCase() {
+  try {
+    const c = await getJson("/api/case");
+    const m = c.manifest || {};
+    const parts = [];
+    parts.push("case: " + (m.case_id || "?"));
+    parts.push("host: " + (m.host || "?"));
+    parts.push("events: " + c.events);
+    parts.push("findings: " + c.findings);
+    parts.push("sessions: " + c.sessions);
+    parts.push("agents: " + c.agents);
+    if (c.first) parts.push("first: " + c.first);
+    if (c.last) parts.push("last: " + c.last);
+    $("summary").textContent = parts.join(" · ");
+    const sel = $("type-filter");
+    for (const t of Object.keys(c.types || {}).sort()) {
+      const opt = el("option", t);
+      opt.value = t;
+      sel.appendChild(opt);
+    }
+  } catch (e) {
+    $("summary").textContent = "Failed to load /api/case: " + e.message;
+  }
+}
+
+async function loadEvents() {
+  const params = new URLSearchParams({ offset: String(offset), limit: String(PAGE) });
+  const q = $("q").value.trim();
+  if (q) params.set("q", q);
+  const type = $("type-filter").value;
+  if (type) params.set("type", type);
+  try {
+    const data = await getJson("/api/events?" + params.toString());
+    const tbody = $("events-body");
+    tbody.textContent = "";
+    for (const e of data.items || []) {
+      const tr = document.createElement("tr");
+      tr.appendChild(el("td", e.ts || ""));
+      tr.appendChild(el("td", e.type || ""));
+      tr.appendChild(el("td", e.tool || ""));
+      tr.appendChild(el("td", e.what || ""));
+      tr.appendChild(el("td", e.session || ""));
+      tr.appendChild(el("td", e.agent || ""));
+      tr.addEventListener("click", () => showEvent(e.id));
+      tbody.appendChild(tr);
+    }
+    $("events-status").textContent =
+      "Showing " + (data.items || []).length + " of " + data.total + " events (offset " + data.offset + ")";
+    $("prev").disabled = offset <= 0;
+    $("next").disabled = offset + PAGE >= data.total;
+  } catch (e) {
+    $("events-status").textContent = "Failed to load events: " + e.message;
+  }
+}
+
+async function showEvent(id) {
+  if (!id) return;
+  try {
+    const e = await getJson("/api/event/" + encodeURIComponent(id));
+    const pre = $("event-detail");
+    pre.textContent = JSON.stringify(e, null, 2);
+    pre.classList.remove("hidden");
+  } catch (err) {
+    $("event-detail").textContent = "Failed to load event: " + err.message;
+    $("event-detail").classList.remove("hidden");
+  }
+}
+
+async function loadFindings() {
+  try {
+    const data = await getJson("/api/findings");
+    const tbody = $("findings-body");
+    tbody.textContent = "";
+    for (const f of data.items || []) {
+      const tr = document.createElement("tr");
+      tr.appendChild(el("td", f.severity || ""));
+      tr.appendChild(el("td", f.rule_id || ""));
+      tr.appendChild(el("td", f.title || ""));
+      tr.appendChild(el("td", f.description || ""));
+      tr.appendChild(el("td", (f.evidence_refs || []).join(", ")));
+      tbody.appendChild(tr);
+    }
+    $("findings-status").textContent = data.total + " findings";
+  } catch (e) {
+    $("findings-status").textContent = "Failed to load findings: " + e.message;
+  }
+}
+
+async function loadVerify() {
+  try {
+    const data = await getJson("/api/verify");
+    $("verify-detail").textContent = JSON.stringify(data, null, 2);
+  } catch (e) {
+    $("verify-detail").textContent = "Failed to load verify: " + e.message;
+  }
+}
+
+$("q").addEventListener("input", () => { offset = 0; loadEvents(); });
+$("type-filter").addEventListener("change", () => { offset = 0; loadEvents(); });
+$("prev").addEventListener("click", () => { offset = Math.max(0, offset - PAGE); loadEvents(); });
+$("next").addEventListener("click", () => { offset += PAGE; loadEvents(); });
+
+loadCase();
+loadEvents();
+</script>
+</body>
+</html>"##.to_string()
 }
 
 fn read_request(stream: &mut TcpStream) -> Result<Option<Request>, ServeError> {
@@ -1329,6 +1509,30 @@ mod tests {
         let text = String::from_utf8_lossy(&buf);
         assert!(text.contains("HTTP/1.1 200"));
         assert!(text.contains("\"events\":2"));
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn ui_page_fetches_case_events_findings() {
+        let dir = make_pkg("ui");
+        let server = Server::load(&dir, Options::default()).unwrap();
+        let h = server.handler();
+        let page = h(&req("/"));
+        assert_eq!(page.status, 200);
+        let body = String::from_utf8_lossy(&page.body);
+        assert!(body.contains("dfir-AI case explorer"));
+        assert!(body.contains("/api/case"));
+        assert!(body.contains("/api/events"));
+        assert!(body.contains("/api/findings"));
+        assert!(body.contains("/api/verify"));
+        assert!(body.contains("fetch("));
+        // CSP must allow the inline script and same-origin fetches.
+        let csp = page
+            .headers
+            .get("Content-Security-Policy")
+            .expect("CSP header");
+        assert!(csp.contains("script-src 'self' 'unsafe-inline'"));
+        assert!(csp.contains("connect-src 'self'"));
         let _ = fs::remove_dir_all(&dir);
     }
 

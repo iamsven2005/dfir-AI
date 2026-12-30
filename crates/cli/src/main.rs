@@ -16,7 +16,6 @@ use dfir_ai_products::detect_all;
 use dfir_ai_report::{render, ReportFormat};
 use dfir_ai_rules::builtin_rules as pack_rules;
 use dfir_ai_seal::{generate_key, sign, verify};
-use dfir_ai_serve::serve;
 
 fn print_usage() {
     println!(
@@ -349,8 +348,19 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 std::process::exit(2);
             };
             let addr = args.next().unwrap_or_else(|| "127.0.0.1:8080".into());
-            println!("serving {} on {addr}", pkg);
-            serve(Path::new(&pkg), &addr)?;
+            // Accept `host:port` or a bare port; the server binds loopback
+            // only, so the host part is informational.
+            let port: u16 = addr
+                .rsplit_once(':')
+                .map(|(_, p)| p)
+                .unwrap_or(&addr)
+                .parse()
+                .unwrap_or(8080);
+            let server =
+                dfir_ai_serve::Server::load(Path::new(&pkg), dfir_ai_serve::Options::default())?;
+            let (listener, url) = dfir_ai_serve::Server::listen(port)?;
+            println!("serving {} on {url}", pkg);
+            server.serve(listener)?;
         }
         Some("monitor") => {
             let (Some(file), Some(journal)) = (args.next(), args.next()) else {
