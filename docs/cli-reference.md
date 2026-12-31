@@ -329,8 +329,26 @@ Print the volatile-evidence collection order.
 dfir-ai live
 ```
 
-### `monitor <file> <journal>`
-Journal new lines from a file into a hash-chained journal.
+### `monitor --record <paths…> --journal <dir> [--detect] [--alert <sink>…]`
+Tail growing log files, journal captures through the hash-chained
+journal, and (with `--detect`) evaluate parsed endpoint records and
+deliver findings to sinks. See [docs/monitoring.md](monitoring.md).
+
+```sh
+dfir-ai monitor --record /var/log/audit/audit.log --journal ~/.dfir-ai/monitor \
+  --detect --alert alerts.jsonl --once
+```
+
+### `monitor status [--journal <dir>]`
+Report recorder health: per-source state, record counts, auditd
+serial gaps, and problems, from `status.json`.
+
+```sh
+dfir-ai monitor status --journal ~/.dfir-ai/monitor
+```
+
+### `monitor <file> <journal>` (legacy)
+Journal new lines from a file into a hash-chained journal (one-shot).
 
 ```sh
 dfir-ai monitor /var/log/agent.log journal.jsonl

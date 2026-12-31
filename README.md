@@ -111,6 +111,15 @@ See [docs/architecture.md](docs/architecture.md) for details.
 
 ## Status
 
+- **v0.3.0** — live monitoring: `monitor --record <paths…> --journal
+  <dir>` tails auditd/Tetragon logs via the recorder, journals
+  captures through the hash-chained journal, and with `--detect`
+  evaluates parsed records with `detect::Live` + realtime field
+  rules, delivering findings to file/webhook/syslog sinks;
+  `monitor status` reports recorder health. Release run 53015744259
+  (tag `v0.3.0`, commit `7c2cb4f`): all 4 jobs green; `sha256sum -c`
+  all OK; cosign keyless OIDC `verify-blob` Verified OK for all 3
+  binaries. See [docs/monitoring.md](docs/monitoring.md).
 - **v0.2.2** — REDCELL agent transcript parsing (`parse_redcell_lines`,
   LangGraph checkpoint expansion) and CIDR-aware scope-violation
   detection, plus 3 detection rules (`PROMPT_INJECTION_INDICATOR`,

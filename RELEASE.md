@@ -1,5 +1,50 @@
 # dfir-AI Rust Rewrite — Release Checklist
 
+## v0.3.0 (2027-01-01)
+
+Live monitoring: `monitor --record` / `monitor status` wired from the
+already-tested recorder, realtime, journal, endpoint, and detect
+crates (commits `25a5590`, `dfbf0a8` on `main`):
+
+- **New**: `monitor --record <paths…> --journal <dir>` tails inputs
+  via `Recorder` (rotation/truncation handled by `Tailer`, auditd
+  serial gaps tracked by `Source`), journals captures through the
+  hash-chained `dfir_ai_journal::Journal`, and with `--detect`
+  evaluates parsed endpoint records with `detect::Live` plus the
+  realtime field rules, delivering findings to file / webhook / syslog
+  sinks. `monitor status` reads `status.json`. The legacy
+  `monitor <file> <journal>` one-shot is kept as a documented alias.
+- **Fix**: `Tailer::polled` now flushes `RecordTap` batches on every
+  tick (previously only `RecordTap::close`, which nothing called, so
+  `detect_tails` never fired); `tick()` sniffs the format when it is
+  still empty.
+- **Fix**: products registry flake — `loads_twenty_products` raced
+  `register_rejects_embedded_shadow_and_accepts_new` over the
+  process-global registry (21 vs 20); both now hold a shared test
+  lock and reset the registry first.
+
+Evidence: local gates on bumped commit `7c2cb4f` — `cargo fmt`
+clean, `cargo test --workspace` 179 suites / 809 tests passed, 0
+failed (two consecutive green runs), `dfir-ai --version` →
+`dfir-ai 0.3.0 (dfirai format rust-0.1)`. CI run 53014064845 (head
+`dfbf0a8`): ubuntu ✅, windows ✅, macos ✅ (all 6 jobs, macOS first
+attempt). Windows end-to-end: growing auditd file → journal verify
+OK, head `b57b0585…`, `reverse-shell` finding delivered to a file
+sink; second run journaled only new lines (head `6c9b8172…`).
+Linux validation on `n100` (Ubuntu 24.04, kernel 6.8.0-137):
+rustup 1.101 installed (system rustc 1.75 too old for lockfile v4),
+`cargo build -j2 -p dfir-ai-cli` finished in 1m 27s; synthetic
+auditd SYSCALL+EXECVE pairs → `reverse-shell` finding, journal
+verify OK (head `8658bea2…`); single-pass serials 1,2,4 → gaps=1,
+missing_seq=1 (head `4f2466ac…`); in-place truncation handled,
+journal verify OK (head `e07a641b…`). Note: gap accounting resets
+per `--once` invocation (fresh `Source` per run). Release run
+53015744259 (tag `v0.3.0`): all 4 jobs success. Downloaded all 10
+assets; `sha256sum -c SHA256SUMS.txt` all OK; cosign 2.4.3
+`verify-blob` Verified OK for all 3 binaries (identity
+`github.com/iamsven2005/dfir-AI`, OIDC issuer
+`https://token.actions.githubusercontent.com`).
+
 ## v0.2.2 (2026-12-31)
 
 REDCELL agent transcript parsing and scope-violation detection
