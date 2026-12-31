@@ -609,8 +609,14 @@ pub fn manifest_for(product_id: &str) -> Result<Option<CollectorManifest>, Produ
 mod tests {
     use super::*;
 
+    /// The registry is process-global: tests that mutate it must not
+    /// run concurrently with tests that count it.
+    static REGISTRY_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
     #[test]
     fn loads_twenty_products() {
+        let _guard = REGISTRY_LOCK.lock().unwrap();
+        reset_registered();
         assert_eq!(all().unwrap().len(), 20);
     }
 
@@ -698,6 +704,7 @@ mod tests {
 
     #[test]
     fn register_rejects_embedded_shadow_and_accepts_new() {
+        let _guard = REGISTRY_LOCK.lock().unwrap();
         reset_registered();
         let p = Product {
             id: "pack-one".into(),
