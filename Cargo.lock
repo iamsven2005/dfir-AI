@@ -408,7 +408,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-abliteration-detector"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -417,7 +417,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-accountability"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "regex",
  "serde",
@@ -427,7 +427,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-accounts"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "base64",
  "dfir-ai-casepkg",
@@ -439,7 +439,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-agentcli"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-shellshape",
  "serde",
@@ -449,7 +449,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-aiexport"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-casepkg",
  "dfir-ai-schema",
@@ -462,7 +462,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-analysis"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-abliteration-detector",
  "dfir-ai-accounts",
@@ -493,7 +493,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-artmemo"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-casepkg",
  "dfir-ai-fingerprint",
@@ -506,7 +506,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-baseline"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-casepkg",
  "serde",
@@ -517,7 +517,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-benchmark"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "base64",
  "dfir-ai-casepkg",
@@ -538,7 +538,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-browser"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-casepkg",
  "dfir-ai-schema",
@@ -549,7 +549,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-casepkg"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-collector",
  "dfir-ai-core",
@@ -564,7 +564,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-catalog"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-chain",
  "dfir-ai-detect",
@@ -575,7 +575,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-chain"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-detect",
  "regex",
@@ -586,7 +586,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-cli"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "base64",
  "criterion",
@@ -674,7 +674,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-codexdb"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-casepkg",
  "dfir-ai-schema",
@@ -685,7 +685,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-collector"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-core",
  "dfir-ai-products",
@@ -696,7 +696,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-compat"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "flate2",
  "serde_json",
@@ -705,7 +705,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-core"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -713,7 +713,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-corpus"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-aiexport",
  "dfir-ai-casepkg",
@@ -727,7 +727,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-correlate"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-endpoint",
  "dfir-ai-netdest",
@@ -741,7 +741,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-crosscase"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-casepkg",
  "dfir-ai-detect",
@@ -760,7 +760,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-custody"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-casepkg",
  "dfir-ai-hashchain",
@@ -773,7 +773,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-decode"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "base64",
  "bzip2",
@@ -786,7 +786,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-detect"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "regex",
  "serde",
@@ -797,7 +797,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-diskimage"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -806,7 +806,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-encrypt"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "aes-gcm",
  "pbkdf2",
@@ -817,7 +817,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-endpoint"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -827,7 +827,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-envhint"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-products",
  "serde",
@@ -837,7 +837,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-export"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-casepkg",
  "dfir-ai-custody",
@@ -861,7 +861,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-extinv"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-casepkg",
  "dfir-ai-decode",
@@ -879,7 +879,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-fingerprint"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -888,7 +888,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-gaps"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-casepkg",
  "dfir-ai-correlate",
@@ -903,7 +903,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-genericchat"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-casepkg",
  "dfir-ai-schema",
@@ -915,7 +915,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-gentle"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "libc",
  "thiserror",
@@ -923,7 +923,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-hashchain"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -933,7 +933,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-hostpersist"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "base64",
  "dfir-ai-casepkg",
@@ -947,7 +947,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-index"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -956,7 +956,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-integrity"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-casepkg",
  "dfir-ai-hashchain",
@@ -970,7 +970,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-ioc"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-sanitize",
  "regex",
@@ -982,7 +982,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-journal"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-hashchain",
  "serde",
@@ -993,7 +993,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-lineage"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-correlate",
  "dfir-ai-detect",
@@ -1008,11 +1008,11 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-linereader"
-version = "0.2.2"
+version = "0.3.0"
 
 [[package]]
 name = "dfir-ai-live"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-casepkg",
  "serde",
@@ -1022,7 +1022,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-macoshost"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-casepkg",
  "dfir-ai-endpoint",
@@ -1034,7 +1034,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-mcpaudit"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-casepkg",
  "dfir-ai-detect",
@@ -1050,7 +1050,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-mitigate"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "regex",
  "serde",
@@ -1061,7 +1061,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-mitre"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1070,7 +1070,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-monitor"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-detect",
  "dfir-ai-endpoint",
@@ -1085,7 +1085,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-netdest"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "regex",
  "serde",
@@ -1095,7 +1095,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-normalize"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-casepkg",
  "dfir-ai-netdest",
@@ -1111,7 +1111,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-notes"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-hashchain",
  "serde",
@@ -1122,7 +1122,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-overlay"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "flate2",
  "serde",
@@ -1132,7 +1132,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-plaso"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-linereader",
  "serde_json",
@@ -1141,7 +1141,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-productpack"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-genericchat",
  "dfir-ai-products",
@@ -1153,7 +1153,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-products"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1163,7 +1163,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-progress"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1172,7 +1172,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-proof"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-analysis",
  "dfir-ai-casepkg",
@@ -1192,7 +1192,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-provenance"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-casepkg",
  "dfir-ai-detect",
@@ -1204,7 +1204,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-realtime"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-codexdb",
  "dfir-ai-detect",
@@ -1221,7 +1221,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-receipt"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1230,7 +1230,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-reconstruct"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-analysis",
  "dfir-ai-casepkg",
@@ -1250,7 +1250,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-recorder"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-endpoint",
  "dfir-ai-hashchain",
@@ -1263,7 +1263,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-redact"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-secretpat",
  "regex",
@@ -1274,7 +1274,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-report"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "base64",
  "dfir-ai-casepkg",
@@ -1295,7 +1295,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-reposcan"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-decode",
  "dfir-ai-detect",
@@ -1310,7 +1310,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-repro"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1319,7 +1319,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-rulepack"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "regex",
  "serde",
@@ -1330,7 +1330,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-rules"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-detect",
  "serde",
@@ -1340,7 +1340,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-sanitize"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1349,7 +1349,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-schema"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1358,7 +1358,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-seal"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "ed25519-dalek",
  "getrandom 0.3.4",
@@ -1368,14 +1368,14 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-secretpat"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "regex",
 ]
 
 [[package]]
 name = "dfir-ai-segment"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-casepkg",
  "dfir-ai-schema",
@@ -1383,7 +1383,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-selfcheck"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1392,7 +1392,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-serve"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-casepkg",
  "dfir-ai-crosscase",
@@ -1410,7 +1410,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-shellshape"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1419,7 +1419,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-simulate"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1428,14 +1428,14 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-sqlitero"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "thiserror",
 ]
 
 [[package]]
 name = "dfir-ai-store"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-seal",
  "ed25519-dalek",
@@ -1448,7 +1448,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-suite"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-casepkg",
  "dfir-ai-schema",
@@ -1460,7 +1460,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-supplychain"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-detect",
  "dfir-ai-ioc",
@@ -1475,7 +1475,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-supportpkg"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-casepkg",
  "regex",
@@ -1487,7 +1487,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-toolargs"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-schema",
  "dfir-ai-secretpat",
@@ -1500,7 +1500,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-unpack"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-products",
  "flate2",
@@ -1512,7 +1512,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-verify"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-casepkg",
  "serde",
@@ -1522,18 +1522,18 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-version"
-version = "0.2.2"
+version = "0.3.0"
 
 [[package]]
 name = "dfir-ai-watch"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "dfir-ai-witness"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "dfir-ai-casepkg",
  "dfir-ai-schema",
@@ -1545,7 +1545,7 @@ dependencies = [
 
 [[package]]
 name = "dfir-ai-yarasub"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "regex",
 ]
