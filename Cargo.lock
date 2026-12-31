@@ -1072,7 +1072,12 @@ dependencies = [
 name = "dfir-ai-monitor"
 version = "0.2.2"
 dependencies = [
+ "dfir-ai-detect",
+ "dfir-ai-endpoint",
  "dfir-ai-hashchain",
+ "dfir-ai-journal",
+ "dfir-ai-realtime",
+ "dfir-ai-recorder",
  "serde",
  "serde_json",
  "thiserror",

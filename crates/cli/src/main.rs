@@ -39,7 +39,9 @@ fn print_usage() {
          seal-verify <pkg> [pubkey]    verify package seal\n  \
          image <path>                  identify disk image + GPT partitions\n  \
          serve <pkg> [addr]           serve package HTML on 127.0.0.1\n  \
-         monitor <file> <journal>     journal one file append (hash-chained)\n  \
+         monitor --record <paths…> --journal <dir> [--detect] [--alert <sink>…] [--once]\n  \
+         monitor status [--journal <dir>]            recorder health + source stats\n  \
+         monitor <file> <journal>     journal one file append (hash-chained, legacy)\n  \
          journal-verify <journal>      verify journal hash chain\n  \
          run <pkg> <transcript>       create package + analyze transcript\n  \
          normalize <file> <format>     claude|codex|cline|roo|jsonl\n  \
@@ -363,18 +365,56 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             server.serve(listener)?;
         }
         Some("monitor") => {
-            let (Some(file), Some(journal)) = (args.next(), args.next()) else {
-                eprintln!("usage: dfir-ai monitor <file> <journal>");
-                std::process::exit(2);
-            };
-            let (offset, lines) = dfir_ai_monitor::read_new_lines(Path::new(&file), 0)?;
-            for (index, line) in lines.iter().enumerate() {
-                append_event(Path::new(&journal), index as u64 + 1, &file, line)?;
+            let rest: Vec<String> = args.collect();
+            match dfir_ai_monitor::parse_monitor_args(&rest)? {
+                dfir_ai_monitor::MonitorCommand::Record(cfg) => {
+                    let summary = dfir_ai_monitor::run_record(&cfg)?;
+                    println!(
+                        "monitor: journaled {} records to {} (head {})",
+                        summary.records,
+                        summary.journal.display(),
+                        summary.head
+                    );
+                    println!(
+                        "monitor: {} finding(s), journal verify {}",
+                        summary.findings,
+                        if summary.verify_ok { "OK" } else { "FAILED" }
+                    );
+                    if !summary.verify_ok {
+                        std::process::exit(1);
+                    }
+                }
+                dfir_ai_monitor::MonitorCommand::Status(dir) => {
+                    let st = dfir_ai_monitor::run_status(&dir)?;
+                    println!(
+                        "monitor status: {} source(s), live={} (dir {})",
+                        st.sources.len(),
+                        st.live(std::time::SystemTime::now()),
+                        dir.display()
+                    );
+                    for s in &st.sources {
+                        println!(
+                            "  {} [{:?}] records={} gaps={} missing_seq={} problems={}",
+                            s.name,
+                            s.state,
+                            s.records,
+                            s.gaps,
+                            s.missing_seq,
+                            s.problems.len()
+                        );
+                    }
+                }
+                dfir_ai_monitor::MonitorCommand::Legacy { file, journal } => {
+                    let (offset, lines) = dfir_ai_monitor::read_new_lines(Path::new(&file), 0)?;
+                    for (index, line) in lines.iter().enumerate() {
+                        append_event(Path::new(&journal), index as u64 + 1, &file, line)?;
+                    }
+                    println!(
+                        "journaled {} lines from {file} (offset {offset})",
+                        lines.len()
+                    );
+                }
             }
-            println!(
-                "journaled {} lines from {file} (offset {offset})",
-                lines.len()
-            );
         }
         Some("journal-verify") => {
             let Some(journal) = args.next() else {

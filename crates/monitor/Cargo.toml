@@ -6,6 +6,11 @@ license.workspace = true
 
 [dependencies]
 dfir-ai-hashchain = { path = "../hashchain" }
+dfir-ai-recorder = { path = "../recorder" }
+dfir-ai-realtime = { path = "../realtime" }
+dfir-ai-endpoint = { path = "../endpoint" }
+dfir-ai-detect = { path = "../detect" }
+dfir-ai-journal = { path = "../journal" }
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true

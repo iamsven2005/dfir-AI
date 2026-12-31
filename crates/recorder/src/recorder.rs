@@ -377,10 +377,11 @@ impl Recorder {
     /// when due.
     pub fn tick(&mut self) {
         for te in &mut self.tails {
-            if te.tail.src.format().starts_with("unknown") {
+            if te.tail.src.format().is_empty() || te.tail.src.format().starts_with("unknown") {
                 sniff_tail(&te.tail.path, &te.kind, &te.tail.src, &te.cap);
             }
             te.tail.poll();
+            te.tail.polled();
         }
         if let Some(mcp) = &mut self.mcp {
             mcp.poll();
@@ -580,6 +581,7 @@ impl Recorder {
     pub fn stop(&mut self) {
         for te in &mut self.tails {
             te.tail.poll();
+            te.tail.polled();
             te.tail.close();
         }
         if let Some(mcp) = &mut self.mcp {

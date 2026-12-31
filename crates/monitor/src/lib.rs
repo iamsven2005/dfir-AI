@@ -6,6 +6,12 @@ use dfir_ai_hashchain::{append_chain, verify_chain, HashChainError};
 use serde::Serialize;
 use thiserror::Error;
 
+pub mod live;
+
+pub use live::{
+    parse_monitor_args, run_record, run_status, MonitorCommand, RecordConfig, RunSummary,
+};
+
 #[derive(Debug, Error)]
 pub enum MonitorError {
     #[error("io error: {0}")]
@@ -16,6 +22,15 @@ pub enum MonitorError {
 
     #[error("json error: {0}")]
     Json(#[from] serde_json::Error),
+
+    #[error("{0}")]
+    Msg(String),
+}
+
+impl MonitorError {
+    pub fn msg(s: String) -> Self {
+        MonitorError::Msg(s)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

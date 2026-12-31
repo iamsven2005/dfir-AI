@@ -260,6 +260,16 @@ impl Tailer {
         }
     }
 
+    /// Notify the tap that one poll finished, so it can flush the
+    /// complete lines it buffered. No-op when no tap is attached or the
+    /// file has not been opened yet.
+    pub fn polled(&mut self) {
+        if let (Some(tap), Some(fi)) = (&mut self.tap, &self.fi) {
+            let off = self.off;
+            tap.polled(fi, off);
+        }
+    }
+
     /// Release the input file.
     pub fn close(&mut self) {
         self.close_file();
