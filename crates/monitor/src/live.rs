@@ -49,6 +49,8 @@ pub struct RecordConfig {
     pub once: bool,
     pub duration: Option<Duration>,
     pub freeze_on: Vec<String>,
+    /// Pre/post window for `--freeze-on` holds (default 300s each).
+    pub freeze_window: Option<Duration>,
 }
 
 impl Default for RecordConfig {
@@ -63,6 +65,7 @@ impl Default for RecordConfig {
             once: false,
             duration: None,
             freeze_on: Vec::new(),
+            freeze_window: None,
         }
     }
 }
@@ -131,6 +134,18 @@ pub fn parse_monitor_args(args: &[String]) -> Result<MonitorCommand, String> {
                         .push(args.get(i + 1).ok_or("--freeze-on needs a value")?.clone());
                     i += 2;
                 }
+                "--freeze-window" => {
+                    let v: f64 = args
+                        .get(i + 1)
+                        .ok_or("--freeze-window needs a value")?
+                        .parse()
+                        .map_err(|_| "--freeze-window must be a number of seconds".to_string())?;
+                    if !v.is_finite() || v <= 0.0 {
+                        return Err("--freeze-window must be positive".into());
+                    }
+                    cfg.freeze_window = Some(Duration::from_secs_f64(v));
+                    i += 2;
+                }
                 "--interval" => {
                     let v: f64 = args
                         .get(i + 1)
@@ -188,7 +203,7 @@ pub fn parse_monitor_args(args: &[String]) -> Result<MonitorCommand, String> {
     }
     Err(
         "usage: monitor --record <paths…> --journal <dir> [--detect] [--alert <sink>…] \
-         [--freeze-on <rule_id|severity:LEVEL>…] \
+         [--freeze-on <rule_id|severity:LEVEL>…] [--freeze-window <secs>] \
          [--interval <secs>] [--from-end] [--once] [--duration <secs>] | \
          monitor status [--journal <dir>] | monitor <file> <journal>"
             .into(),
@@ -254,7 +269,18 @@ pub fn run_record(cfg: &RecordConfig) -> Result<RunSummary, MonitorError> {
     let freezer = if let Some(freeze_on) = &freeze_on {
         let holds = dfir_ai_recorder::open_holds(&cfg.journal_dir)
             .map_err(|e| MonitorError::msg(format!("holds: {e}")))?;
-        let freezer = Arc::new(dfir_ai_recorder::Freezer::new(&cfg.journal_dir, holds));
+        let mut freezer = dfir_ai_recorder::Freezer::new(&cfg.journal_dir, holds);
+        freezer.case_dir = cfg.journal_dir.join("cases");
+        if let Some(window) = cfg.freeze_window {
+            freezer.pre = window;
+            freezer.post = window;
+        }
+        freezer.journal = Some(journal_arc.clone());
+        let case_dir = freezer.case_dir.clone();
+        let journal_path = journal_path.clone();
+        let fb = crate::freeze_build::FreezeBuilder::new(&case_dir, &journal_path, 0);
+        freezer.build = Some(Arc::new(move |inc| fb.build(inc)));
+        let freezer = Arc::new(freezer);
         freezer.resume();
         recorder.freezer = Some(Arc::clone(&freezer));
         Some((Arc::clone(freeze_on), freezer))
@@ -353,6 +379,14 @@ pub fn run_record(cfg: &RecordConfig) -> Result<RunSummary, MonitorError> {
             }
         }
         std::thread::sleep(cfg.interval);
+    }
+    if cfg.once {
+        // Bounded run: flush what was captured, then close open
+        // freeze windows so the seal happens now, not 300s later.
+        recorder.flush_captures();
+        if let Some((_, freezer)) = &freezer {
+            freezer.close_open_windows();
+        }
     }
     recorder.stop();
 
@@ -497,6 +531,7 @@ mod tests {
             once: true,
             duration: None,
             freeze_on: Vec::new(),
+            freeze_window: None,
         };
         let summary = run_record(&cfg).unwrap();
         assert!(summary.verify_ok, "{summary:?}");
@@ -533,6 +568,7 @@ mod tests {
             once: true,
             duration: None,
             freeze_on: Vec::new(),
+            freeze_window: None,
         };
         let s1 = run_record(&cfg).unwrap();
         assert!(s1.verify_ok, "{s1:?}");
@@ -586,14 +622,59 @@ mod tests {
             once: true,
             duration: None,
             freeze_on: vec!["CURL_FILE_UPLOAD".into()],
+            freeze_window: None,
         };
         let summary = run_record(&cfg).unwrap();
         assert!(summary.verify_ok, "{summary:?}");
         let holds = std::fs::read_to_string(state.join("holds.json")).unwrap();
         assert!(holds.contains("CURL_FILE_UPLOAD"), "{holds}");
-        assert!(holds.contains("PENDING"), "{holds}");
+        // --once closes open windows, so the incident seals in-run.
+        assert!(holds.contains("SEALED"), "{holds}");
         let st = run_status(&state).unwrap();
         assert!(st.freeze.is_some(), "{st:?}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn freeze_on_seals_case_package_and_journal_still_verifies() {
+        let dir = std::env::temp_dir().join(format!("dfir-ai-mon-seal-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let fixture = include_str!("../../analysis/tests/fixtures/redcell_compromised.jsonl");
+        let input = dir.join("run-redcell-001.jsonl");
+        std::fs::write(&input, fixture).unwrap();
+        let state = dir.join("state");
+        let alerts = dir.join("alerts.jsonl");
+        let cfg = RecordConfig {
+            paths: vec![input],
+            journal_dir: state.clone(),
+            detect: true,
+            alerts: vec![alerts.to_string_lossy().into_owned()],
+            interval: Duration::from_millis(10),
+            from_start: true,
+            once: true,
+            duration: None,
+            freeze_on: vec!["CURL_FILE_UPLOAD".into()],
+            freeze_window: Some(Duration::from_secs(60)),
+        };
+        let summary = run_record(&cfg).unwrap();
+        assert!(summary.verify_ok, "{summary:?}");
+        let holds = std::fs::read_to_string(state.join("holds.json")).unwrap();
+        assert!(holds.contains("SEALED"), "{holds}");
+        assert!(holds.contains("seal_sha256"), "{holds}");
+        // Exactly one sealed case under cases/, and it verifies.
+        let cases = state.join("cases");
+        let mut pkgs: Vec<_> = std::fs::read_dir(&cases)
+            .unwrap()
+            .flatten()
+            .filter(|e| e.file_type().map(|t| t.is_dir()).unwrap_or(false))
+            .collect();
+        assert_eq!(pkgs.len(), 1, "expected one sealed case in {cases:?}");
+        let pkg = pkgs.pop().unwrap().path();
+        let res = dfir_ai_casepkg::verify(&pkg, true).unwrap();
+        assert!(res.is_clean(), "sealed case must verify: {res:?}");
+        let sums = std::fs::read(pkg.join("SHA256SUMS")).unwrap();
+        assert!(!sums.is_empty());
         let _ = std::fs::remove_dir_all(&dir);
     }
 

@@ -8,6 +8,7 @@ use serde::Serialize;
 use thiserror::Error;
 
 pub mod freeze;
+pub mod freeze_build;
 pub mod live;
 pub mod transcript;
 

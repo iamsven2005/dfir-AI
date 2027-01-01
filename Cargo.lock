@@ -1074,6 +1074,7 @@ version = "0.4.0"
 dependencies = [
  "dfir-ai-abliteration-detector",
  "dfir-ai-analysis",
+ "dfir-ai-casepkg",
  "dfir-ai-chain",
  "dfir-ai-detect",
  "dfir-ai-endpoint",
@@ -1082,6 +1083,7 @@ dependencies = [
  "dfir-ai-normalize",
  "dfir-ai-realtime",
  "dfir-ai-recorder",
+ "dfir-ai-version",
  "serde",
  "serde_json",
  "sha2",

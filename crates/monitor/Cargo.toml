@@ -12,6 +12,8 @@ dfir-ai-endpoint = { path = "../endpoint" }
 dfir-ai-detect = { path = "../detect" }
 dfir-ai-journal = { path = "../journal" }
 dfir-ai-analysis = { path = "../analysis" }
+dfir-ai-casepkg = { path = "../casepkg" }
+dfir-ai-version = { path = "../version" }
 dfir-ai-normalize = { path = "../normalize" }
 dfir-ai-chain = { path = "../chain" }
 dfir-ai-abliteration-detector = { path = "../abliteration-detector" }

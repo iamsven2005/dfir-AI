@@ -1013,6 +1013,18 @@ impl Freezer {
         }
     }
 
+    /// Close every open post-window now, regardless of its end time,
+    /// so a bounded run (`--once`) seals instead of leaving incidents
+    /// PENDING. Long-running monitors keep the poller's time-based
+    /// closing; this is only for shutdown paths.
+    pub fn close_open_windows(&self) {
+        for inc in self.holds.incidents() {
+            if inc.state == STATE_PENDING && inc.phase == PHASE_POST_WINDOW {
+                self.finish(&inc.id);
+            }
+        }
+    }
+
     fn read_requests(&self) {
         let rd = self.dir.join(REQUEST_DIR);
         let Ok(entries) = std::fs::read_dir(&rd) else {

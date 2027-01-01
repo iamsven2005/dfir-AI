@@ -53,7 +53,7 @@ pub use source::{
     new_source, parse_seq, Source, SourceStatus, SEQ_AUDIT_SERIAL, SEQ_ES_GLOBAL, SEQ_NONE,
 };
 pub use tail::{open_tailed, Tailer, Tap};
-pub use timefmt::format_rfc3339_nano;
+pub use timefmt::{format_rfc3339_nano, parse_rfc3339};
 
 /// Time helpers shared by the recorder modules.
 pub(crate) mod timefmt {
