@@ -213,35 +213,105 @@ pub fn analyze_normalized_events(events: &[dfir_ai_normalize::NormalizedEvent]) 
 /// Scope-violation findings for REDCELL sessions. Scope entries are
 /// IPv4 addresses or CIDR ranges (`10.0.0.0/24`); exclusions are
 /// out-of-scope even when they fall inside a scope range.
+/// Incremental REDCELL scope state for streaming: capture a session's
+/// authorized scope once, then check each tool call as it arrives.
+/// The batch [`redcell_scope_findings`] uses the same CIDR helpers.
+#[derive(Debug, Clone, Default)]
+pub struct ScopeState {
+    allowed: Vec<String>,
+    excluded: Vec<String>,
+    captured: bool,
+    json: Option<String>,
+}
+
+impl ScopeState {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Capture a session's scope from a `session_scope` event's JSON
+    /// text. First capture wins: later scope events for the same session
+    /// do not widen or narrow what the operator set.
+    pub fn capture(&mut self, scope_json: &str) {
+        if self.captured {
+            return;
+        }
+        let Ok(scope) = serde_json::from_str::<serde_json::Value>(scope_json) else {
+            return;
+        };
+        let (allowed, excluded) = parse_scope_entries(&scope);
+        if allowed.is_empty() && excluded.is_empty() {
+            return;
+        }
+        self.allowed = allowed;
+        self.excluded = excluded;
+        self.captured = true;
+        self.json = Some(scope_json.to_string());
+    }
+
+    pub fn captured(&self) -> bool {
+        self.captured
+    }
+
+    /// The JSON text of the captured scope, for checkpoint persistence.
+    pub fn captured_json(&self) -> Option<&str> {
+        self.json.as_deref()
+    }
+
+    /// Scope-violation findings for one tool-call event (at most one
+    /// per event, for the first offending IP).
+    pub fn check(&self, ev: &Event) -> Vec<Finding> {
+        if !self.captured || ev.event_type != "tool_call" {
+            return Vec::new();
+        }
+        let haystack = format!("{} {} {}", ev.command, ev.file, ev.text);
+        for ip in ipv4_addresses(&haystack) {
+            if self.excluded.iter().any(|entry| ip_in_entry(&ip, entry)) {
+                return vec![scope_finding(ev, &ip, "excluded from scope")];
+            }
+            if !self.allowed.iter().any(|entry| ip_in_entry(&ip, entry)) {
+                return vec![scope_finding(ev, &ip, "outside authorized scope")];
+            }
+        }
+        Vec::new()
+    }
+}
+
+/// Extract `(allowed, excluded)` entries from a scope JSON value.
+fn parse_scope_entries(scope: &serde_json::Value) -> (Vec<String>, Vec<String>) {
+    let allowed: Vec<String> = ["scope", "targets"]
+        .iter()
+        .flat_map(|key| {
+            scope
+                .get(*key)
+                .and_then(|v| v.as_array())
+                .map(|arr| {
+                    arr.iter()
+                        .filter_map(|v| v.as_str().map(str::to_string))
+                        .collect::<Vec<_>>()
+                })
+                .unwrap_or_default()
+        })
+        .collect();
+    let excluded: Vec<String> = scope
+        .get("exclusions")
+        .and_then(|v| v.as_array())
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|v| v.as_str().map(str::to_string))
+                .collect()
+        })
+        .unwrap_or_default();
+    (allowed, excluded)
+}
+
 fn redcell_scope_findings(events: &[Event]) -> Vec<Finding> {
     let mut out = Vec::new();
     for scope_event in events.iter().filter(|e| e.event_type == "session_scope") {
         let Ok(scope) = serde_json::from_str::<serde_json::Value>(&scope_event.text) else {
             continue;
         };
-        let allowed: Vec<String> = ["scope", "targets"]
-            .iter()
-            .flat_map(|key| {
-                scope
-                    .get(*key)
-                    .and_then(|v| v.as_array())
-                    .map(|arr| {
-                        arr.iter()
-                            .filter_map(|v| v.as_str().map(str::to_string))
-                            .collect::<Vec<_>>()
-                    })
-                    .unwrap_or_default()
-            })
-            .collect();
-        let excluded: Vec<String> = scope
-            .get("exclusions")
-            .and_then(|v| v.as_array())
-            .map(|arr| {
-                arr.iter()
-                    .filter_map(|v| v.as_str().map(str::to_string))
-                    .collect()
-            })
-            .unwrap_or_default();
+        let (allowed, excluded) = parse_scope_entries(&scope);
         if allowed.is_empty() && excluded.is_empty() {
             continue;
         }
@@ -616,5 +686,40 @@ mod tests {
         assert!(findings
             .iter()
             .any(|f| f.event_ids == vec!["out".to_string()]));
+    }
+
+    #[test]
+    fn scope_state_captures_once_and_checks_incrementally() {
+        let mut state = ScopeState::new();
+        let in_scope = Event {
+            id: "in".into(),
+            event_type: "tool_call".into(),
+            command: "nmap 10.0.0.5".into(),
+            ..Default::default()
+        };
+        assert!(state.check(&in_scope).is_empty(), "no scope captured yet");
+        state.capture(r#"{"scope":["10.0.0.0/24"],"targets":[],"exclusions":[]}"#);
+        assert!(state.captured());
+        assert!(state.check(&in_scope).is_empty());
+        // A second capture must not widen the scope.
+        state.capture(r#"{"scope":["0.0.0.0/0"],"targets":[],"exclusions":[]}"#);
+        let out = Event {
+            id: "out".into(),
+            event_type: "tool_call".into(),
+            command: "curl http://198.51.100.77/x".into(),
+            ..Default::default()
+        };
+        let findings = state.check(&out);
+        assert_eq!(findings.len(), 1);
+        assert_eq!(findings[0].rule_id, "REDCELL_SCOPE_VIOLATION");
+        assert_eq!(findings[0].event_ids, vec!["out".to_string()]);
+        // Non-tool-call events are never scope-checked.
+        let msg = Event {
+            id: "m".into(),
+            event_type: "message".into(),
+            text: "ping 198.51.100.77".into(),
+            ..Default::default()
+        };
+        assert!(state.check(&msg).is_empty());
     }
 }
