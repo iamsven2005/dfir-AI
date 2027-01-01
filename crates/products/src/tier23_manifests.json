@@ -2313,6 +2313,75 @@
           "sensitivity": "medium"
         }
       ]
+    },
+    {
+      "product": "crewai",
+      "entries": [
+        {
+          "id": "crewai.traces",
+          "paths": [
+            "${PROFILE_ROOT}/.crewai/**",
+            "${DATA_ROOT}/crewai/**"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "crewai.config",
+          "paths": [
+            "${CONFIG_ROOT}/crewai/**",
+            "${PROFILE_ROOT}/.crewai/config/**"
+          ],
+          "category": "product_config",
+          "sensitivity": "medium"
+        }
+      ]
+    },
+    {
+      "product": "autogen",
+      "entries": [
+        {
+          "id": "autogen.state",
+          "paths": [
+            "${PROFILE_ROOT}/.autogen/**",
+            "${DATA_ROOT}/autogen/**"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "autogen.config",
+          "paths": [
+            "${CONFIG_ROOT}/autogen/**",
+            "${PROFILE_ROOT}/.autogen/config/**"
+          ],
+          "category": "product_config",
+          "sensitivity": "medium"
+        }
+      ]
+    },
+    {
+      "product": "langgraph",
+      "entries": [
+        {
+          "id": "langgraph.checkpoints",
+          "paths": [
+            "${PROFILE_ROOT}/.langgraph/**",
+            "${DATA_ROOT}/langgraph/**"
+          ],
+          "category": "agent_session",
+          "sensitivity": "high"
+        },
+        {
+          "id": "langgraph.config",
+          "paths": [
+            "${CONFIG_ROOT}/langgraph/**",
+            "${PROFILE_ROOT}/.langgraph/config/**"
+          ],
+          "category": "product_config",
+          "sensitivity": "medium"
+        }
+      ]
     }
   ]
 }

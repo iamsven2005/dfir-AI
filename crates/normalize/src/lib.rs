@@ -1717,6 +1717,9 @@ enum ParserKind {
     Claude,
     Codex,
     CodexDb,
+    CrewAi,
+    AutoGen,
+    LangGraph,
     Generic,
     AiExport,
     Browser,
@@ -1746,6 +1749,21 @@ fn parsers() -> Vec<ParserEntry> {
             name: "codex-db",
             id_format: "evt-xd-%06d",
             kind: ParserKind::CodexDb,
+        },
+        ParserEntry {
+            name: "crewai",
+            id_format: "evt-ca-%06d",
+            kind: ParserKind::CrewAi,
+        },
+        ParserEntry {
+            name: "autogen",
+            id_format: "evt-ag-%06d",
+            kind: ParserKind::AutoGen,
+        },
+        ParserEntry {
+            name: "langgraph",
+            id_format: "evt-lg-%06d",
+            kind: ParserKind::LangGraph,
         },
         ParserEntry {
             name: "generic",
@@ -1786,17 +1804,41 @@ fn is_codex_db(art: &ArtifactRecord) -> bool {
             && art.logical_path.to_ascii_lowercase().ends_with(".db"))
 }
 
+fn is_crewai(art: &ArtifactRecord) -> bool {
+    art.product == "crewai"
+        || art.logical_path.to_ascii_lowercase().contains(".crewai")
+        || art.logical_path.to_ascii_lowercase().contains("crewai")
+}
+
+fn is_autogen(art: &ArtifactRecord) -> bool {
+    art.product == "autogen"
+        || art.logical_path.to_ascii_lowercase().contains(".autogen")
+        || art.logical_path.to_ascii_lowercase().contains("autogen")
+}
+
+fn is_langgraph(art: &ArtifactRecord) -> bool {
+    art.product == "langgraph"
+        || art.logical_path.to_ascii_lowercase().contains(".langgraph")
+        || art.logical_path.to_ascii_lowercase().contains("langgraph")
+}
+
 fn claims(entry: &ParserEntry, art: &ArtifactRecord) -> bool {
     match entry.kind {
         ParserKind::Claude => is_claude(art),
         ParserKind::Codex => is_codex_cli(art),
         ParserKind::CodexDb => is_codex_db(art),
+        ParserKind::CrewAi => is_crewai(art),
+        ParserKind::AutoGen => is_autogen(art),
+        ParserKind::LangGraph => is_langgraph(art),
         ParserKind::Generic => {
             let lp = art.logical_path.to_ascii_lowercase();
             (lp.ends_with(".jsonl") || lp.ends_with(".json"))
                 && !is_claude(art)
                 && !is_codex_cli(art)
                 && !is_codex_db(art)
+                && !is_crewai(art)
+                && !is_autogen(art)
+                && !is_langgraph(art)
         }
         ParserKind::AiExport => art.product == "ai-export" || art.product == "ai_export",
         ParserKind::Browser => art.product == "browser",
@@ -1808,6 +1850,9 @@ fn parse_line_for(kind: ParserKind, line: &str) -> Result<Option<NormalizedEvent
     match kind {
         ParserKind::Claude => parse_claude_line(line),
         ParserKind::Codex => parse_codex_line(line),
+        ParserKind::CrewAi => parse_crewai_line(line),
+        ParserKind::AutoGen => parse_autogen_line(line),
+        ParserKind::LangGraph => parse_langgraph_line(line),
         // No dedicated Rust line parser yet: try each shape in turn.
         _ => {
             if let Some(ev) = parse_claude_line(line)? {
@@ -1891,6 +1936,7 @@ fn to_schema_event(
             Some(art.product.clone())
         },
         session_id: ne.session_id.clone(),
+        agent_id: ne.agent_id.clone(),
         event_type: ne.event_type.clone(),
         tool: if ne.tool.is_empty() {
             None
@@ -3039,6 +3085,70 @@ mod tests {
         assert_eq!(state_mac(b"key", b"data"), state_mac(b"key", b"data"));
         assert_ne!(state_mac(b"key", b"data"), state_mac(b"key", b"other"));
         assert_eq!(state_mac(b"key", b"data").len(), 64);
+    }
+
+    #[test]
+    fn registry_claims_framework_transcripts() {
+        let art = |product: &str, logical_path: &str| ArtifactRecord {
+            product: product.into(),
+            logical_path: logical_path.into(),
+            ..Default::default()
+        };
+        let entries = parsers();
+        let claimed_by = |a: &ArtifactRecord| -> Vec<&str> {
+            entries
+                .iter()
+                .filter(|e| claims(e, a))
+                .map(|e| e.name)
+                .collect()
+        };
+        // Each framework is claimed by exactly its own entry, never
+        // by generic (which would double-parse it).
+        assert_eq!(
+            claimed_by(&art("crewai", ".crewai/traces/run.jsonl")),
+            vec!["crewai"]
+        );
+        assert_eq!(
+            claimed_by(&art("autogen", ".autogen/state.jsonl")),
+            vec!["autogen"]
+        );
+        assert_eq!(
+            claimed_by(&art("langgraph", ".langgraph/checkpoints/run.json")),
+            vec!["langgraph"]
+        );
+        // Path-only hints claim too, even with a generic product.
+        assert_eq!(
+            claimed_by(&art("", "home/.crewai/traces/run.jsonl")),
+            vec!["crewai"]
+        );
+        assert_eq!(
+            claimed_by(&art("", "home/.langgraph/checkpoints/run.json")),
+            vec!["langgraph"]
+        );
+        // An unrelated JSONL still falls to generic.
+        assert_eq!(claimed_by(&art("", "notes/run.jsonl")), vec!["generic"]);
+    }
+
+    #[test]
+    fn parse_package_claims_crewai_artifact() {
+        let pkg = temp_pkg("crewai-pkg");
+        fs::create_dir_all(pkg.join("raw")).unwrap();
+        fs::write(
+            pkg.join("raw").join("ccc"),
+            r#"{"role":"user","agent":"researcher","task_id":"t1","content":"reverse shell payload exfiltrate credential"}"#,
+        )
+        .unwrap();
+        write_manifest(
+            &pkg,
+            &[artifact("ccc", ".crewai/traces/run.jsonl", "crewai", "OK")],
+        );
+        let normalized = parse_package(&pkg).unwrap();
+        assert_eq!(normalized.events.len(), 1, "{normalized:?}");
+        let ev = &normalized.events[0];
+        assert!(ev.event_id.starts_with("evt-ca-"), "{}", ev.event_id);
+        assert_eq!(ev.event_type, "message");
+        assert_eq!(ev.agent_id.as_deref(), Some("researcher"));
+        let _ = fs::remove_dir_all(&pkg);
     }
 
     #[test]

@@ -22,6 +22,7 @@ fn print_usage() {
         "dfir-ai {} — Rust conversion of dfir-AI\n\n\
          Commands:\n  \
          collect <path>                 hash one evidence file\n  \
+         collect --product <id> [--path <root>] --out <pkg>  sealed package from a product manifest\n  \
          scan <transcript.jsonl>       abliteration detection\n  \
          detect <transcript.jsonl>    analyze transcripts\n  \
          analyze <transcript.jsonl>   JSON analysis result\n  \
@@ -87,6 +88,83 @@ fn print_usage() {
     );
 }
 
+/// Ingest sink adapting `collector::run` to a `casepkg::Builder`:
+/// files go through the ordinary acquisition path, non-file records
+/// (absent, symlink, skipped) are recorded as metadata only.
+struct CasePkgIngest<'a> {
+    builder: &'a mut dfir_ai_casepkg::Builder,
+}
+
+impl dfir_ai_collector::Ingest for CasePkgIngest<'_> {
+    fn ingest(
+        &mut self,
+        _artifact: dfir_ai_collector::CollectedArtifact,
+        record: dfir_ai_collector::ArtifactRecord,
+    ) -> Result<(), dfir_ai_collector::CollectError> {
+        let rec = dfir_ai_casepkg::ArtifactRecord {
+            source_path: record.source_path.clone(),
+            logical_path: record.logical_path,
+            host: record.host,
+            user: record.user,
+            product: record.product,
+            collector_rule: record.collector_rule,
+            artifact_type: record.artifact_type,
+            sensitivity: record.sensitivity,
+            size: record.size as i64,
+            mode: record.mode,
+            status: record.status,
+            method: record.method,
+            error: record.error,
+            symlink_target: record.symlink_target,
+            ..Default::default()
+        };
+        let src = PathBuf::from(&rec.source_path);
+        self.builder
+            .ingest_file(&src, rec)
+            .map_err(|e| dfir_ai_collector::CollectError::msg(e.to_string()))
+    }
+
+    fn record(
+        &mut self,
+        record: dfir_ai_collector::ArtifactRecord,
+    ) -> Result<(), dfir_ai_collector::CollectError> {
+        let rec = dfir_ai_casepkg::ArtifactRecord {
+            source_path: record.source_path,
+            logical_path: record.logical_path,
+            host: record.host,
+            user: record.user,
+            product: record.product,
+            collector_rule: record.collector_rule,
+            artifact_type: record.artifact_type,
+            sensitivity: record.sensitivity,
+            size: record.size as i64,
+            mode: record.mode,
+            status: record.status,
+            method: record.method,
+            error: record.error,
+            symlink_target: record.symlink_target,
+            ..Default::default()
+        };
+        self.builder
+            .record_non_file(rec)
+            .map_err(|e| dfir_ai_collector::CollectError::msg(e.to_string()))
+    }
+}
+
+fn home_dir() -> Result<PathBuf, Box<dyn std::error::Error>> {
+    if let Ok(h) = std::env::var("HOME") {
+        if !h.is_empty() {
+            return Ok(PathBuf::from(h));
+        }
+    }
+    if let Ok(h) = std::env::var("USERPROFILE") {
+        if !h.is_empty() {
+            return Ok(PathBuf::from(h));
+        }
+    }
+    Err("no home directory (set HOME or USERPROFILE)".into())
+}
+
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = env::args().skip(1);
@@ -98,19 +176,82 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         Some("help") | Some("--help") | Some("-h") | None => print_usage(),
         Some("collect") => {
-            let Some(path) = args.next() else {
-                eprintln!("usage: dfir-ai collect <path>");
-                std::process::exit(2);
-            };
-            let collected_at = format!(
-                "unix:{}",
-                SystemTime::now()
-                    .duration_since(UNIX_EPOCH)
-                    .map(|duration| duration.as_secs())
-                    .unwrap_or(0)
-            );
-            let artifact = collect_file(Path::new(&path), None, &collected_at)?;
-            println!("{}", serde_json::to_string_pretty(&artifact.metadata)?);
+            // Package form: collect --product <id> --path <root> --out <pkg>
+            // composes products::manifest_paths + collector::run + a
+            // casepkg::Builder, then seals. Single-file form stays below.
+            let mut product: Option<String> = None;
+            let mut root: Option<String> = None;
+            let mut out: Option<String> = None;
+            let mut rest: Vec<String> = Vec::new();
+            let mut it = args.collect::<Vec<String>>().into_iter();
+            while let Some(arg) = it.next() {
+                match arg.as_str() {
+                    "--product" => {
+                        product = Some(it.next().ok_or("--product needs a value")?);
+                    }
+                    "--path" => {
+                        root = Some(it.next().ok_or("--path needs a value")?);
+                    }
+                    "--out" => {
+                        out = Some(it.next().ok_or("--out needs a value")?);
+                    }
+                    other if other.starts_with("--") => {
+                        return Err(format!("unknown collect flag: {other}").into());
+                    }
+                    other => rest.push(other.to_string()),
+                }
+            }
+            if let Some(product) = product {
+                let Some(out) = out else {
+                    eprintln!("usage: dfir-ai collect --product <id> [--path <root>] --out <pkg>");
+                    std::process::exit(2);
+                };
+                let root = match root {
+                    Some(r) => PathBuf::from(r),
+                    None => home_dir()?,
+                };
+                let manifest = dfir_ai_products::manifest_all_platforms(&product)?
+                    .ok_or_else(|| format!("no collector manifest for product {product:?}"))?;
+                let mut info = dfir_ai_casepkg::CaseInfo::default();
+                info.collection_args = vec!["collect".into(), "--product".into(), product.clone()];
+                let mut builder = dfir_ai_casepkg::Builder::new(Path::new(&out), &product, info)?;
+                let mut sink = CasePkgIngest {
+                    builder: &mut builder,
+                };
+                let opts = dfir_ai_collector::Options {
+                    profile_root: root.clone(),
+                    config_root: root.join(".config"),
+                    system_root: root.clone(),
+                    host: std::env::var("HOSTNAME")
+                        .or_else(|_| std::env::var("COMPUTERNAME"))
+                        .unwrap_or_default(),
+                    product: product.clone(),
+                    ..Default::default()
+                };
+                let stats = dfir_ai_collector::run(&mut sink, &manifest, opts)?;
+                builder.seal()?;
+                builder.close();
+                println!(
+                    "collected {product} into {out}: {} processed, {} acquired, {} not present, {} failed",
+                    stats.processed, stats.acquired, stats.not_present, stats.failed
+                );
+                return Ok(());
+            }
+            if !rest.is_empty() {
+                let path = rest.into_iter().next().unwrap();
+                let collected_at = format!(
+                    "unix:{}",
+                    SystemTime::now()
+                        .duration_since(UNIX_EPOCH)
+                        .map(|duration| duration.as_secs())
+                        .unwrap_or(0)
+                );
+                let artifact = collect_file(Path::new(&path), None, &collected_at)?;
+                println!("{}", serde_json::to_string_pretty(&artifact.metadata)?);
+                return Ok(());
+            }
+            eprintln!("usage: dfir-ai collect <path> | collect --product <id> [--path <root>] --out <pkg>");
+            std::process::exit(2);
         }
         Some("scan") => {
             let Some(path) = args.next() else {

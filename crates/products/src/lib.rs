@@ -614,17 +614,25 @@ mod tests {
     static REGISTRY_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
     #[test]
-    fn loads_twenty_products() {
+    fn loads_twenty_three_products() {
         let _guard = REGISTRY_LOCK.lock().unwrap();
         reset_registered();
-        assert_eq!(all().unwrap().len(), 20);
+        assert_eq!(all().unwrap().len(), 23);
     }
 
     #[test]
     fn loads_all_manifests() {
         let manifests = manifests().unwrap();
-        // claude + codex + ide-extensions + 17 tier23 + 2 opt-in.
-        assert_eq!(manifests.len(), 22);
+        // claude + codex + ide-extensions + 20 tier23 + 2 opt-in.
+        assert_eq!(manifests.len(), 25);
+        assert!(manifest_for("crewai").unwrap().is_some());
+        assert!(manifest_for("autogen").unwrap().is_some());
+        assert!(manifest_for("langgraph").unwrap().is_some());
+        let crewai = manifest_for("crewai").unwrap().unwrap();
+        assert!(crewai
+            .entries
+            .iter()
+            .any(|e| e.id == "crewai.traces" && e.paths.iter().any(|p| p.contains(".crewai"))));
         assert_eq!(
             manifest_for("claude-code").unwrap().unwrap().entries.len(),
             25

@@ -38,6 +38,15 @@ pub enum CollectError {
 
     #[error("path has no file name: {0}")]
     MissingFileName(String),
+
+    #[error("{0}")]
+    Msg(String),
+}
+
+impl CollectError {
+    pub fn msg<S: Into<String>>(s: S) -> Self {
+        Self::Msg(s.into())
+    }
 }
 
 /// Build a `CollectError::Io` from any `std::io::Error` (unix stores the
