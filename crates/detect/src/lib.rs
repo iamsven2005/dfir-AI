@@ -550,7 +550,7 @@ mod tests {
 
     #[test]
     fn run_stream_reads_jsonl() {
-        let dir = std::env::temp_dir().join(format!("dfir-ai-stream-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dfir-ai-stream-lib-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("events.jsonl");
         std::fs::write(
