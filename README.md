@@ -111,6 +111,18 @@ See [docs/architecture.md](docs/architecture.md) for details.
 
 ## Status
 
+- **v0.4.0** — REDCELL live loop: `monitor --record` sniffs each input
+  and tails agent transcripts (REDCELL, Claude Code, Codex, CrewAI,
+  AutoGen, LangGraph) natively — normalize → `detect::Live` rules →
+  incremental scope check (session scope captured once) → rolling
+  chain matching → abliteration, delivered to the existing
+  file/webhook/syslog sinks; auditd serial gap state (`seq_max`) is
+  persisted in `status.json` so gaps spanning `--once` runs are seen;
+  `tools/redcell_export.py --follow` polls new `events` rows without
+  duplicates. Release run 53108446901 (tag `v0.4.0`, commit `1111791`):
+  all 4 jobs green; `sha256sum -c` all OK; cosign keyless OIDC
+  `verify-blob` Verified OK for all 3 binaries. See
+  [docs/monitoring.md](docs/monitoring.md).
 - **v0.3.0** — live monitoring: `monitor --record <paths…> --journal
   <dir>` tails auditd/Tetragon logs via the recorder, journals
   captures through the hash-chained journal, and with `--detect`

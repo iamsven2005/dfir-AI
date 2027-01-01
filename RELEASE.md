@@ -1,5 +1,46 @@
 # dfir-AI Rust Rewrite — Release Checklist
 
+## v0.4.0 (2027-01-01)
+
+REDCELL live loop: `monitor --record` now tails agent transcripts
+natively, not just endpoint logs (commits `daedb57`, `56399b1`,
+`6597b7d`, `57044d9` on `main`):
+
+- **New**: each `--record` input is sniffed; transcript formats
+  (redcell, claude, codex, crewai, autogen, langgraph) route to a
+  streaming pipeline — `Tailer` → normalize → `detect::Live` rules →
+  incremental scope check (`analysis::ScopeState`, session scope
+  captured once) → rolling chain matching over a bounded per-session
+  buffer (deduped by chain_id + event_ids) → abliteration on derived
+  turns — delivered through the existing realtime sinks with
+  session/agent attribution. Endpoint inputs keep the v0.3.0 path.
+  Checkpoint resume replays prior lines into the rolling buffer and
+  restores captured scopes, so a `--once` re-run with no new lines
+  emits no duplicate findings.
+- **Fix**: per-source sequence state (`seq_max`) is persisted in
+  `status.json` and restored on reopen, so an auditd serial gap
+  spanning `--once` invocations is reported (run 1 serials 1,2; run 2
+  appends serial 4 → `gaps=1`, `missing_seq=1`).
+- **New**: `tools/redcell_export.py --follow` polls new `events`
+  rows ordered by `(ts, id)` with a cursor on the last emitted key
+  (no duplicates, session header once); `--interval <secs>`
+  (default 2).
+
+Verification: `cargo test --workspace` green twice (179 suites) on the
+final tree; `cargo fmt --all -- --check` clean; `cargo clippy
+--workspace --all-targets -- -D warnings` clean. CI run 53107024095
+(commit `5bd7237`): all 6 jobs green (macOS first attempt, no
+INFRA-QUEUED). Streaming proof on n100 (Ubuntu 24.04): run 1
+(session + rc-1..rc-3) → `PROMPT_INJECTION_INDICATOR`, `SECRET_ACCESS`,
+journal verify OK; run 2 (append rc-4, rc-5) → `CURL_FILE_UPLOAD`,
+`REDCELL_SCOPE_VIOLATION` (rc-4 only), `CHAIN_TOOL_RESPONSE_TO_SECRET_EXFIL`
+(rc-2→rc-3→rc-4); run 3 (no new lines) → 0 findings, alerts
+unchanged. Release run 53108446901 (tag `v0.4.0`, commit `1111791`):
+all 4 jobs success. Downloaded all 10 assets; `sha256sum -c
+SHA256SUMS.txt` all OK; cosign keyless OIDC `verify-blob` Verified
+OK for all 3 binaries (`--certificate-identity-regexp
+"github.com/iamsven2005/dfir-AI"`).
+
 ## v0.3.0 (2027-01-01)
 
 Live monitoring: `monitor --record` / `monitor status` wired from the

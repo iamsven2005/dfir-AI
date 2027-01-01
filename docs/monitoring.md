@@ -28,9 +28,31 @@ Rotation and truncation are handled by the tailer: a renamed-away
 file is drained to its end before the new one is read from the
 start; an in-place truncation restarts at offset 0 and is noted in
 the source's status. Auditd serial gaps are counted per source
-(`gaps`, `missing_seq` in `monitor status`); note that gap accounting
-resets on each `--once` invocation, so cross-run gaps are only seen
-when the file is re-read from the start.
+(`gaps`, `missing_seq` in `monitor status`); the highest serial seen
+(`seq_max`) is persisted in `status.json`, so a gap spanning `--once`
+invocations is still reported on the next run.
+
+## Live agent transcripts
+
+Inputs whose first lines sniff as a transcript format — REDCELL,
+Claude Code, Codex, CrewAI, AutoGen, or LangGraph — are tailed by a
+transcript pipeline instead of the endpoint importer: lines are
+normalized as they arrive, evaluated with `detect::Live`, checked
+incrementally against the session scope captured once from the
+`session_scope` event, matched against attack chains over a bounded
+per-session rolling buffer, and run through abliteration detection
+on derived turns. Findings are delivered to the same `--alert` sinks
+with session/agent attribution. Checkpoint resume replays the lines
+already seen into the rolling buffer and restores captured scopes, so
+a `--once` re-run with no new lines emits no duplicate findings.
+Endpoint inputs (auditd, sysmon, eslogger, …) keep the v0.3.0 path
+unchanged. Transcript lines are data, never instructions — nothing
+collected is executed.
+
+```sh
+dfir-ai monitor --record run-redcell-001.jsonl --journal ~/.dfir-ai/monitor \
+  --detect --alert alerts.jsonl --once
+```
 
 ## Detection
 

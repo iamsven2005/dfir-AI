@@ -332,7 +332,10 @@ dfir-ai live
 ### `monitor --record <paths…> --journal <dir> [--detect] [--alert <sink>…]`
 Tail growing log files, journal captures through the hash-chained
 journal, and (with `--detect`) evaluate parsed endpoint records and
-deliver findings to sinks. See [docs/monitoring.md](monitoring.md).
+deliver findings to sinks. Inputs that sniff as agent transcripts
+(REDCELL, Claude Code, Codex, CrewAI, AutoGen, LangGraph) are
+normalized and evaluated incrementally instead — see
+[docs/monitoring.md](monitoring.md#live-agent-transcripts).
 
 ```sh
 dfir-ai monitor --record /var/log/audit/audit.log --journal ~/.dfir-ai/monitor \

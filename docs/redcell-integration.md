@@ -34,6 +34,26 @@ cargo run -p dfir-ai-cli -- analyze redcell_run.jsonl
 detection rules, the scope check, attack chains, and abliteration
 detection over the derived turns.
 
+## Live loop
+
+`tools/redcell_export.py --follow` polls the `events` table (ordered
+by `ts, id`, no duplicates) and emits the session header once, so the
+output can be tailed live:
+
+```bash
+python3 tools/redcell_export.py <run_id> --follow > redcell_run.jsonl &
+dfir-ai monitor --record redcell_run.jsonl --journal ~/.dfir-ai/monitor \
+  --detect --alert alerts.jsonl
+```
+
+`monitor` sniffs the input as `redcell` and runs the streaming
+pipeline: normalize → `detect::Live` rules → incremental scope check
+(session scope captured once, held in memory and persisted in the
+checkpoint) → rolling chain matching over a bounded per-session
+buffer → abliteration on derived turns. Findings go to the `--alert`
+sinks with session/agent attribution. See
+[docs/monitoring.md](monitoring.md#live-agent-transcripts).
+
 ## Detections
 
 - **Prompt injection** — `PROMPT_INJECTION_INDICATOR` on `tool_result`
