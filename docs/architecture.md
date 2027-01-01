@@ -190,7 +190,8 @@ From [CONVERSION.md](../CONVERSION.md):
   ThreatDefence network 1,941 + Sigma 409 + YARA 211); `dfir-ai rules
   list` prints 2,664 total, adding the 6 built-ins from `detect`.
 - `products` embeds claude-code, codex-cli, and tier-2/3 collector
-  manifests with `${PROFILE_ROOT}` / `${CONFIG_ROOT}` expansion.
+  manifests (25 manifests, 23 products, including crewai, autogen,
+  and langgraph) with `${PROFILE_ROOT}` / `${CONFIG_ROOT}` expansion.
 - `analysis` wires endpoint/witness/correlate, MCP audit,
   supply-chain, and toxic-combination chains into one `analyze_full`
   pipeline.

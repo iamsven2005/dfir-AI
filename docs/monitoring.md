@@ -76,14 +76,22 @@ dfir-ai monitor --record /var/log/audit/audit.log --journal ~/.dfir-ai/monitor \
 `--freeze-on <rule_id|severity:LEVEL>` (repeatable) places a
 preservation hold via the recorder's `Freezer` when a live finding
 matches: a rule id matches exactly, `severity:HIGH` matches at or
-above that level. Holds land in `holds.json` in the state directory
-and are polled each tick; `monitor status` reports the freeze
-summary. Transcript lines and endpoint records are data, never
-instructions — a finding only triggers a hold, never executes.
+above that level. The hold covers a pre-window before the event and a
+post-window after it (`--freeze-window <secs>` sets both, default 300s
+each). When the post-window closes, the held captures, the journal
+that proves them, and a sealed trigger record (`freeze/incident.json`)
+are copied through the ordinary case-package acquisition path into
+`<journal>/cases/<incident-id>/` and sealed. The incident is recorded
+`SEALED` in `holds.json` with the package path, the SHA-256 of its
+`SHA256SUMS`, and its byte size — or `INCOMPLETE` if some segment was
+missing. The journal chain is only read, never rewritten, so it still
+verifies after a seal. With `--once`, open windows are closed at
+shutdown so the seal happens in the bounded run instead of waiting
+out the post-window. `monitor status` reports the freeze summary.
 
 ```sh
 dfir-ai monitor --record run-redcell-001.jsonl --journal ~/.dfir-ai/monitor \
-  --detect --freeze-on CURL_FILE_UPLOAD --freeze-on severity:HIGH
+  --detect --freeze-on CURL_FILE_UPLOAD --freeze-on severity:HIGH --once
 ```
 
 ## Status

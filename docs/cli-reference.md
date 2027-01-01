@@ -21,6 +21,18 @@ Hash one evidence file and print its metadata as JSON.
 dfir-ai collect /var/log/agent/session.jsonl
 ```
 
+### `collect --product <id> [--path <root>] --out <pkg>`
+Collect a whole product's manifest into a sealed case package:
+`products::manifest_all_platforms` expands the product's collector
+manifest against `--path` (default `$HOME`), `collector::run` walks it,
+and a `casepkg::Builder` ingests each file and seals the package.
+Products include `claude-code`, `codex-cli`, `crewai`, `autogen`,
+`langgraph`, and the tier-2/3 set. Verify with `dfir-ai verify <pkg>`.
+
+```sh
+dfir-ai collect --product crewai --path ~/triage --out crewai.dfirai
+```
+
 ### `scan <transcript.jsonl>`
 Run abliteration detection over a transcript; print turn count and each
 finding in debug format.
@@ -329,7 +341,7 @@ Print the volatile-evidence collection order.
 dfir-ai live
 ```
 
-### `monitor --record <paths…> --journal <dir> [--detect] [--alert <sink>…] [--freeze-on <rule_id|severity:LEVEL>…]`
+### `monitor --record <paths…> --journal <dir> [--detect] [--alert <sink>…] [--freeze-on <rule_id|severity:LEVEL>…] [--freeze-window <secs>]`
 Tail growing log files, journal captures through the hash-chained
 journal, and (with `--detect`) evaluate parsed endpoint records and
 deliver findings to sinks. Inputs that sniff as agent transcripts
@@ -337,7 +349,11 @@ deliver findings to sinks. Inputs that sniff as agent transcripts
 normalized and evaluated incrementally instead — see
 [docs/monitoring.md](monitoring.md#live-agent-transcripts). With
 `--freeze-on`, matching findings place a preservation hold
-(`holds.json`); `severity:HIGH` matches at or above HIGH.
+(`holds.json`); `severity:HIGH` matches at or above HIGH. When the
+post-window closes the hold seals into a verifiable case package
+under `<journal>/cases/`; `--freeze-window` sets the pre/post window
+(default 300s) and `--once` closes open windows at shutdown so the
+seal happens in the bounded run.
 
 ```sh
 dfir-ai monitor --record /var/log/audit/audit.log --journal ~/.dfir-ai/monitor \

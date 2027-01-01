@@ -1,5 +1,46 @@
 # dfir-AI Rust Rewrite — Release Checklist
 
+## v0.5.0 (2027-01-01)
+
+AutoFreeze completion + framework collection (commits `0c7701e`,
+`7681a8e`, `d01e92b`, `116cccf`, `de73749` on `main`):
+
+- **Freeze → seal**: the `Freezer.build` hook (previously never set)
+  now seals each closed incident into a verifiable `.dfirai` case
+  package under `<journal>/cases/<incident-id>/` — held captures,
+  the journal, and a sealed `freeze/incident.json` trigger record,
+  copied through the ordinary `casepkg::Builder` acquisition path
+  (no symlinks followed, hash while copying, never executed). The
+  incident is recorded `SEALED` (or `INCOMPLETE`) in `holds.json`
+  with the package path and the SHA-256 of `SHA256SUMS`; the journal
+  chain is only read, so it still verifies after a seal.
+  `--freeze-window <secs>` sets the pre/post window (default 300s);
+  `--once` flushes and closes open windows at shutdown so the seal
+  happens in the bounded run.
+- **Framework collection**: `ParserKind` registry entries for
+  CrewAI / AutoGen / LangGraph (dedicated `evt-ca-` / `evt-ag-` /
+  `evt-lg-` id formats; `Generic` no longer double-parses them) and
+  product manifests for the three frameworks (25 manifests, 23
+  products). `collect --product <id> [--path <root>] --out <pkg>`
+  composes `manifest_all_platforms` + `collector::run` +
+  `casepkg::Builder` and seals.
+
+Verification: `cargo test --workspace` green twice (179 suites);
+`cargo fmt --all` clean; `cargo clippy --workspace --all-targets
+-- -D warnings` clean. CI run 53156831455 (commit `de73749`): all 6
+jobs green (macOS needed one INFRA-QUEUED rerun of the first
+attempt, then a real `detect` temp-dir race fix). Linux proof on
+n100 (Ubuntu 24.04): `monitor --record` with `--freeze-on
+CURL_FILE_UPLOAD --once` → incident `SEALED`, seal digest
+`c4944dc2…9556f2f` matching `sha256sum SHA256SUMS`, `dfir-ai verify`
+exit 0, journal verify OK; `collect --product crewai` → 3
+processed / 2 acquired, verify exit 0, `analyze` yields
+`reverse-shell` + `secret-exfil`. Release run 53159227805 (tag
+`v0.5.0`, commit `02129c6`): all 4 jobs success. Downloaded all
+10 assets; `sha256sum -c SHA256SUMS.txt` all OK; cosign keyless OIDC
+`verify-blob` Verified OK for all 3 binaries
+(`--certificate-identity-regexp "github.com/iamsven2005/dfir-AI"`).
+
 ## v0.4.0 (2027-01-01)
 
 REDCELL live loop: `monitor --record` now tails agent transcripts

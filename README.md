@@ -111,6 +111,19 @@ See [docs/architecture.md](docs/architecture.md) for details.
 
 ## Status
 
+- **v0.5.0** — AutoFreeze completion + framework collection:
+  `--freeze-on` incidents now seal into verifiable `.dfirai` case
+  packages under `<journal>/cases/` (held captures + journal +
+  sealed `freeze/incident.json` trigger record; `SEALED` in
+  `holds.json` with package path and `SHA256SUMS` digest; `--once`
+  closes open windows so the seal happens in the bounded run);
+  `ParserKind` entries and product manifests for CrewAI, AutoGen,
+  and LangGraph, with `collect --product <id> --path <root>
+  --out <pkg>` sealing a package from a product manifest. Release
+  run 53159227805 (tag `v0.5.0`, commit `02129c6`): all 4 jobs
+  green; `sha256sum -c` all OK; cosign keyless OIDC `verify-blob`
+  Verified OK for all 3 binaries. See
+  [docs/monitoring.md](docs/monitoring.md).
 - **v0.4.0** — REDCELL live loop: `monitor --record` sniffs each input
   and tails agent transcripts (REDCELL, Claude Code, Codex, CrewAI,
   AutoGen, LangGraph) natively — normalize → `detect::Live` rules →
