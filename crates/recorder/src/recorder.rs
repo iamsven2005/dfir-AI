@@ -354,12 +354,84 @@ impl Recorder {
         src
     }
 
-    /// Attach live detection to every tailed source added so far.
+    /// Record a growing agent-transcript file (JSONL). The caller
+    /// attaches a transcript tap with [`Recorder::attach_tap`]; without
+    /// one the bytes are captured and journaled only.
+    pub fn add_transcript_tail(&mut self, path: &Path, from_start: bool) -> Arc<Source> {
+        let base = path
+            .file_stem()
+            .map(|s| s.to_string_lossy().to_ascii_lowercase())
+            .unwrap_or_default();
+        let cleaned: String = base
+            .chars()
+            .map(|c| {
+                if c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-') {
+                    c
+                } else {
+                    '-'
+                }
+            })
+            .collect();
+        let trimmed = cleaned.trim_matches(['-', '.']);
+        let trimmed = if trimmed.is_empty() { "file" } else { trimmed };
+        let trimmed: String = trimmed.chars().take(40).collect();
+        let src = self.add_source(
+            &format!("transcript-{trimmed}"),
+            "transcript",
+            &path.to_string_lossy(),
+        );
+        src.set_format("transcript");
+        let cap = self.new_capture(&src, ".jsonl");
+        let t = Tailer::new(
+            path.to_path_buf(),
+            Arc::clone(&src),
+            Box::new(crate::capture::CaptureWriter(Arc::clone(&cap))),
+            from_start,
+        );
+        self.tails.push(TailEntry {
+            tail: t,
+            cap,
+            kind: "transcript".to_string(),
+        });
+        src
+    }
+
+    /// Attach a tap (and optional resume function) to the tail whose
+    /// source is named `source_name`.
+    pub fn attach_tap(
+        &mut self,
+        source_name: &str,
+        tap: Box<dyn crate::tail::Tap>,
+        resume: Option<Box<dyn Fn(&std::fs::File, &std::fs::Metadata) -> (i64, bool) + Send>>,
+    ) {
+        for te in &mut self.tails {
+            if te.tail.src.name() == source_name {
+                te.tail.tap = Some(tap);
+                te.tail.resume = resume;
+                return;
+            }
+        }
+    }
+
+    /// Restore a source's highest sequence number from a previous run's
+    /// status, matched by input path.
+    pub fn restore_seq(&mut self, input: &str, max_seq: u64) {
+        for s in &self.sources {
+            if s.snapshot().input == input {
+                s.restore_seq(max_seq);
+            }
+        }
+    }
+    /// Attach live detection to every endpoint tailed source added so
+    /// far (transcript tails get their own tap via `attach_tap`).
     pub fn detect_tails(
         &mut self,
         on: Arc<dyn Fn(Vec<dfir_ai_endpoint::Record>, SystemTime) -> i64 + Send + Sync>,
     ) {
         for te in &mut self.tails {
+            if te.kind == "transcript" {
+                continue;
+            }
             let tap = new_record_tap(
                 &self.dir,
                 Arc::clone(&te.tail.src),

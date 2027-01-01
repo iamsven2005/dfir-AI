@@ -36,6 +36,14 @@ pub struct DetectStatus {
     pub resume: String,
 }
 
+/// One session's captured scope, persisted with the checkpoint so a
+/// restarted monitor still checks tool calls against it.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ScopeCheckpoint {
+    pub session_id: String,
+    pub scope_json: String,
+}
+
 /// Where live detection stopped reading one input.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Checkpoint {
@@ -50,6 +58,8 @@ pub struct Checkpoint {
     pub last_line_len: i64,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub updated_utc: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub scopes: Vec<ScopeCheckpoint>,
 }
 
 fn is_zero(v: &i64) -> bool {
@@ -90,7 +100,7 @@ pub fn load_checkpoint(p: &Path) -> Result<Checkpoint, std::io::Error> {
     Ok(c)
 }
 
-fn save_checkpoint(c: &Checkpoint, p: &Path) -> std::io::Result<()> {
+pub fn save_checkpoint(c: &Checkpoint, p: &Path) -> std::io::Result<()> {
     let b = serde_json::to_vec(c).map_err(|e| std::io::Error::other(e.to_string()))?;
     if let Some(parent) = p.parent() {
         std::fs::create_dir_all(parent)?;
@@ -425,6 +435,7 @@ impl Tap for RecordTap {
             last_line_sha256: self.last_sum.clone(),
             last_line_len: self.last_len,
             updated_utc: String::new(),
+            scopes: Vec::new(),
         };
         if !self.offs.is_empty() {
             c.offset = self.offs[0];
@@ -549,6 +560,7 @@ mod tests {
             last_line_sha256: "abc".into(),
             last_line_len: 5,
             updated_utc: "2026-01-01T00:00:00Z".into(),
+            scopes: Vec::new(),
         };
         save_checkpoint(&c, &p).unwrap();
         assert_eq!(load_checkpoint(&p).unwrap(), c);

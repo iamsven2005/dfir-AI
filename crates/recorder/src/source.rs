@@ -47,6 +47,10 @@ pub struct SourceStatus {
     pub drops: i64,
     #[serde(default, skip_serializing_if = "is_zero")]
     pub rotations: i64,
+    /// Highest sequence number seen, persisted so a restarted monitor
+    /// can spot a serial gap that spans invocations.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub seq_max: Option<u64>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub problems: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -220,6 +224,7 @@ impl Source {
             gap_samples: g.samples.clone(),
             drops: g.drops,
             rotations: g.rotations,
+            seq_max: if g.have_seq { Some(g.max_seq) } else { None },
             problems: g.problems.clone(),
             notes: g.notes.clone(),
             detect: g.detect.clone(),
@@ -238,6 +243,22 @@ impl Source {
     }
     pub fn set_clock(&self, now: Box<dyn Fn() -> SystemTime + Send>) {
         self.inner.lock().unwrap().now = now;
+    }
+    /// Restore the highest sequence number seen by a previous run so
+    /// gap accounting survives `--once` invocations.
+    pub fn restore_seq(&self, max_seq: u64) {
+        let mut g = self.inner.lock().unwrap();
+        g.have_seq = true;
+        g.max_seq = max_seq;
+    }
+    /// The highest sequence number seen so far, if any.
+    pub fn seq_max(&self) -> Option<u64> {
+        let g = self.inner.lock().unwrap();
+        if g.have_seq {
+            Some(g.max_seq)
+        } else {
+            None
+        }
     }
 }
 
@@ -455,6 +476,26 @@ mod tests {
         let st = s.snapshot();
         assert_eq!(st.missing_seq, 0);
         assert_eq!(st.gaps, 0);
+    }
+
+    #[test]
+    fn restored_seq_spans_invocations() {
+        let first = new_source("auditd", "auditd", "x");
+        first.set_seq(SEQ_AUDIT_SERIAL);
+        first.observe(b"msg=audit(1.0:1)\nmsg=audit(1.0:2)\n");
+        let st = first.snapshot();
+        assert_eq!(st.seq_max, Some(2));
+        assert_eq!(st.gaps, 0);
+        // A fresh Source restored from the previous run's status sees
+        // serial 4 as a gap of one (serial 3 missing).
+        let second = new_source("auditd", "auditd", "x");
+        second.set_seq(SEQ_AUDIT_SERIAL);
+        second.restore_seq(st.seq_max.unwrap());
+        second.observe(b"msg=audit(1.0:4)\n");
+        let st2 = second.snapshot();
+        assert_eq!(st2.gaps, 1);
+        assert_eq!(st2.missing_seq, 1);
+        assert_eq!(st2.seq_max, Some(4));
     }
 
     #[test]
