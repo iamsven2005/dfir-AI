@@ -329,13 +329,15 @@ Print the volatile-evidence collection order.
 dfir-ai live
 ```
 
-### `monitor --record <paths…> --journal <dir> [--detect] [--alert <sink>…]`
+### `monitor --record <paths…> --journal <dir> [--detect] [--alert <sink>…] [--freeze-on <rule_id|severity:LEVEL>…]`
 Tail growing log files, journal captures through the hash-chained
 journal, and (with `--detect`) evaluate parsed endpoint records and
 deliver findings to sinks. Inputs that sniff as agent transcripts
 (REDCELL, Claude Code, Codex, CrewAI, AutoGen, LangGraph) are
 normalized and evaluated incrementally instead — see
-[docs/monitoring.md](monitoring.md#live-agent-transcripts).
+[docs/monitoring.md](monitoring.md#live-agent-transcripts). With
+`--freeze-on`, matching findings place a preservation hold
+(`holds.json`); `severity:HIGH` matches at or above HIGH.
 
 ```sh
 dfir-ai monitor --record /var/log/audit/audit.log --journal ~/.dfir-ai/monitor \

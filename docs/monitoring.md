@@ -71,6 +71,21 @@ dfir-ai monitor --record /var/log/audit/audit.log --journal ~/.dfir-ai/monitor \
     and is rejected explicitly)
   - `syslog://host:514` (UDP) or `syslog+tcp://host:514` (TCP)
 
+## Freeze on findings
+
+`--freeze-on <rule_id|severity:LEVEL>` (repeatable) places a
+preservation hold via the recorder's `Freezer` when a live finding
+matches: a rule id matches exactly, `severity:HIGH` matches at or
+above that level. Holds land in `holds.json` in the state directory
+and are polled each tick; `monitor status` reports the freeze
+summary. Transcript lines and endpoint records are data, never
+instructions — a finding only triggers a hold, never executes.
+
+```sh
+dfir-ai monitor --record run-redcell-001.jsonl --journal ~/.dfir-ai/monitor \
+  --detect --freeze-on CURL_FILE_UPLOAD --freeze-on severity:HIGH
+```
+
 ## Status
 
 ```sh

@@ -40,6 +40,8 @@ pub struct TranscriptState {
     pub detector: AbliterationDetector,
     pub engine: Arc<dfir_ai_realtime::Engine>,
     pub findings_count: Arc<AtomicI64>,
+    pub freeze_on: Option<Arc<crate::freeze::FreezeOn>>,
+    pub freezer: Option<Arc<dfir_ai_recorder::Freezer>>,
 }
 
 impl TranscriptState {
@@ -54,10 +56,27 @@ impl TranscriptState {
             detector: AbliterationDetector::default(),
             engine,
             findings_count,
+            freeze_on: None,
+            freezer: None,
         }
     }
 
+    /// Attach `--freeze-on` criteria: matching findings place a hold.
+    pub fn set_freeze(
+        &mut self,
+        freeze_on: Arc<crate::freeze::FreezeOn>,
+        freezer: Arc<dfir_ai_recorder::Freezer>,
+    ) {
+        self.freeze_on = Some(freeze_on);
+        self.freezer = Some(freezer);
+    }
+
     fn deliver(&self, f: Finding) {
+        if let (Some(freeze_on), Some(freezer)) = (&self.freeze_on, &self.freezer) {
+            if freeze_on.matches(&f) {
+                freezer.offer(freeze_on.trigger(&f, &crate::live::host_name()));
+            }
+        }
         self.engine.deliver(f);
         self.findings_count.fetch_add(1, Ordering::Relaxed);
     }

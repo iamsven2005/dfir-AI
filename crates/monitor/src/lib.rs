@@ -7,6 +7,7 @@ use dfir_ai_hashchain::{append_chain, verify_chain, HashChainError};
 use serde::Serialize;
 use thiserror::Error;
 
+pub mod freeze;
 pub mod live;
 pub mod transcript;
 

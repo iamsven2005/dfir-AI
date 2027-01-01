@@ -458,6 +458,9 @@ impl Recorder {
         if let Some(mcp) = &mut self.mcp {
             mcp.poll();
         }
+        if let Some(freezer) = &self.freezer {
+            freezer.poll();
+        }
         self.flush();
         let now = (self.now)();
         if let Some(cb) = &self.on_tick {
@@ -658,6 +661,9 @@ impl Recorder {
         }
         if let Some(mcp) = &mut self.mcp {
             mcp.poll();
+        }
+        if let Some(freezer) = &self.freezer {
+            freezer.poll();
         }
         for c in &self.captures {
             let _ = c.close();

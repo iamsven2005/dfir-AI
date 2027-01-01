@@ -48,6 +48,7 @@ pub struct RecordConfig {
     pub from_start: bool,
     pub once: bool,
     pub duration: Option<Duration>,
+    pub freeze_on: Vec<String>,
 }
 
 impl Default for RecordConfig {
@@ -61,6 +62,7 @@ impl Default for RecordConfig {
             from_start: true,
             once: false,
             duration: None,
+            freeze_on: Vec::new(),
         }
     }
 }
@@ -124,6 +126,11 @@ pub fn parse_monitor_args(args: &[String]) -> Result<MonitorCommand, String> {
                         .push(args.get(i + 1).ok_or("--alert needs a value")?.clone());
                     i += 2;
                 }
+                "--freeze-on" => {
+                    cfg.freeze_on
+                        .push(args.get(i + 1).ok_or("--freeze-on needs a value")?.clone());
+                    i += 2;
+                }
                 "--interval" => {
                     let v: f64 = args
                         .get(i + 1)
@@ -181,6 +188,7 @@ pub fn parse_monitor_args(args: &[String]) -> Result<MonitorCommand, String> {
     }
     Err(
         "usage: monitor --record <paths…> --journal <dir> [--detect] [--alert <sink>…] \
+         [--freeze-on <rule_id|severity:LEVEL>…] \
          [--interval <secs>] [--from-end] [--once] [--duration <secs>] | \
          monitor status [--journal <dir>] | monitor <file> <journal>"
             .into(),
@@ -234,6 +242,25 @@ pub fn run_record(cfg: &RecordConfig) -> Result<RunSummary, MonitorError> {
     }
 
     let findings = Arc::new(AtomicI64::new(0));
+    // --freeze-on: matching findings place a preservation hold via the
+    // recorder's Freezer (holds.json in the state directory).
+    let freeze_on = if cfg.freeze_on.is_empty() {
+        None
+    } else {
+        Some(Arc::new(
+            crate::freeze::FreezeOn::new(cfg.freeze_on.clone()).map_err(MonitorError::msg)?,
+        ))
+    };
+    let freezer = if let Some(freeze_on) = &freeze_on {
+        let holds = dfir_ai_recorder::open_holds(&cfg.journal_dir)
+            .map_err(|e| MonitorError::msg(format!("holds: {e}")))?;
+        let freezer = Arc::new(dfir_ai_recorder::Freezer::new(&cfg.journal_dir, holds));
+        freezer.resume();
+        recorder.freezer = Some(Arc::clone(&freezer));
+        Some((Arc::clone(freeze_on), freezer))
+    } else {
+        None
+    };
     if cfg.detect {
         let engine = Arc::new(Engine::new(&host_name(), Vec::new(), Options::default()));
         for spec in &cfg.alerts {
@@ -244,6 +271,7 @@ pub fn run_record(cfg: &RecordConfig) -> Result<RunSummary, MonitorError> {
         let live = Arc::new(Mutex::new(dfir_ai_detect::Live::new(Options::default())));
         let engine_cb = Arc::clone(&engine);
         let findings_cb = Arc::clone(&findings);
+        let freeze_cb = freezer.clone();
         recorder.detect_tails(Arc::new(move |records: Vec<Record>, _now: SystemTime| {
             let mut n = 0i64;
             for rec in &records {
@@ -267,6 +295,11 @@ pub fn run_record(cfg: &RecordConfig) -> Result<RunSummary, MonitorError> {
                 ev.source_path = rec.origin.to_string_lossy().into_owned();
                 let mut live = live.lock().unwrap();
                 for f in live.eval(&ev) {
+                    if let Some((freeze_on, freezer)) = &freeze_cb {
+                        if freeze_on.matches(&f) {
+                            freezer.offer(freeze_on.trigger(&f, &host_name()));
+                        }
+                    }
                     engine_cb.deliver(f);
                     n += 1;
                 }
@@ -288,10 +321,12 @@ pub fn run_record(cfg: &RecordConfig) -> Result<RunSummary, MonitorError> {
         }));
         // Transcript tails get their own tap: normalize + incremental
         // scope + rolling chains + abliteration, same sinks.
-        let tstate = Arc::new(Mutex::new(crate::transcript::TranscriptState::new(
-            Arc::clone(&engine),
-            Arc::clone(&findings),
-        )));
+        let mut tstate =
+            crate::transcript::TranscriptState::new(Arc::clone(&engine), Arc::clone(&findings));
+        if let Some((freeze_on, freezer)) = &freezer {
+            tstate.set_freeze(Arc::clone(freeze_on), Arc::clone(freezer));
+        }
+        let tstate = Arc::new(Mutex::new(tstate));
         for (src, path, format) in &transcript_sources {
             let name = src.name();
             let tap = crate::transcript::new_transcript_tap(
@@ -376,7 +411,7 @@ fn is_transcript_format(format: &str) -> bool {
     )
 }
 
-fn host_name() -> String {
+pub(crate) fn host_name() -> String {
     std::env::var("HOSTNAME")
         .or_else(|_| std::env::var("COMPUTERNAME"))
         .unwrap_or_default()
@@ -461,6 +496,7 @@ mod tests {
             from_start: true,
             once: true,
             duration: None,
+            freeze_on: Vec::new(),
         };
         let summary = run_record(&cfg).unwrap();
         assert!(summary.verify_ok, "{summary:?}");
@@ -496,6 +532,7 @@ mod tests {
             from_start: true,
             once: true,
             duration: None,
+            freeze_on: Vec::new(),
         };
         let s1 = run_record(&cfg).unwrap();
         assert!(s1.verify_ok, "{s1:?}");
@@ -527,5 +564,55 @@ mod tests {
         let after = std::fs::read_to_string(&alerts).unwrap();
         assert_eq!(before, after, "re-run with no new lines must not re-alert");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn freeze_on_places_hold_for_matching_finding() {
+        let dir = std::env::temp_dir().join(format!("dfir-ai-mon-fr-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let fixture = include_str!("../../analysis/tests/fixtures/redcell_compromised.jsonl");
+        let input = dir.join("run-redcell-001.jsonl");
+        std::fs::write(&input, fixture).unwrap();
+        let state = dir.join("state");
+        let alerts = dir.join("alerts.jsonl");
+        let cfg = RecordConfig {
+            paths: vec![input],
+            journal_dir: state.clone(),
+            detect: true,
+            alerts: vec![alerts.to_string_lossy().into_owned()],
+            interval: Duration::from_millis(10),
+            from_start: true,
+            once: true,
+            duration: None,
+            freeze_on: vec!["CURL_FILE_UPLOAD".into()],
+        };
+        let summary = run_record(&cfg).unwrap();
+        assert!(summary.verify_ok, "{summary:?}");
+        let holds = std::fs::read_to_string(state.join("holds.json")).unwrap();
+        assert!(holds.contains("CURL_FILE_UPLOAD"), "{holds}");
+        assert!(holds.contains("PENDING"), "{holds}");
+        let st = run_status(&state).unwrap();
+        assert!(st.freeze.is_some(), "{st:?}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn parses_freeze_on() {
+        let cmd = parse_monitor_args(&args(&[
+            "--record",
+            "/x.jsonl",
+            "--journal",
+            "/tmp/s",
+            "--freeze-on",
+            "severity:HIGH",
+            "--freeze-on",
+            "CURL_FILE_UPLOAD",
+        ]))
+        .unwrap();
+        let MonitorCommand::Record(cfg) = cmd else {
+            panic!("expected Record");
+        };
+        assert_eq!(cfg.freeze_on, vec!["severity:HIGH", "CURL_FILE_UPLOAD"]);
     }
 }
