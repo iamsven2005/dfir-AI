@@ -158,8 +158,10 @@ impl FreezeBuilder {
         if let Err(e) = std::fs::create_dir_all(&self.case_dir) {
             return fail(inc, format!("create {}: {e}", self.case_dir.display()));
         }
-        let mut info = CaseInfo::default();
-        info.collection_args = vec!["monitor".into(), "--freeze-on".into()];
+        let mut info = CaseInfo {
+            collection_args: vec!["monitor".into(), "--freeze-on".into()],
+            ..Default::default()
+        };
         info.notes.insert("mode".into(), "autofreeze".into());
         info.notes.insert("incident".into(), inc.id.clone());
         info.notes
