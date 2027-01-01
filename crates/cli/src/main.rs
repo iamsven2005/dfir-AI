@@ -212,8 +212,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 };
                 let manifest = dfir_ai_products::manifest_all_platforms(&product)?
                     .ok_or_else(|| format!("no collector manifest for product {product:?}"))?;
-                let mut info = dfir_ai_casepkg::CaseInfo::default();
-                info.collection_args = vec!["collect".into(), "--product".into(), product.clone()];
+                let info = dfir_ai_casepkg::CaseInfo {
+                    collection_args: vec!["collect".into(), "--product".into(), product.clone()],
+                    ..Default::default()
+                };
                 let mut builder = dfir_ai_casepkg::Builder::new(Path::new(&out), &product, info)?;
                 let mut sink = CasePkgIngest {
                     builder: &mut builder,
