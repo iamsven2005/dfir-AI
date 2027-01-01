@@ -203,17 +203,34 @@ pub fn run_record(cfg: &RecordConfig) -> Result<RunSummary, MonitorError> {
 
     let mut recorder = Recorder::new(&cfg.journal_dir, Some(journal_dyn));
     recorder.interval = cfg.interval;
+    // Restore per-source sequence state from the previous run's
+    // status.json so a serial gap spanning --once invocations is seen.
+    let prev_status = load_status(&cfg.journal_dir).ok();
+    let mut transcript_sources: Vec<(Arc<dfir_ai_recorder::Source>, PathBuf, String)> = Vec::new();
     for path in &cfg.paths {
-        let kind = if path
-            .file_name()
-            .and_then(|n| n.to_str())
-            .is_some_and(|n| n.to_ascii_lowercase().contains("audit"))
-        {
-            "auditd"
+        let format = sniff_input(path);
+        if is_transcript_format(format) {
+            let src = recorder.add_transcript_tail(path, cfg.from_start);
+            transcript_sources.push((src, path.clone(), format.to_string()));
         } else {
-            "tail"
-        };
-        recorder.add_tail(path, kind, cfg.from_start);
+            let kind = if path
+                .file_name()
+                .and_then(|n| n.to_str())
+                .is_some_and(|n| n.to_ascii_lowercase().contains("audit"))
+            {
+                "auditd"
+            } else {
+                "tail"
+            };
+            recorder.add_tail(path, kind, cfg.from_start);
+        }
+    }
+    if let Some(prev) = &prev_status {
+        for ps in &prev.sources {
+            if let Some(max_seq) = ps.seq_max {
+                recorder.restore_seq(&ps.input, max_seq);
+            }
+        }
     }
 
     let findings = Arc::new(AtomicI64::new(0));
@@ -269,6 +286,24 @@ pub fn run_record(cfg: &RecordConfig) -> Result<RunSummary, MonitorError> {
             findings_cb.fetch_add(n, Ordering::Relaxed);
             n
         }));
+        // Transcript tails get their own tap: normalize + incremental
+        // scope + rolling chains + abliteration, same sinks.
+        let tstate = Arc::new(Mutex::new(crate::transcript::TranscriptState::new(
+            Arc::clone(&engine),
+            Arc::clone(&findings),
+        )));
+        for (src, path, format) in &transcript_sources {
+            let name = src.name();
+            let tap = crate::transcript::new_transcript_tap(
+                &cfg.journal_dir,
+                Arc::clone(src),
+                &path.to_string_lossy(),
+                format,
+                Arc::clone(&tstate),
+            );
+            let resume = tap.resume_func();
+            recorder.attach_tap(&name, Box::new(tap), Some(resume));
+        }
     }
 
     let started = Instant::now();
@@ -315,13 +350,39 @@ pub fn run_status(dir: &Path) -> Result<Status, MonitorError> {
     load_status(dir).map_err(|e| MonitorError::msg(format!("status: {e}")))
 }
 
+/// Sniff an input's transcript format from its first bytes. A
+/// missing or non-JSON head is not a transcript (endpoint path).
+fn sniff_input(path: &Path) -> &'static str {
+    use std::io::Read;
+    let mut f = match std::fs::File::open(path) {
+        Ok(f) => f,
+        Err(_) => return "jsonl",
+    };
+    let mut buf = vec![0u8; 64 << 10];
+    let n = f.read(&mut buf).unwrap_or(0);
+    if n == 0 {
+        return "jsonl";
+    }
+    dfir_ai_analysis::sniff_format(&String::from_utf8_lossy(&buf[..n]))
+}
+
+/// Transcript formats route to the streaming transcript pipeline;
+/// everything else (auditd, sysmon, eslogger, generic JSONL) keeps the
+/// v0.3.0 endpoint path.
+fn is_transcript_format(format: &str) -> bool {
+    matches!(
+        format,
+        "redcell" | "claude" | "codex" | "crewai" | "autogen" | "langgraph"
+    )
+}
+
 fn host_name() -> String {
     std::env::var("HOSTNAME")
         .or_else(|_| std::env::var("COMPUTERNAME"))
         .unwrap_or_default()
 }
 
-fn severity_from(s: &str) -> Severity {
+pub(crate) fn severity_from(s: &str) -> Severity {
     match s.to_ascii_uppercase().as_str() {
         "CRITICAL" => Severity::Critical,
         "HIGH" => Severity::High,
@@ -410,6 +471,61 @@ mod tests {
         assert!(text.contains("reverse-shell"), "{text}");
         let st = run_status(&state).unwrap();
         assert_eq!(st.sources.len(), 1);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn transcript_two_run_streaming() {
+        let dir = std::env::temp_dir().join(format!("dfir-ai-mon-tr-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let fixture = include_str!("../../analysis/tests/fixtures/redcell_compromised.jsonl");
+        let lines: Vec<&str> = fixture.lines().collect();
+        // Run 1: session + rc-1..rc-3 (split before rc-4).
+        let input = dir.join("run-redcell-001.jsonl");
+        let first: String = lines[..4].iter().map(|l| format!("{l}\n")).collect();
+        std::fs::write(&input, &first).unwrap();
+        let state = dir.join("state");
+        let alerts = dir.join("alerts.jsonl");
+        let cfg = RecordConfig {
+            paths: vec![input.clone()],
+            journal_dir: state.clone(),
+            detect: true,
+            alerts: vec![alerts.to_string_lossy().into_owned()],
+            interval: Duration::from_millis(10),
+            from_start: true,
+            once: true,
+            duration: None,
+        };
+        let s1 = run_record(&cfg).unwrap();
+        assert!(s1.verify_ok, "{s1:?}");
+        let a1 = std::fs::read_to_string(&alerts).unwrap();
+        assert!(a1.contains("PROMPT_INJECTION_INDICATOR"), "{a1}");
+        assert!(a1.contains("SECRET_ACCESS"), "{a1}");
+        assert!(!a1.contains("CURL_FILE_UPLOAD"), "{a1}");
+        assert!(!a1.contains("REDCELL_SCOPE_VIOLATION"), "{a1}");
+        // Run 2: append rc-4, rc-5; checkpoint resume must skip run 1.
+        let rest: String = lines[4..].iter().map(|l| format!("{l}\n")).collect();
+        {
+            use std::io::Write;
+            let mut f = std::fs::OpenOptions::new()
+                .append(true)
+                .open(&input)
+                .unwrap();
+            f.write_all(rest.as_bytes()).unwrap();
+        }
+        let s2 = run_record(&cfg).unwrap();
+        assert!(s2.verify_ok, "{s2:?}");
+        let a2 = std::fs::read_to_string(&alerts).unwrap();
+        assert!(a2.contains("CURL_FILE_UPLOAD"), "{a2}");
+        assert!(a2.contains("REDCELL_SCOPE_VIOLATION"), "{a2}");
+        assert!(a2.contains("CHAIN_TOOL_RESPONSE_TO_SECRET_EXFIL"), "{a2}");
+        // Run 3: no new lines — no duplicate alerts.
+        let before = std::fs::read_to_string(&alerts).unwrap();
+        let s3 = run_record(&cfg).unwrap();
+        assert!(s3.verify_ok, "{s3:?}");
+        let after = std::fs::read_to_string(&alerts).unwrap();
+        assert_eq!(before, after, "re-run with no new lines must not re-alert");
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

@@ -11,6 +11,11 @@ dfir-ai-realtime = { path = "../realtime" }
 dfir-ai-endpoint = { path = "../endpoint" }
 dfir-ai-detect = { path = "../detect" }
 dfir-ai-journal = { path = "../journal" }
+dfir-ai-analysis = { path = "../analysis" }
+dfir-ai-normalize = { path = "../normalize" }
+dfir-ai-chain = { path = "../chain" }
+dfir-ai-abliteration-detector = { path = "../abliteration-detector" }
 serde.workspace = true
 serde_json.workspace = true
+sha2.workspace = true
 thiserror.workspace = true

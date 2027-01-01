@@ -1,3 +1,4 @@
+#![allow(clippy::type_complexity)]
 use std::fs::File;
 use std::io::{BufRead, BufReader, Seek, SeekFrom};
 use std::path::Path;
@@ -7,6 +8,7 @@ use serde::Serialize;
 use thiserror::Error;
 
 pub mod live;
+pub mod transcript;
 
 pub use live::{
     parse_monitor_args, run_record, run_status, MonitorCommand, RecordConfig, RunSummary,
