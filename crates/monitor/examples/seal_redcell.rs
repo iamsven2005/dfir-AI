@@ -21,13 +21,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         eprintln!("usage: seal_redcell <out-dir> [fixture-path]");
         std::process::exit(2);
     };
-    let fixture = args
-        .next()
-        .map(PathBuf::from)
-        .unwrap_or_else(|| {
-            Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("../analysis/tests/fixtures/redcell_compromised.jsonl")
-        });
+    let fixture = args.next().map(PathBuf::from).unwrap_or_else(|| {
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../analysis/tests/fixtures/redcell_compromised.jsonl")
+    });
     let dir = PathBuf::from(&out);
     std::fs::create_dir_all(&dir)?;
     let seg = dir.join("redcell-20261230T100000Z.jsonl");
