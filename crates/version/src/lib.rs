@@ -4,7 +4,7 @@
 
 /// Collector version. Overridable at build time in the original Go implementation via
 /// `-ldflags "-X .../internal/version.Version=vX.Y.Z"`.
-pub const VERSION: &str = "0.6.0";
+pub const VERSION: &str = "0.7.0";
 
 /// Evidence package format version this binary writes (Go `DFIRAIVersion`).
 ///
