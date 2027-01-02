@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -74,4 +75,49 @@ jobs:
           path: |
             target/${{ matrix.target }}/release/dfir-ai
             target/${{ matrix.target }}/release/dfir-ai.exe
+          if-no-files-found: error
+
+  # Executes the --es spawn path on a real macOS runner (the only Mac
+  # available). The macOS-gated unit test covers the same path; this
+  # records the real stdout/stderr/exit code of a sudo run, including an
+  # honest refusal when eslogger lacks root / Full Disk Access.
+  es-smoke:
+    name: es-smoke (macos-latest)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo registry and build artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build release binary
+        run: cargo build --release -p dfir-ai-cli
+
+      - name: Run monitor --es (sudo)
+        run: |
+          set +e
+          sudo ./target/release/dfir-ai monitor --record --journal /tmp/es --es --once --detect > /tmp/es-stdout.txt 2> /tmp/es-stderr.txt
+          echo $? > /tmp/es-exit-code.txt
+          set -e
+          echo "exit code: $(cat /tmp/es-exit-code.txt)"
+          echo "--- stdout ---"; cat /tmp/es-stdout.txt || true
+          echo "--- stderr ---"; cat /tmp/es-stderr.txt || true
+          ./target/release/dfir-ai monitor status --journal /tmp/es > /tmp/es-status.txt 2>&1 || true
+          echo "--- monitor status ---"; cat /tmp/es-status.txt || true
+
+      - name: Upload es smoke evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: es-smoke-macos
+          path: |
+            /tmp/es-stdout.txt
+            /tmp/es-stderr.txt
+            /tmp/es-exit-code.txt
+            /tmp/es-status.txt
           if-no-files-found: error
