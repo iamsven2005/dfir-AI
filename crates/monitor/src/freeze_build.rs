@@ -372,6 +372,76 @@ impl FreezeBuilder {
             inc.seal_sha256 = sha256_hex(&sums);
         }
         inc.case_bytes = dir_bytes(dest);
+        // Derived overlay for the serve UI: the sealed zone is
+        // untouched; this is a read-only summary of the result.
+        let overlay_doc = serde_json::json!({
+            "schema": FREEZE_SCHEMA,
+            "incident": inc,
+            "analysis": "not run yet",
+        });
+        let _ = std::fs::create_dir_all(dest.join("reports"));
+        let _ = dfir_ai_overlay::write_json(
+            &dest.join("reports").join("autofreeze.json"),
+            &overlay_doc,
+        );
         inc
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use dfir_ai_recorder::freeze::{Segment, Trigger};
+
+    #[test]
+    fn build_seals_and_writes_autofreeze_overlay() {
+        let dir = std::env::temp_dir().join(format!("dfir-ai-fb-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let seg = dir.join("capture-1.jsonl");
+        std::fs::write(&seg, "{\"event\":\"x\"}\n").unwrap();
+        let journal = dir.join("journal.jsonl");
+        std::fs::write(&journal, "{\"seq\":1}\n").unwrap();
+        let now = SystemTime::now();
+        let inc = Incident {
+            id: "inc-test-1".into(),
+            host: "testhost".into(),
+            triggers: vec![Trigger {
+                id: "CURL_FILE_UPLOAD-rc-4".into(),
+                source: "detection".into(),
+                rule_id: "CURL_FILE_UPLOAD".into(),
+                severity: "High".into(),
+                summary: "CURL_FILE_UPLOAD: Data Sent Off Host".into(),
+                reason: "matched --freeze-on CURL_FILE_UPLOAD".into(),
+                received_utc: dfir_ai_recorder::format_rfc3339_nano(now),
+                host: "testhost".into(),
+                ..Default::default()
+            }],
+            segments: vec![Segment {
+                path: seg.to_string_lossy().into_owned(),
+                source: "transcript".into(),
+                created_utc: dfir_ai_recorder::format_rfc3339_nano(now),
+                size_at_hold: 14,
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        let fb = FreezeBuilder::new(&dir.join("cases"), &journal, 0);
+        let out = fb.build(inc);
+        assert_eq!(out.state, STATE_SEALED, "{out:?}");
+        assert!(!out.seal_sha256.is_empty());
+        assert!(out.case_bytes > 0);
+        assert!(out.missing.is_empty(), "{out:?}");
+        // The sealed package verifies and carries the overlay.
+        let res = dfir_ai_casepkg::verify(Path::new(&out.case), true).unwrap();
+        assert!(res.is_clean(), "{res:?}");
+        let overlay = dfir_ai_overlay::read_file(
+            &Path::new(&out.case).join("reports").join("autofreeze.json"),
+        )
+        .unwrap();
+        let v: serde_json::Value = serde_json::from_slice(&overlay).unwrap();
+        assert_eq!(v["incident"]["state"], "SEALED");
+        assert_eq!(v["incident"]["seal_sha256"], out.seal_sha256);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

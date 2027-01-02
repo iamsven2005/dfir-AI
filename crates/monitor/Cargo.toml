@@ -13,6 +13,7 @@ dfir-ai-detect = { path = "../detect" }
 dfir-ai-journal = { path = "../journal" }
 dfir-ai-analysis = { path = "../analysis" }
 dfir-ai-casepkg = { path = "../casepkg" }
+dfir-ai-overlay = { path = "../overlay" }
 dfir-ai-version = { path = "../version" }
 dfir-ai-normalize = { path = "../normalize" }
 dfir-ai-chain = { path = "../chain" }

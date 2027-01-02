@@ -703,8 +703,20 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             );
         }
         Some("correlate-cases") => {
-            let Some(path) = args.next() else {
-                eprintln!("usage: dfir-ai correlate-cases <cases.json>");
+            // Package form: correlate-cases <pkg> <pkg> … — verify each
+            // package and report what they share (crosscase::run).
+            // Single-file form: correlate-cases <cases.json> (CaseSummary list).
+            let rest: Vec<String> = args.collect();
+            if rest.len() >= 2 {
+                let pkgs: Vec<&Path> = rest.iter().map(Path::new).collect();
+                let report = dfir_ai_crosscase::run(&pkgs, &dfir_ai_crosscase::Options::default())?;
+                println!("{}", serde_json::to_string_pretty(&report)?);
+                return Ok(());
+            }
+            let Some(path) = rest.into_iter().next() else {
+                eprintln!(
+                    "usage: dfir-ai correlate-cases <cases.json> | correlate-cases <pkg> <pkg> …"
+                );
                 std::process::exit(2);
             };
             let cases: Vec<dfir_ai_crosscase::CaseSummary> =

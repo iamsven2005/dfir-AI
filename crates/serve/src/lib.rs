@@ -924,21 +924,44 @@ impl Server {
     }
 
     fn api_incidents(&self) -> Response {
+        let mut incidents: Vec<Value> = Vec::new();
+        // Written by the freeze seal into the package overlay.
         if let Ok(data) = overlay::read_file(&self.pkg.join("reports").join("autofreeze.json")) {
             if let Ok(v) = serde_json::from_slice::<Value>(&data) {
                 if let Some(inc) = v.get("incident") {
-                    return Response::json(200, &json!({"available": true, "incidents": [inc]}));
+                    incidents.push(inc.clone());
                 }
             }
         }
-        Response::json(
-            200,
-            &json!({
-                "available": false,
-                "reason": "No preserved incidents on this machine.",
-                "status_cmd": "dfir-ai monitor freeze status",
-            }),
-        )
+        // Fallback: the sealed trigger record in the manifest, so an
+        // incident is visible even if the overlay was never written.
+        if incidents.is_empty() {
+            if let Ok(man) = casepkg::read_manifest(&self.pkg) {
+                let store = casepkg::Store::new(&self.pkg, &man);
+                for a in man.current() {
+                    if a.collector_rule == "autofreeze.incident" && a.status == "OK" {
+                        if let Ok(data) = store.read_all(&a.artifact_id, 16 << 20) {
+                            if let Ok(v) = serde_json::from_slice::<Value>(&data) {
+                                if let Some(inc) = v.get("incident") {
+                                    incidents.push(inc.clone());
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if incidents.is_empty() {
+            return Response::json(
+                200,
+                &json!({
+                    "available": false,
+                    "reason": "No preserved incidents on this machine.",
+                    "status_cmd": "dfir-ai monitor freeze status",
+                }),
+            );
+        }
+        Response::json(200, &json!({"available": true, "incidents": incidents}))
     }
 
     fn api_impact(&self, req: &Request) -> Response {
@@ -1048,6 +1071,7 @@ pre{background:#f4f4f4;padding:.5rem;overflow:auto}
 <button data-tab="events">Events</button>
 <button data-tab="findings">Findings</button>
 <button data-tab="verify">Verify</button>
+<button data-tab="incidents">Incidents</button>
 </nav>
 <section id="tab-events">
 <label>Search <input id="q" type="search" placeholder="command, tool, file…"></label>
@@ -1070,6 +1094,14 @@ pre{background:#f4f4f4;padding:.5rem;overflow:auto}
 <section id="tab-verify" class="hidden">
 <pre id="verify-detail">Loading…</pre>
 </section>
+<section id="tab-incidents" class="hidden">
+<p id="incidents-status"></p>
+<table>
+<thead><tr><th>Incident</th><th>State</th><th>Trigger</th><th>Seal digest</th><th>Case bytes</th><th>Window</th></tr></thead>
+<tbody id="incidents-body"></tbody>
+</table>
+<pre id="incident-detail" class="hidden"></pre>
+</section>
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
@@ -1087,11 +1119,12 @@ async function getJson(path) {
   return res.json();
 }
 function showTab(name) {
-  for (const t of ["events", "findings", "verify"]) {
+  for (const t of ["events", "findings", "verify", "incidents"]) {
     $("tab-" + t).classList.toggle("hidden", t !== name);
   }
   if (name === "findings") loadFindings();
   if (name === "verify") loadVerify();
+  if (name === "incidents") loadIncidents();
 }
 document.querySelectorAll("nav button").forEach((b) => {
   b.addEventListener("click", () => showTab(b.dataset.tab));
@@ -1191,6 +1224,37 @@ async function loadVerify() {
     $("verify-detail").textContent = JSON.stringify(data, null, 2);
   } catch (e) {
     $("verify-detail").textContent = "Failed to load verify: " + e.message;
+  }
+}
+
+async function loadIncidents() {
+  try {
+    const data = await getJson("/api/incidents");
+    const tbody = $("incidents-body");
+    tbody.textContent = "";
+    if (!data.available) {
+      $("incidents-status").textContent = data.reason || "No incidents.";
+      return;
+    }
+    $("incidents-status").textContent = (data.incidents || []).length + " preserved incident(s).";
+    for (const inc of data.incidents || []) {
+      const tr = document.createElement("tr");
+      const trig = (inc.triggers && inc.triggers[0]) || {};
+      tr.appendChild(el("td", inc.id || ""));
+      tr.appendChild(el("td", inc.state || ""));
+      tr.appendChild(el("td", trig.rule_id || trig.source || ""));
+      tr.appendChild(el("td", inc.seal_sha256 ? String(inc.seal_sha256).slice(0, 16) + "…" : ""));
+      tr.appendChild(el("td", inc.case_bytes != null ? String(inc.case_bytes) : ""));
+      tr.appendChild(el("td", (inc.window_from_utc || "") + " → " + (inc.window_to_utc || "")));
+      tr.addEventListener("click", () => {
+        const d = $("incident-detail");
+        d.textContent = JSON.stringify(inc, null, 2);
+        d.classList.remove("hidden");
+      });
+      tbody.appendChild(tr);
+    }
+  } catch (e) {
+    $("incidents-status").textContent = "Failed to load incidents: " + e.message;
   }
 }
 
@@ -1421,6 +1485,52 @@ mod tests {
             headers: BTreeMap::from([("host".to_string(), "127.0.0.1".to_string())]),
             body: Vec::new(),
         }
+    }
+
+    #[test]
+    fn incidents_from_autofreeze_overlay() {
+        let dir = make_pkg("incidents");
+        let doc = json!({
+            "schema": "dfir-ai.autofreeze/1",
+            "incident": {
+                "id": "inc-20270101T143425Z-CURL_FIL",
+                "state": "SEALED",
+                "case": dir.join("cases").join("inc-1").to_string_lossy(),
+                "seal_sha256": "c8af1853bdd1aeb085650b62a1b2dc95cfe82fabea71e41558d2d3da4bcc5505",
+                "case_bytes": 10771,
+                "triggers": [{"rule_id": "CURL_FILE_UPLOAD", "severity": "High"}],
+                "window_from_utc": "2027-01-01T14:33:25Z",
+                "window_to_utc": "2027-01-01T14:35:25Z",
+            },
+            "analysis": "not run yet",
+        });
+        fs::create_dir_all(dir.join("reports")).unwrap();
+        overlay::write_json(&dir.join("reports").join("autofreeze.json"), &doc).unwrap();
+        let server = Server::load(&dir, Options::default()).unwrap();
+        let h = server.handler();
+        let res = h(&req("/api/incidents"));
+        assert_eq!(res.status, 200);
+        let body = String::from_utf8_lossy(&res.body);
+        assert!(body.contains("\"available\":true"), "{body}");
+        assert!(body.contains("inc-20270101T143425Z-CURL_FIL"), "{body}");
+        assert!(body.contains("SEALED"), "{body}");
+        assert!(body.contains("c8af1853"), "{body}");
+        // The UI ships an Incidents tab wired to the endpoint.
+        let home = h(&req("/"));
+        let html = String::from_utf8_lossy(&home.body);
+        assert!(html.contains("data-tab=\"incidents\""), "tab missing");
+        assert!(html.contains("loadIncidents"), "loader missing");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn incidents_unavailable_without_overlay() {
+        let dir = make_pkg("noincidents");
+        let server = Server::load(&dir, Options::default()).unwrap();
+        let res = server.handler()(&req("/api/incidents"));
+        assert_eq!(res.status, 200);
+        assert!(String::from_utf8_lossy(&res.body).contains("\"available\":false"));
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]
