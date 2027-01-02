@@ -341,10 +341,12 @@ Print the volatile-evidence collection order.
 dfir-ai live
 ```
 
-### `monitor --record <paths…> --journal <dir> [--detect] [--alert <sink>…] [--freeze-on <rule_id|severity:LEVEL>…] [--freeze-window <secs>]`
+### `monitor --record <paths…> --journal <dir> [--detect] [--alert <sink>…] [--freeze-on <rule_id|severity:LEVEL>…] [--freeze-window <secs>] [--es]`
 Tail growing log files, journal captures through the hash-chained
 journal, and (with `--detect`) evaluate parsed endpoint records and
-deliver findings to sinks. Inputs that sniff as agent transcripts
+deliver findings to sinks. With `--es` (macOS only) the recorder
+launches `eslogger` itself and tails its stdout, so no input path is
+required; see [docs/monitoring.md](monitoring.md#recording). Inputs that sniff as agent transcripts
 (REDCELL, Claude Code, Codex, CrewAI, AutoGen, LangGraph) are
 normalized and evaluated incrementally instead — see
 [docs/monitoring.md](monitoring.md#live-agent-transcripts). With

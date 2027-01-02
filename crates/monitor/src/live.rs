@@ -51,6 +51,8 @@ pub struct RecordConfig {
     pub freeze_on: Vec<String>,
     /// Pre/post window for `--freeze-on` holds (default 300s each).
     pub freeze_window: Option<Duration>,
+    /// Launch `eslogger` (macOS) and tail its stdout as a source.
+    pub es: bool,
 }
 
 impl Default for RecordConfig {
@@ -66,6 +68,7 @@ impl Default for RecordConfig {
             duration: None,
             freeze_on: Vec::new(),
             freeze_window: None,
+            es: false,
         }
     }
 }
@@ -158,6 +161,10 @@ pub fn parse_monitor_args(args: &[String]) -> Result<MonitorCommand, String> {
                     cfg.interval = Duration::from_secs_f64(v);
                     i += 2;
                 }
+                "--es" => {
+                    cfg.es = true;
+                    i += 1;
+                }
                 "--from-end" => {
                     cfg.from_start = false;
                     i += 1;
@@ -187,8 +194,8 @@ pub fn parse_monitor_args(args: &[String]) -> Result<MonitorCommand, String> {
                 }
             }
         }
-        if cfg.paths.is_empty() {
-            return Err("monitor --record needs at least one input path".into());
+        if cfg.paths.is_empty() && !cfg.es {
+            return Err("monitor --record needs at least one input path (or --es)".into());
         }
         if cfg.journal_dir.as_os_str().is_empty() {
             return Err("monitor --record needs --journal <dir>".into());
@@ -204,10 +211,41 @@ pub fn parse_monitor_args(args: &[String]) -> Result<MonitorCommand, String> {
     Err(
         "usage: monitor --record <paths…> --journal <dir> [--detect] [--alert <sink>…] \
          [--freeze-on <rule_id|severity:LEVEL>…] [--freeze-window <secs>] \
-         [--interval <secs>] [--from-end] [--once] [--duration <secs>] | \
+         [--interval <secs>] [--from-end] [--once] [--duration <secs>] [--es] | \
          monitor status [--journal <dir>] | monitor <file> <journal>"
             .into(),
     )
+}
+
+/// eslogger predicate for `--es`: process execs and file events.
+/// The endpoint parser (`Format::Eslogger`) already handles the
+/// JSON lines eslogger emits; this only launches the stream.
+pub const ESLOGGER_PREDICATE: &str = r#"eventMessageType == "exec" || eventMessageType == "file""#;
+
+/// Launch `eslogger start` (macOS only), redirecting stdout to
+/// `<dir>/eslogger.jsonl` and stderr to `<dir>/eslogger.stderr.log`.
+/// The caller tails the stdout file and kills the child when done.
+fn spawn_eslogger(dir: &Path) -> Result<std::process::Child, MonitorError> {
+    let out = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(dir.join("eslogger.jsonl"))
+        .map_err(|e| MonitorError::msg(format!("eslogger stdout: {e}")))?;
+    let err = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(dir.join("eslogger.stderr.log"))
+        .map_err(|e| MonitorError::msg(format!("eslogger stderr: {e}")))?;
+    std::process::Command::new("eslogger")
+        .args(["start", "-k", ESLOGGER_PREDICATE])
+        .stdout(out)
+        .stderr(err)
+        .spawn()
+        .map_err(|e| {
+            MonitorError::msg(format!(
+                "failed to launch eslogger (macOS only, needs the `eslogger` binary): {e}"
+            ))
+        })
 }
 
 fn default_state_dir() -> Result<PathBuf, String> {
@@ -247,6 +285,15 @@ pub fn run_record(cfg: &RecordConfig) -> Result<RunSummary, MonitorError> {
             };
             recorder.add_tail(path, kind, cfg.from_start);
         }
+    }
+    let mut es_child: Option<std::process::Child> = None;
+    if cfg.es {
+        es_child = Some(spawn_eslogger(&cfg.journal_dir)?);
+        recorder.add_tail(
+            &cfg.journal_dir.join("eslogger.jsonl"),
+            "eslogger",
+            cfg.from_start,
+        );
     }
     if let Some(prev) = &prev_status {
         for ps in &prev.sources {
@@ -380,6 +427,12 @@ pub fn run_record(cfg: &RecordConfig) -> Result<RunSummary, MonitorError> {
         }
         std::thread::sleep(cfg.interval);
     }
+    // Kill eslogger before the final stop() poll so its last lines
+    // are captured and journaled.
+    if let Some(mut child) = es_child.take() {
+        let _ = child.kill();
+        let _ = child.wait();
+    }
     if cfg.once {
         // Bounded run: flush what was captured, then close open
         // freeze windows so the seal happens now, not 300s later.
@@ -508,6 +561,50 @@ mod tests {
     }
 
     #[test]
+    fn parses_record_with_es_only() {
+        let cmd = parse_monitor_args(&args(&[
+            "--record",
+            "--journal",
+            "/tmp/state",
+            "--es",
+            "--once",
+        ]))
+        .unwrap();
+        let MonitorCommand::Record(cfg) = cmd else {
+            panic!("expected Record");
+        };
+        assert!(cfg.es);
+        assert!(cfg.paths.is_empty());
+        assert_eq!(cfg.journal_dir, PathBuf::from("/tmp/state"));
+        // --es alone satisfies the input requirement; --record alone does not.
+        assert!(parse_monitor_args(&args(&["--record", "--journal", "/tmp/s"])).is_err());
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    #[test]
+    fn es_without_eslogger_binary_errors() {
+        let dir = std::env::temp_dir().join(format!("dfir-ai-mon-es-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let cfg = RecordConfig {
+            paths: Vec::new(),
+            journal_dir: dir.join("state"),
+            detect: false,
+            alerts: Vec::new(),
+            interval: Duration::from_millis(10),
+            from_start: true,
+            once: true,
+            duration: None,
+            freeze_on: Vec::new(),
+            freeze_window: None,
+            es: true,
+        };
+        let err = run_record(&cfg).unwrap_err();
+        assert!(err.to_string().contains("eslogger"), "{err}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn record_journals_and_detects() {
         let dir = std::env::temp_dir().join(format!("dfir-ai-mon-live-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
@@ -532,6 +629,7 @@ mod tests {
             duration: None,
             freeze_on: Vec::new(),
             freeze_window: None,
+            es: false,
         };
         let summary = run_record(&cfg).unwrap();
         assert!(summary.verify_ok, "{summary:?}");
@@ -569,6 +667,7 @@ mod tests {
             duration: None,
             freeze_on: Vec::new(),
             freeze_window: None,
+            es: false,
         };
         let s1 = run_record(&cfg).unwrap();
         assert!(s1.verify_ok, "{s1:?}");
@@ -623,6 +722,7 @@ mod tests {
             duration: None,
             freeze_on: vec!["CURL_FILE_UPLOAD".into()],
             freeze_window: None,
+            es: false,
         };
         let summary = run_record(&cfg).unwrap();
         assert!(summary.verify_ok, "{summary:?}");
@@ -656,6 +756,7 @@ mod tests {
             duration: None,
             freeze_on: vec!["CURL_FILE_UPLOAD".into()],
             freeze_window: Some(Duration::from_secs(60)),
+            es: false,
         };
         let summary = run_record(&cfg).unwrap();
         assert!(summary.verify_ok, "{summary:?}");

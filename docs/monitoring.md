@@ -23,6 +23,13 @@ dfir-ai monitor --record /var/log/audit/audit.log /var/log/tetragon.jsonl \
   is to journal from the start).
 - `--once` — one poll, then stop (useful for tests and cron).
 - `--duration <secs>` — stop after this many seconds.
+- `--es` — macOS only: launch `eslogger start -k 'eventMessageType
+  == "exec" || eventMessageType == "file"'`, redirect its stdout to
+  `<journal>/eslogger.jsonl` (stderr to `eslogger.stderr.log`), and
+  tail that file like any other input — so `--detect`, `--freeze-on`,
+  and the hash-chained journal all apply. No input paths are required
+  when `--es` is set. The child is killed when the run ends, before
+  the final poll, so its last lines are still captured.
 
 Rotation and truncation are handled by the tailer: a renamed-away
 file is drained to its end before the new one is read from the
