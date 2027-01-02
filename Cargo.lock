@@ -1081,6 +1081,7 @@ dependencies = [
  "dfir-ai-hashchain",
  "dfir-ai-journal",
  "dfir-ai-normalize",
+ "dfir-ai-overlay",
  "dfir-ai-realtime",
  "dfir-ai-recorder",
  "dfir-ai-version",
