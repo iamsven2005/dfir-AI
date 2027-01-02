@@ -111,6 +111,14 @@ See [docs/architecture.md](docs/architecture.md) for details.
 
 ## Status
 
+- **v0.7.0** — Unified attribution verdicts: every consequential
+  action in a sealed case gets a verdict (`operator_prompt` /
+  `injected_tool_result` / `subagent` / `unknown`) composed from
+  provenance triggers, actor labels, and injection chains, via
+  `dfir-ai accountability <pkg>` and the serve UI's Accountability
+  tab. Release run 53266146173 (tag `v0.7.0`, commit `83d7148`):
+  all 4 jobs green; `sha256sum -c` all OK; cosign keyless OIDC
+  `verify-blob` Verified OK for all 3 binaries.
 - **v0.6.0** — Investigable incidents: sealing a freeze incident
   now runs analysis on the sealed package (normalize + detections),
   so `serve` shows real events and findings and the Incidents tab

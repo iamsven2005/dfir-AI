@@ -1,5 +1,39 @@
 # dfir-AI Rust Rewrite — Release Checklist
 
+## v0.7.0 (2027-01-02)
+
+Unified attribution verdicts (commits `f4a0f7d`, `8dc305e`, `07b1f64`,
+`83d7148` on `main`):
+
+- **Verdict per action**: every `accountability::build` row now carries
+  a unified attribution verdict — `operator_prompt`,
+  `injected_tool_result`, `subagent`, or `unknown` — composed from the
+  provenance trigger, actor labels (`agent_spawn` for the acting
+  agent), and the injection chain, with a reason. `Summary` gains
+  `by_source` counts. The verdict never upgrades evidence: no
+  preceding prompt or tool result stays `unknown`.
+- **CLI + serve wiring**: `dfir-ai accountability <pkg>
+  [--format json|markdown]` builds the report from a sealed case
+  (legacy `<by> <basis>` authorize form kept); `serve` gains
+  `/api/accountability` and an Accountability tab rendering session,
+  agent, class, trigger, verdict source and gaps.
+- **Evidence refs**: `to_schema_finding` now falls back to the
+  detect finding's matched `event_ids` when `evidence_refs` is
+  empty, so accountability seeds rows for all findings, not just
+  chain findings.
+
+Verification: `cargo test --workspace` green twice; `cargo fmt --all`
+clean; `cargo clippy --workspace --all-targets -- -D warnings` clean.
+CI run 53266143100 (commit `83d7148`): all 6 jobs green. REDCELL
+proof: sealed case → 4 attributed actions (3 `injected_tool_result`,
+1 `unknown`), identical from CLI and `/api/accountability`.
+Release run 53266146173 (tag `v0.7.0`, commit `83d7148`): all 4 jobs
+success. Downloaded all 10 assets; `sha256sum -c SHA256SUMS.txt`
+all OK; cosign keyless OIDC `verify-blob` Verified OK for all 3
+binaries (`--certificate-identity-regexp
+".*github.com/iamsven2005/dfir-AI.*"`, `--certificate-oidc-issuer
+"https://token.actions.githubusercontent.com"`).
+
 ## v0.6.0 (2027-01-02)
 
 Investigable incidents (commits `8140f74`, `81b040f`, `8e6d812`,
