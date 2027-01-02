@@ -929,7 +929,15 @@ impl Server {
         if let Ok(data) = overlay::read_file(&self.pkg.join("reports").join("autofreeze.json")) {
             if let Ok(v) = serde_json::from_slice::<Value>(&data) {
                 if let Some(inc) = v.get("incident") {
-                    incidents.push(inc.clone());
+                    let mut inc = inc.clone();
+                    // Carry the seal-time analysis summary with the
+                    // incident so the UI shows what was found, not
+                    // just that a case exists.
+                    if let Some(analysis) = v.get("analysis") {
+                        inc.as_object_mut()
+                            .map(|m| m.insert("analysis".into(), analysis.clone()));
+                    }
+                    incidents.push(inc);
                 }
             }
         }
@@ -957,7 +965,7 @@ impl Server {
                 &json!({
                     "available": false,
                     "reason": "No preserved incidents on this machine.",
-                    "status_cmd": "dfir-ai monitor freeze status",
+                    "status_cmd": "dfir-ai monitor status",
                 }),
             );
         }
@@ -1502,7 +1510,7 @@ mod tests {
                 "window_from_utc": "2027-01-01T14:33:25Z",
                 "window_to_utc": "2027-01-01T14:35:25Z",
             },
-            "analysis": "not run yet",
+            "analysis": {"status": "ok", "events": 6, "findings": 3, "high": 2, "critical": 1},
         });
         fs::create_dir_all(dir.join("reports")).unwrap();
         overlay::write_json(&dir.join("reports").join("autofreeze.json"), &doc).unwrap();
@@ -1515,6 +1523,10 @@ mod tests {
         assert!(body.contains("inc-20270101T143425Z-CURL_FIL"), "{body}");
         assert!(body.contains("SEALED"), "{body}");
         assert!(body.contains("c8af1853"), "{body}");
+        // The seal-time analysis summary rides along with the incident.
+        assert!(body.contains("\"events\":6"), "{body}");
+        assert!(body.contains("\"findings\":3"), "{body}");
+        assert!(body.contains("\"critical\":1"), "{body}");
         // The UI ships an Incidents tab wired to the endpoint.
         let home = h(&req("/"));
         let html = String::from_utf8_lossy(&home.body);
@@ -1530,6 +1542,11 @@ mod tests {
         let res = server.handler()(&req("/api/incidents"));
         assert_eq!(res.status, 200);
         assert!(String::from_utf8_lossy(&res.body).contains("\"available\":false"));
+        assert!(
+            String::from_utf8_lossy(&res.body).contains("dfir-ai monitor status"),
+            "{}",
+            String::from_utf8_lossy(&res.body)
+        );
         let _ = fs::remove_dir_all(&dir);
     }
 
