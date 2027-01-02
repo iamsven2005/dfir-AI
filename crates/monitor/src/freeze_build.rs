@@ -68,6 +68,51 @@ fn sha256_hex(data: &[u8]) -> String {
     format!("{:x}", Sha256::digest(data))
 }
 
+/// Run analysis on a freshly sealed package and summarize it for the
+/// overlay. Writes only the regenerable overlay (`normalized/`,
+/// `detections/`); the sealed zone and the source journal are read, never
+/// rewritten. `refresh` (re)parses the manifest's captures into
+/// `normalized/events.jsonl`; `ensure` then runs detections only when
+/// the stored results are missing or stale.
+fn analyze_sealed(dest: &Path) -> serde_json::Value {
+    if let Err(e) = dfir_ai_normalize::refresh(
+        dest,
+        dfir_ai_normalize::OverlayOptions {
+            full: true,
+            ..Default::default()
+        },
+    ) {
+        return serde_json::json!({
+            "status": "error",
+            "error": format!("normalize: {e}"),
+        });
+    }
+    if let Err(e) = dfir_ai_analysis::ensure(dest, None) {
+        return serde_json::json!({
+            "status": "error",
+            "error": format!("analysis: {e}"),
+        });
+    }
+    let events = dfir_ai_analysis::load_events(dest);
+    let findings = dfir_ai_analysis::load_findings(dest);
+    let mut high = 0usize;
+    let mut critical = 0usize;
+    for f in &findings {
+        match f.severity.to_ascii_uppercase().as_str() {
+            "HIGH" => high += 1,
+            "CRITICAL" => critical += 1,
+            _ => {}
+        }
+    }
+    serde_json::json!({
+        "status": "ok",
+        "events": events.len(),
+        "findings": findings.len(),
+        "high": high,
+        "critical": critical,
+    })
+}
+
 impl FreezeBuilder {
     pub fn new(case_dir: &Path, journal: &Path, budget: i64) -> Self {
         Self {
@@ -377,7 +422,7 @@ impl FreezeBuilder {
         let overlay_doc = serde_json::json!({
             "schema": FREEZE_SCHEMA,
             "incident": inc,
-            "analysis": "not run yet",
+            "analysis": analyze_sealed(dest),
         });
         let _ = std::fs::create_dir_all(dest.join("reports"));
         let _ = dfir_ai_overlay::write_json(
@@ -442,6 +487,81 @@ mod tests {
         let v: serde_json::Value = serde_json::from_slice(&overlay).unwrap();
         assert_eq!(v["incident"]["state"], "SEALED");
         assert_eq!(v["incident"]["seal_sha256"], out.seal_sha256);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn sealed_redcell_case_is_analyzed() {
+        // A freeze capture of the REDCELL fixture must come out of the
+        // seal already analyzed: real events and findings, a clean
+        // verify, and an untouched source journal.
+        let dir = std::env::temp_dir().join(format!("dfir-ai-fb-redcell-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../analysis/tests/fixtures/redcell_compromised.jsonl");
+        let seg = dir.join("redcell-20261230T100000Z.jsonl");
+        std::fs::copy(&fixture, &seg).unwrap();
+        let journal = dir.join("journal.jsonl");
+        std::fs::write(&journal, "{\"seq\":1}\n{\"seq\":2}\n").unwrap();
+        let journal_before = sha256_hex(&std::fs::read(&journal).unwrap());
+        let now = SystemTime::now();
+        let inc = Incident {
+            id: "inc-redcell-1".into(),
+            host: "testhost".into(),
+            triggers: vec![Trigger {
+                id: "CURL_FILE_UPLOAD-rc-4".into(),
+                source: "detection".into(),
+                rule_id: "CURL_FILE_UPLOAD".into(),
+                severity: "High".into(),
+                summary: "CURL_FILE_UPLOAD: Data Sent Off Host".into(),
+                reason: "matched --freeze-on CURL_FILE_UPLOAD".into(),
+                received_utc: dfir_ai_recorder::format_rfc3339_nano(now),
+                host: "testhost".into(),
+                ..Default::default()
+            }],
+            segments: vec![Segment {
+                path: seg.to_string_lossy().into_owned(),
+                source: "redcell".into(),
+                created_utc: dfir_ai_recorder::format_rfc3339_nano(now),
+                size_at_hold: std::fs::metadata(&seg).unwrap().len() as i64,
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        let fb = FreezeBuilder::new(&dir.join("cases"), &journal, 0);
+        let out = fb.build(inc);
+        assert_eq!(out.state, STATE_SEALED, "{out:?}");
+        assert!(out.missing.is_empty(), "{out:?}");
+        // Seal invariant: verify still clean after analysis, and the
+        // source journal head is byte-identical.
+        let res = dfir_ai_casepkg::verify(Path::new(&out.case), true).unwrap();
+        assert!(res.is_clean(), "{res:?}");
+        assert_eq!(
+            sha256_hex(&std::fs::read(&journal).unwrap()),
+            journal_before,
+            "source journal changed during seal+analysis"
+        );
+        // The overlay carries a real analysis summary, not a placeholder.
+        let overlay = dfir_ai_overlay::read_file(
+            &Path::new(&out.case).join("reports").join("autofreeze.json"),
+        )
+        .unwrap();
+        let v: serde_json::Value = serde_json::from_slice(&overlay).unwrap();
+        assert_eq!(v["analysis"]["status"], "ok", "{v}");
+        assert!(v["analysis"]["events"].as_u64().unwrap_or(0) > 0, "{v}");
+        assert!(v["analysis"]["findings"].as_u64().unwrap_or(0) > 0, "{v}");
+        // And the underlying overlay files exist with content.
+        let events = dfir_ai_analysis::load_events(Path::new(&out.case));
+        assert!(!events.is_empty());
+        assert!(
+            events
+                .iter()
+                .any(|e| e.session_id.as_deref() == Some("run-redcell-001")),
+            "no event carries the run_id session: {events:?}"
+        );
+        let findings = dfir_ai_analysis::load_findings(Path::new(&out.case));
+        assert!(!findings.is_empty());
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
