@@ -419,10 +419,14 @@ dependencies = [
 name = "dfir-ai-accountability"
 version = "0.7.0"
 dependencies = [
+ "dfir-ai-integrity",
+ "dfir-ai-recorder",
  "dfir-ai-schema",
+ "dfir-ai-seal",
  "regex",
  "serde",
  "serde_json",
+ "sha2",
  "thiserror",
 ]
 

@@ -1257,27 +1257,38 @@ pub fn authorize(by: &str, basis: &str, at: &str) -> AuthRecord {
     }
 }
 
+/// Current UTC time as RFC 3339, via the recorder's proven formatter
+/// (the same civil-from-days math every capture stamp uses). This crate
+/// used to roll its own copy, whose year-of-era divisor was wrong and
+/// produced impossible months such as `2000-311-12`.
 pub fn now_utc() -> String {
-    let secs = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs() as i64)
-        .unwrap_or(0);
-    let days = secs.div_euclid(86_400);
-    let rem = secs.rem_euclid(86_400);
-    let (h, m, s) = (rem / 3600, (rem % 3600) / 60, rem % 60);
-    let z = days + 719_468;
-    let era = z.div_euclid(146_097);
-    let doe = z.rem_euclid(146_097);
-    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 146_097;
-    let mut y = yoe + era * 400;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let d = doy - (153 * mp + 2) / 5 + 1;
-    let mo = if mp < 10 { mp + 3 } else { mp - 9 };
-    if mo <= 2 {
-        y += 1;
+    dfir_ai_recorder::format_rfc3339(std::time::SystemTime::now())
+}
+
+/// Derive the seal-derived header fields from the package on disk, instead
+/// of defaulting them: `seal_digest` is the SHA-256 of `SHA256SUMS`,
+/// `signed`/`signature_valid`/`signer_*` come from `SEAL.sig` verified
+/// against that seal, and `anchored` is true only when the machine anchor
+/// log records this case with the same seal digest. Read-only: the sealed
+/// zone is never rewritten.
+pub fn derive_header(pkg: &std::path::Path, header: &mut Header) {
+    header.seal_digest = dfir_ai_seal::digest(pkg).unwrap_or_default();
+    header.signed = pkg.join("SEAL.sig").is_file();
+    if header.signed {
+        if let Ok(v) = dfir_ai_seal::verify(pkg, None) {
+            header.signature_valid = v.valid;
+            if let Some(pub_hex) = v.public_key {
+                header.signer_key = pub_hex.clone();
+                header.signer_fingerprint = dfir_ai_seal::fingerprint(&pub_hex);
+            }
+        }
     }
-    format!("{y:04}-{mo:02}-{d:02}T{h:02}:{m:02}:{s:02}Z")
+    header.anchored = !header.case_id.is_empty()
+        && !header.seal_digest.is_empty()
+        && dfir_ai_integrity::latest_anchor(&header.case_id, pkg)
+            .ok()
+            .flatten()
+            .is_some_and(|a| a.seals_digest == header.seal_digest);
 }
 
 #[cfg(test)]
@@ -1407,5 +1418,53 @@ mod tests {
     fn authorize_keeps_stub_api() {
         let a = authorize("analyst", "ticket-42", "2026-01-01");
         assert_eq!(a.by, "analyst");
+    }
+
+    #[test]
+    fn now_utc_is_a_valid_current_rfc3339_timestamp() {
+        let s = now_utc();
+        // Parses with the recorder's own parser and round-trips exactly.
+        let parsed = dfir_ai_recorder::parse_rfc3339(&s).expect("now_utc must parse");
+        assert_eq!(dfir_ai_recorder::format_rfc3339(parsed), s);
+        let parts: Vec<&str> = s.split(['-', 'T', ':']).collect();
+        let year: i64 = parts[0].parse().unwrap();
+        let month: u32 = parts[1].parse().unwrap();
+        let day: u32 = parts[2].parse().unwrap();
+        assert!((1..=12).contains(&month), "month out of range: {s}");
+        assert!((1..=31).contains(&day), "day out of range: {s}");
+        let now_year = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs() as i64)
+            .unwrap_or(0)
+            .div_euclid(31_536_000)
+            + 1970;
+        assert!(
+            (year - now_year).abs() <= 1,
+            "year {year} not within ±1 of {now_year}: {s}"
+        );
+    }
+
+    #[test]
+    fn derive_header_reads_seal_digest_and_signature_presence() {
+        let dir = std::env::temp_dir().join(format!("dfir-ai-acc-derive-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("SHA256SUMS"), "abc  case.json\n").unwrap();
+        let mut header = Header::default();
+        derive_header(&dir, &mut header);
+        assert_eq!(
+            header.seal_digest.len(),
+            64,
+            "seal_digest must be a sha256 hex"
+        );
+        assert!(!header.signed);
+        assert!(!header.signature_valid);
+        assert!(!header.anchored);
+        // A SEAL.sig makes it signed; a garbage one does not verify.
+        std::fs::write(dir.join("SEAL.sig"), "garbage\n").unwrap();
+        derive_header(&dir, &mut header);
+        assert!(header.signed);
+        assert!(!header.signature_valid);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

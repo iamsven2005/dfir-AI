@@ -8,5 +8,9 @@ license.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
+sha2.workspace = true
+dfir-ai-recorder = { path = "../recorder" }
+dfir-ai-seal = { path = "../seal" }
+dfir-ai-integrity = { path = "../integrity" }
 regex = "1"
 dfir-ai-schema = { path = "../schema" }

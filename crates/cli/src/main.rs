@@ -1195,6 +1195,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                     };
                     header.verify.problems = res.problems.clone();
                 }
+                dfir_ai_accountability::derive_header(pkg, &mut header);
                 let input = dfir_ai_accountability::Input {
                     events,
                     findings,

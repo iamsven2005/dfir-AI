@@ -1002,6 +1002,7 @@ impl Server {
             };
             header.verify.problems = v.problems.clone();
         }
+        dfir_ai_accountability::derive_header(&self.pkg, &mut header);
         let input = dfir_ai_accountability::Input {
             events,
             findings,
