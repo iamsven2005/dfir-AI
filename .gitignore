@@ -19,3 +19,6 @@ fuzz/corpus/*/*
 Thumbs.db
 *.swp
 *~
+
+# Session export transcripts
+/transcripts/
