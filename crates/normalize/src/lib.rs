@@ -1880,14 +1880,14 @@ fn parse_line_for(kind: ParserKind, line: &str) -> Result<Option<NormalizedEvent
                 parse_langgraph_line,
                 parse_redcell_line,
             ] {
-                match parse(line) {
-                    Ok(Some(ev)) => return Ok(Some(ev)),
-                    Ok(None) | Err(_) => {}
+                if let Ok(Some(ev)) = parse(line) {
+                    return Ok(Some(ev));
                 }
             }
-            match normalize_line(line) {
-                Ok(ev) => Ok(ev),
-                Err(_) => Ok(None),
+            if let Ok(ev) = normalize_line(line) {
+                Ok(ev)
+            } else {
+                Ok(None)
             }
         }
     }
