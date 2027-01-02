@@ -179,7 +179,23 @@ fn hostname() -> String {
     }
     #[cfg(not(windows))]
     {
-        std::env::var("HOSTNAME").unwrap_or_else(|_| "unknown".to_string())
+        // HOSTNAME is set by interactive shells, not by non-interactive
+        // ssh / service environments. Fall back to the kernel /etc
+        // hostname files before giving up on a real name.
+        if let Ok(v) = std::env::var("HOSTNAME") {
+            if !v.trim().is_empty() {
+                return v;
+            }
+        }
+        for path in ["/proc/sys/kernel/hostname", "/etc/hostname"] {
+            if let Ok(contents) = fs::read_to_string(path) {
+                let name = contents.trim();
+                if !name.is_empty() {
+                    return name.to_string();
+                }
+            }
+        }
+        "unknown".to_string()
     }
 }
 
@@ -1013,6 +1029,9 @@ impl Builder {
         fs::create_dir(dir.join("raw"))?;
         let host = hostname();
         let now = SystemTime::now();
+        if info.format_version.is_empty() {
+            info.format_version = default_format_version();
+        }
         info.case_id = case_id.to_string();
         info.created_utc = now_rfc3339();
         info.host = host.clone();
@@ -2929,6 +2948,42 @@ mod tests {
             .rev()
             .find(|a| a.logical_path == logical)
             .unwrap_or_else(|| panic!("no record for {logical}"))
+    }
+
+    #[test]
+    fn builder_defaults_format_version_like_create_package() {
+        let root = temp_dir();
+        fs::create_dir_all(&root).unwrap();
+        let pkg = root.join("case.dfirai");
+        let mut b = Builder::new(&pkg, "TEST-FMT", CaseInfo::default()).unwrap();
+        b.seal().unwrap();
+        let info = read_case_info(&pkg).unwrap();
+        assert_eq!(info.format_version, default_format_version());
+        assert!(!info.format_version.is_empty());
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn hostname_falls_back_to_kernel_hostname_file() {
+        let saved = std::env::var("HOSTNAME").ok();
+        std::env::remove_var("HOSTNAME");
+        let name = hostname();
+        match saved {
+            Some(v) => std::env::set_var("HOSTNAME", v),
+            None => std::env::remove_var("HOSTNAME"),
+        }
+        // On a real unix host the kernel file names the machine; only
+        // accept "unknown" if neither file exists.
+        let file_name = ["/proc/sys/kernel/hostname", "/etc/hostname"]
+            .iter()
+            .find_map(|p| fs::read_to_string(p).ok())
+            .map(|c| c.trim().to_string())
+            .filter(|c| !c.is_empty());
+        match file_name {
+            Some(expected) => assert_eq!(name, expected),
+            None => assert_eq!(name, "unknown"),
+        }
     }
 
     #[test]

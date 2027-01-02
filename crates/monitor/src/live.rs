@@ -243,7 +243,7 @@ fn spawn_eslogger(dir: &Path) -> Result<std::process::Child, MonitorError> {
         .spawn()
         .map_err(|e| {
             MonitorError::msg(format!(
-                "failed to launch eslogger (macOS only, needs the `eslogger` binary): {e}"
+                "failed to launch eslogger (macOS only; needs the `eslogger` binary, root, and Full Disk Access — run with sudo): {e}"
             ))
         })
 }
@@ -499,9 +499,30 @@ fn is_transcript_format(format: &str) -> bool {
 }
 
 pub(crate) fn host_name() -> String {
-    std::env::var("HOSTNAME")
-        .or_else(|_| std::env::var("COMPUTERNAME"))
-        .unwrap_or_default()
+    if let Ok(v) = std::env::var("HOSTNAME") {
+        if !v.trim().is_empty() {
+            return v;
+        }
+    }
+    if let Ok(v) = std::env::var("COMPUTERNAME") {
+        if !v.trim().is_empty() {
+            return v;
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        // Non-interactive ssh/service envs often lack HOSTNAME; the
+        // kernel hostname files are the real identity there.
+        for path in ["/proc/sys/kernel/hostname", "/etc/hostname"] {
+            if let Ok(contents) = std::fs::read_to_string(path) {
+                let name = contents.trim();
+                if !name.is_empty() {
+                    return name.to_string();
+                }
+            }
+        }
+    }
+    String::new()
 }
 
 pub(crate) fn severity_from(s: &str) -> Severity {
@@ -580,6 +601,27 @@ mod tests {
         assert!(parse_monitor_args(&args(&["--record", "--journal", "/tmp/s"])).is_err());
     }
 
+    #[cfg(not(windows))]
+    #[test]
+    fn host_name_falls_back_to_kernel_hostname_file() {
+        let saved = std::env::var("HOSTNAME").ok();
+        std::env::remove_var("HOSTNAME");
+        let name = host_name();
+        match saved {
+            Some(v) => std::env::set_var("HOSTNAME", v),
+            None => std::env::remove_var("HOSTNAME"),
+        }
+        let file_name = ["/proc/sys/kernel/hostname", "/etc/hostname"]
+            .iter()
+            .find_map(|p| std::fs::read_to_string(p).ok())
+            .map(|c| c.trim().to_string())
+            .filter(|c| !c.is_empty());
+        match file_name {
+            Some(expected) => assert_eq!(name, expected),
+            None => assert!(name.is_empty() || name == "unknown"),
+        }
+    }
+
     #[cfg(not(target_os = "macos"))]
     #[test]
     fn es_without_eslogger_binary_errors() {
@@ -601,6 +643,52 @@ mod tests {
         };
         let err = run_record(&cfg).unwrap_err();
         assert!(err.to_string().contains("eslogger"), "{err}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn es_on_macos_spawns_eslogger_and_tails_it() {
+        // The spawn path must execute on a real macOS runner, not just
+        // compile: either eslogger streams (success, eslogger source
+        // present) or it refuses (FDA/root) with an actionable error
+        // naming eslogger. A silent pass with no eslogger is a failure.
+        let dir = std::env::temp_dir().join(format!("dfir-ai-mon-es-mac-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let cfg = RecordConfig {
+            paths: Vec::new(),
+            journal_dir: dir.join("state"),
+            detect: false,
+            alerts: Vec::new(),
+            interval: Duration::from_millis(10),
+            from_start: true,
+            once: true,
+            duration: None,
+            freeze_on: Vec::new(),
+            freeze_window: None,
+            es: true,
+        };
+        match run_record(&cfg) {
+            Ok(summary) => {
+                assert!(summary.verify_ok, "{summary:?}");
+                let st = run_status(&dir.join("state")).unwrap();
+                assert!(
+                    st.sources.iter().any(|s| s.kind == "eslogger"),
+                    "eslogger source missing from status: {st:?}"
+                );
+            }
+            Err(e) => {
+                let msg = e.to_string();
+                assert!(msg.contains("eslogger"), "error must name eslogger: {msg}");
+                assert!(
+                    msg.contains("Full Disk Access")
+                        || msg.contains("root")
+                        || msg.contains("sudo"),
+                    "error must be actionable (FDA/root/sudo): {msg}"
+                );
+            }
+        }
         let _ = std::fs::remove_dir_all(&dir);
     }
 
