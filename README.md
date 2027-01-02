@@ -111,6 +111,14 @@ See [docs/architecture.md](docs/architecture.md) for details.
 
 ## Status
 
+- **v0.6.0** — Investigable incidents: sealing a freeze incident
+  now runs analysis on the sealed package (normalize + detections),
+  so `serve` shows real events and findings and the Incidents tab
+  carries the analysis summary; `correlate-cases <pkg> <pkg> …` joins
+  two hosts' seals of the same session. Release run 53236925761
+  (tag `v0.6.0`, commit `733127e`): all 4 jobs green; `sha256sum -c`
+  all OK; cosign keyless OIDC `verify-blob` Verified OK for all 3
+  binaries. See [docs/monitoring.md](docs/monitoring.md).
 - **v0.5.0** — AutoFreeze completion + framework collection:
   `--freeze-on` incidents now seal into verifiable `.dfirai` case
   packages under `<journal>/cases/` (held captures + journal +

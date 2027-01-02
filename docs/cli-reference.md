@@ -353,7 +353,9 @@ normalized and evaluated incrementally instead — see
 post-window closes the hold seals into a verifiable case package
 under `<journal>/cases/`; `--freeze-window` sets the pre/post window
 (default 300s) and `--once` closes open windows at shutdown so the
-seal happens in the bounded run.
+seal happens in the bounded run. Sealing runs analysis on the sealed
+package (normalize + detections into the regenerable overlay), so
+`serve` shows real events and findings for the incident.
 
 ```sh
 dfir-ai monitor --record /var/log/audit/audit.log --journal ~/.dfir-ai/monitor \
@@ -453,11 +455,20 @@ JSON.
 dfir-ai correlate events.json endpoint.json
 ```
 
-### `correlate-cases <cases.json>`
-Find events shared across cases; prints the result as JSON.
+### `correlate-cases <cases.json> | correlate-cases <pkg> <pkg> …`
+Find events shared across cases; prints the result as JSON. The
+single-file form takes a `CaseSummary` list. The package form
+verifies each sealed case package and reports what they share —
+sessions, agents, tool calls, destinations, commands, files and
+secret fingerprints — with both case ids. Sealing runs analysis on
+each package, so the join reads real `normalized/events.jsonl`
+content; two hosts sealing the same session join on
+`session run-redcell-001` (see
+[docs/monitoring.md](monitoring.md#seal--analyze--serve)).
 
 ```sh
 dfir-ai correlate-cases cases.json
+dfir-ai correlate-cases ~/.dfir-ai/monitor/cases/inc-1 ~/.dfir-ai/monitor/cases/inc-2
 ```
 
 ### `lineage <agent> <tool> <destination>`
@@ -753,7 +764,12 @@ dfir-ai sanitize log.txt
 
 ### `serve <pkg> [addr]`
 Serve a package's HTML report over HTTP. `addr` defaults to
-`127.0.0.1:8080`.
+`127.0.0.1:8080`. The UI has tabs for events, findings, incidents,
+and more; the **Incidents** tab lists preserved freeze incidents
+from `/api/incidents`, each carrying the seal-time analysis summary
+(events, findings, high/critical counts) written by the freeze
+builder. Sealed packages are analyzed on seal, so `/api/events`
+and `/api/findings` are populated without a separate analysis step.
 
 ```sh
 dfir-ai serve case.dfirai

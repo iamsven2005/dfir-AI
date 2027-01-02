@@ -94,6 +94,27 @@ dfir-ai monitor --record run-redcell-001.jsonl --journal ~/.dfir-ai/monitor \
   --detect --freeze-on CURL_FILE_UPLOAD --freeze-on severity:HIGH --once
 ```
 
+### Seal → analyze → serve
+
+Sealing is not the end of the pipeline. Once a case package is
+sealed, the freeze builder runs analysis on it — `normalize::refresh`
+parses the sealed captures into `normalized/events.jsonl`, then
+`analysis::ensure` runs detections into `detections/findings.json` —
+and records a real summary (events, findings, high/critical counts)
+in `reports/autofreeze.json`. Analysis writes only the regenerable
+overlay; the sealed zone and the source journal are read, never
+rewritten, so `casepkg::verify` stays clean and the journal head is
+unchanged. `dfir-ai serve <case>` then shows the story: `/api/events`
+and `/api/findings` are populated, and the Incidents tab renders the
+incident with its analysis summary. To join two hosts' seals of the
+same session, run `dfir-ai correlate-cases <pkg-a> <pkg-b>` — shared
+sessions, agents, commands and destinations are reported with both
+case ids.
+
+```sh
+dfir-ai serve ~/.dfir-ai/monitor/cases/<incident-id>
+```
+
 ## Status
 
 ```sh

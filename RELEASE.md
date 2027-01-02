@@ -1,5 +1,48 @@
 # dfir-AI Rust Rewrite — Release Checklist
 
+## v0.6.0 (2027-01-02)
+
+Investigable incidents (commits `8140f74`, `81b040f`, `8e6d812`,
+`733127e` on `main`):
+
+- **Seal → analyze**: `FreezeBuilder::read_back` now runs
+  `normalize::refresh` + `analysis::ensure` on the freshly sealed
+  package and records a real analysis summary (events, findings,
+  high/critical counts) in `reports/autofreeze.json` instead of
+  `"not run yet"`. Analysis writes only the regenerable overlay
+  (`normalized/`, `detections/`); the sealed zone and the source
+  journal are read, never rewritten, so `casepkg::verify` stays
+  clean and the journal head is unchanged.
+- **RedCell parser**: the normalize registry gains a `RedCell`
+  `ParserKind` (`evt-rc-` ids) claimed by product or logical path,
+  so freeze captures keep `run_id` as the session and `ts` as the
+  timestamp. The generic fallback tolerates non-JSON lines
+  (pretty-printed multi-line artifacts such as `freeze/incident.json`).
+- **Incidents UI**: `serve` surfaces the seal-time analysis summary
+  on `/api/incidents` (the Incidents tab renders it), and the
+  unavailable branch advertises `dfir-ai monitor status` (the CLI
+  has no `monitor freeze` subcommand).
+- **Cross-host join**: `crosscase::run` now reads `normalized/events.jsonl`
+  as `schema::Event` and converts to `detect::Event` (previously
+  every line failed `deny_unknown_fields` deserialization, so
+  cases contributed zero items), and disambiguates duplicate
+  package directory names by host. `correlate-cases <pkg> <pkg> …`
+  joins two hosts' seals of the same session.
+
+Verification: `cargo test --workspace` green twice; `cargo fmt --all`
+clean; `cargo clippy --workspace --all-targets -- -D warnings` clean.
+CI run 53235821408 (commit `b0a9f2d`): all 6 jobs green. Cross-host
+proof: case A sealed on Windows (host `EVO-X1`) and case B sealed on
+n100 (Ubuntu 24.04) from the same REDCELL fixture (`run-redcell-001`,
+agent `executor-1`); `correlate-cases A B` → both `VERIFIED`, 8 events
+and 8 findings each, 8 shared items including `session
+run-redcell-001` and `agent executor-1`. Release run 53236925761
+(tag `v0.6.0`, commit `733127e`): all 4 jobs success. Downloaded all
+10 assets; `sha256sum -c SHA256SUMS.txt` all OK; cosign keyless OIDC
+`verify-blob` Verified OK for all 3 binaries
+(`--certificate-identity-regexp ".*github.com/iamsven2005/dfir-AI.*"`,
+`--certificate-oidc-issuer "https://token.actions.githubusercontent.com"`).
+
 ## v0.5.0 (2027-01-01)
 
 AutoFreeze completion + framework collection (commits `0c7701e`,
