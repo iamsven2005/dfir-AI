@@ -265,6 +265,36 @@ struct CaseData {
     findings: Vec<Finding>,
 }
 
+/// Convert one `normalized/events.jsonl` record into a detection event.
+fn schema_to_detect_event(ev: dfir_ai_schema::Event) -> Event {
+    Event {
+        id: ev.event_id,
+        event_type: ev.event_type,
+        tool: ev.tool.unwrap_or_default(),
+        command: ev.command.unwrap_or_default(),
+        command_full: ev.command_full.unwrap_or_default(),
+        file: ev.file.unwrap_or_default(),
+        text: ev.summary.unwrap_or_default(),
+        session_id: ev.session_id,
+        agent_id: ev.agent_id,
+        timestamp: ev.timestamp,
+        task_id: ev.task_id.unwrap_or_default(),
+        tool_call_id: ev.tool_call_id.unwrap_or_default(),
+        mcp_server: ev.mcp_server.unwrap_or_default(),
+        mcp_tool: ev.mcp_tool.unwrap_or_default(),
+        network_destination: ev.network_destination.unwrap_or_default(),
+        result_status: ev.result_status.unwrap_or_default(),
+        approval_state: ev.approval_state.unwrap_or_default(),
+        permission_mode: ev.permission_mode.unwrap_or_default(),
+        resource_id: ev.resource_id.unwrap_or_default(),
+        source_path: ev.source_logical_path.unwrap_or_default(),
+        source_line: ev.source_line.max(0) as usize,
+        source_offset: ev.source_offset,
+        source_artifact: ev.source_artifact,
+        ..Default::default()
+    }
+}
+
 fn load_case(pkg: &Path, label: &str, opts: &Options) -> Result<CaseData, CrossCaseError> {
     let manifest = dfir_ai_casepkg::read_manifest(pkg)
         .map_err(|e| CrossCaseError::Load(label.to_string(), e.to_string()))?;
@@ -273,7 +303,16 @@ fn load_case(pkg: &Path, label: &str, opts: &Options) -> Result<CaseData, CrossC
         None => verify_package(pkg),
     };
     let unverified = integrity.result != "VERIFIED";
-    let events = dfir_ai_overlay::read_jsonl::<Event>(&pkg.join("normalized").join("events.jsonl"));
+    // `normalized/events.jsonl` holds schema::Event records; crosscase
+    // works in detect::Event. Read as schema events and convert, or
+    // every line fails to deserialize (detect::Event denies unknown
+    // fields) and the case contributes zero items.
+    let events: Vec<Event> = dfir_ai_overlay::read_jsonl::<dfir_ai_schema::Event>(
+        &pkg.join("normalized").join("events.jsonl"),
+    )
+    .into_iter()
+    .map(schema_to_detect_event)
+    .collect();
     let findings = load_findings(pkg);
     let mut data = CaseData {
         case: Case {
@@ -551,6 +590,7 @@ pub fn run(pkgs: &[&Path], opts: &Options) -> Result<Report, CrossCaseError> {
         return Err(CrossCaseError::TooFew);
     }
     let mut seen: HashSet<String> = HashSet::new();
+    let mut used_labels: HashSet<String> = HashSet::new();
     let mut datas: Vec<CaseData> = Vec::new();
     for pkg in pkgs {
         let abs = std::fs::canonicalize(pkg)
@@ -560,10 +600,26 @@ pub fn run(pkgs: &[&Path], opts: &Options) -> Result<Report, CrossCaseError> {
         if !seen.insert(abs.clone()) {
             return Err(CrossCaseError::Duplicate(abs));
         }
-        let label = pkg
+        let base = pkg
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_else(|| abs.clone());
+        // Two hosts sealing the same incident id produce the same
+        // directory name; disambiguate by host so the join can tell
+        // the cases apart (otherwise `cases.len() < 2` drops every
+        // shared item).
+        let label = if used_labels.insert(base.clone()) {
+            base
+        } else {
+            let host = dfir_ai_casepkg::read_manifest(pkg)
+                .map(|m| m.host)
+                .unwrap_or_default();
+            if host.is_empty() {
+                format!("{base}-{}", used_labels.len())
+            } else {
+                format!("{base}@{host}")
+            }
+        };
         let data = load_case(pkg, &label, opts)?;
         if data.case.unverified && !opts.allow_unverified {
             return Err(CrossCaseError::Unverified(label));
