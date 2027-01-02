@@ -1,5 +1,48 @@
 # dfir-AI Rust Rewrite — Release Checklist
 
+## v0.8.0 (2027-01-02)
+
+Trustworthy attribution (commits `94e1160`, `da300c4`, `d087136`,
+`a1fb99c` on `main`): the attribution report and the sealed packages
+state their own identity correctly.
+
+- **Report integrity**: `accountability::now_utc()` rolled its own
+  civil-from-days math with the year-of-era divisor wrong (146097
+  instead of 365), printing impossible timestamps such as
+  `"generated_utc": "2000-311-12T08:52:44Z"`. It now reuses
+  `recorder::format_rfc3339` (the proven formatter behind every
+  capture stamp) and the broken helper is deleted. The header's
+  `seal_digest` / `signed` / `signature_valid` / `signer_*` /
+  `anchored` are derived from `SHA256SUMS`, `SEAL.sig` and the anchor
+  log via `accountability::derive_header()` (CLI and serve), instead
+  of defaulting to `""` / `false`.
+- **Package identity**: `Builder::new` now applies
+  `default_format_version()` when the caller left it empty, so
+  freeze-sealed `case.json` carries `format_version: "rust-0.1"` like
+  `create_package` instead of `""`. `hostname()` and
+  `monitor::host_name()` fall back to `/proc/sys/kernel/hostname` /
+  `/etc/hostname` when `HOSTNAME` / `COMPUTERNAME` are unset
+  (non-interactive ssh/service environments), instead of silently
+  degrading to `"unknown"`.
+- **`monitor --es` executed on macOS**: a macOS-gated test calls
+  `run_record` with `es: true` (spawn path, not just compile), and a
+  `workflow_dispatch` `es-smoke` CI job runs
+  `sudo dfir-ai monitor --record --journal /tmp/es --es --once
+  --detect`, uploading stdout/stderr/exit code/`monitor status` as an
+  artifact. Run 53278350706: exit 0, 3 records journaled, journal
+  verify OK, `tail-eslogger` source present, stderr empty.
+
+Verification: `cargo test --workspace` green twice; `cargo fmt --all`
+clean; `cargo clippy --workspace --all-targets -- -D warnings` clean.
+CI run 53280443407 (commit `a1fb99c`): all 6 jobs green (one
+pre-existing flaky `detect` test on the first attempt, green on
+rerun). Release run 53280566416 (tag `v0.8.0`, commit `a1fb99c`):
+all 4 jobs success. Downloaded all 10 assets; `sha256sum -c
+SHA256SUMS.txt` all OK; cosign keyless OIDC `verify-blob` Verified OK
+for all 3 binaries (`--certificate-identity-regexp
+".*github.com/iamsven2005/dfir-AI.*"`, `--certificate-oidc-issuer
+"https://token.actions.githubusercontent.com"`).
+
 ## v0.7.0 (2027-01-02)
 
 Unified attribution verdicts (commits `f4a0f7d`, `8dc305e`, `07b1f64`,

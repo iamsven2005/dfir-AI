@@ -29,7 +29,16 @@ dfir-ai monitor --record /var/log/audit/audit.log /var/log/tetragon.jsonl \
   tail that file like any other input — so `--detect`, `--freeze-on`,
   and the hash-chained journal all apply. No input paths are required
   when `--es` is set. The child is killed when the run ends, before
-  the final poll, so its last lines are still captured.
+  the final poll, so its last lines are still captured. Requires
+  root and Full Disk Access for the process (run with `sudo`); if
+  `eslogger` cannot start, the run fails with an error naming
+  `eslogger` and the root/Full Disk Access requirement. Verified on a
+  macOS CI runner (run 53278350706): `sudo dfir-ai monitor --record
+  --journal /tmp/es --es --once --detect` exited 0, journaled 3
+  records with journal verify OK, and registered the `tail-eslogger`
+  source; stderr was empty. The macOS-gated test
+  `es_on_macos_spawns_eslogger_and_tails_it` exercises the same spawn
+  path in `cargo test`.
 
 Rotation and truncation are handled by the tailer: a renamed-away
 file is drained to its end before the new one is read from the

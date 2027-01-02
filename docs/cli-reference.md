@@ -683,6 +683,19 @@ Build an extension inventory from a source and a JSON array of items.
 dfir-ai extinv npm items.json
 ```
 
+### `accountability <pkg> [--format json|markdown]`
+Build the attribution report for a sealed case package: every
+consequential action with its verdict (`operator_prompt` /
+`injected_tool_result` / `subagent` / `unknown`), plus a header whose
+`generated_utc`, `seal_digest`, `signed`, `signature_valid` and
+`anchored` fields are derived from the package's `SHA256SUMS`,
+`SEAL.sig` and the anchor log. The legacy `accountability <by>
+<basis>` form still creates a single authorization record.
+
+```sh
+dfir-ai accountability ./case.dfirai --format markdown
+```
+
 ### `accountability <by> <basis>`
 Create an authorization record and print it as JSON.
 

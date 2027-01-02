@@ -111,6 +111,15 @@ See [docs/architecture.md](docs/architecture.md) for details.
 
 ## Status
 
+- **v0.8.0** — Trustworthy attribution: `accountability` reports a
+  valid `generated_utc` (reusing the recorder's proven RFC 3339
+  formatter) and a header derived from `SHA256SUMS` / `SEAL.sig` /
+  the anchor log; freeze-sealed cases carry a real `format_version`
+  and a real host name (kernel hostname fallback); `monitor --es`
+  was executed on a macOS CI runner (exit 0, 3 records journaled).
+  Release run 53280566416 (tag `v0.8.0`, commit `a1fb99c`):
+  all 4 jobs green; `sha256sum -c` all OK; cosign keyless OIDC
+  `verify-blob` Verified OK for all 3 binaries.
 - **v0.7.0** — Unified attribution verdicts: every consequential
   action in a sealed case gets a verdict (`operator_prompt` /
   `injected_tool_result` / `subagent` / `unknown`) composed from
