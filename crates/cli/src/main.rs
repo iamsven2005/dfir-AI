@@ -1156,14 +1156,72 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             );
         }
         Some("accountability") => {
-            let (Some(by), Some(basis)) = (args.next(), args.next()) else {
-                eprintln!("usage: dfir-ai accountability <by> <basis>");
+            // Package form: accountability <pkg> [--format json|markdown]
+            // — build the attribution report from the sealed case.
+            // Legacy form: accountability <by> <basis> — one auth record.
+            let first = args.next();
+            let Some(first) = first else {
+                eprintln!("usage: dfir-ai accountability <pkg> [--format json|markdown] | accountability <by> <basis>");
+                std::process::exit(2);
+            };
+            if Path::new(&first).is_dir() {
+                let mut format = "json".to_string();
+                while let Some(arg) = args.next() {
+                    if arg == "--format" {
+                        format = args.next().unwrap_or_else(|| "json".into());
+                    }
+                }
+                let pkg = Path::new(&first);
+                let events = dfir_ai_analysis::load_events(pkg)
+                    .into_iter()
+                    .map(|e| dfir_ai_accountability::from_schema_event(&e))
+                    .collect();
+                let findings = dfir_ai_analysis::load_findings(pkg)
+                    .into_iter()
+                    .map(|f| dfir_ai_accountability::from_schema_finding(&f))
+                    .collect();
+                let mut header = dfir_ai_accountability::Header::default();
+                if let Ok(man) = dfir_ai_casepkg::read_manifest(pkg) {
+                    header.case_id = man.case_id.clone();
+                    header.host = man.host.clone();
+                    header.os = man.os.clone();
+                    header.created_utc = man.created_utc.clone();
+                }
+                if let Ok(res) = dfir_ai_casepkg::verify(pkg, true) {
+                    header.verify.result = if res.is_clean() {
+                        "VERIFIED".into()
+                    } else {
+                        "FAILED".into()
+                    };
+                    header.verify.problems = res.problems.clone();
+                }
+                let input = dfir_ai_accountability::Input {
+                    events,
+                    findings,
+                    header,
+                    tool_version: dfir_ai_version::VERSION.into(),
+                    generated_utc: dfir_ai_accountability::now_utc(),
+                    ..Default::default()
+                };
+                let rep = dfir_ai_accountability::build(
+                    &input,
+                    &dfir_ai_accountability::Options::default(),
+                );
+                if format == "markdown" {
+                    println!("{}", dfir_ai_accountability::markdown(&rep));
+                } else {
+                    println!("{}", serde_json::to_string_pretty(&rep)?);
+                }
+                return Ok(());
+            }
+            let Some(basis) = args.next() else {
+                eprintln!("usage: dfir-ai accountability <pkg> [--format json|markdown] | accountability <by> <basis>");
                 std::process::exit(2);
             };
             println!(
                 "{}",
                 serde_json::to_string_pretty(&dfir_ai_accountability::authorize(
-                    &by, &basis, "now"
+                    &first, &basis, "now"
                 ))?
             );
         }

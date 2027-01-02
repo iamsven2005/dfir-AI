@@ -6,6 +6,7 @@ license.workspace = true
 
 [dependencies]
 dfir-ai-casepkg = { path = "../casepkg" }
+dfir-ai-accountability = { path = "../accountability" }
 dfir-ai-crosscase = { path = "../crosscase" }
 dfir-ai-lineage = { path = "../lineage" }
 dfir-ai-notes = { path = "../notes" }

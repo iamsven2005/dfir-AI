@@ -323,6 +323,7 @@ impl Server {
                 &json!({"available": false, "reason": "Reconstruction is not available for this case."}),
             ),
             "/api/incidents" => self.api_incidents(),
+            "/api/accountability" => self.api_accountability(),
             "/api/capsule" => Response::json(
                 200,
                 &json!({"available": false, "reason": "No capsule was built for this case."}),
@@ -972,6 +973,55 @@ impl Server {
         Response::json(200, &json!({"available": true, "incidents": incidents}))
     }
 
+    /// Attribution verdicts for every consequential action in the
+    /// loaded case, built from the same events/findings the other
+    /// tabs show. Read-only: the package is never rewritten.
+    fn api_accountability(&self) -> Response {
+        let events = self
+            .events
+            .iter()
+            .map(dfir_ai_accountability::from_schema_event)
+            .collect();
+        let findings = self
+            .findings
+            .iter()
+            .map(dfir_ai_accountability::from_schema_finding)
+            .collect();
+        let mut header = dfir_ai_accountability::Header {
+            case_id: self.manifest.case_id.clone(),
+            host: self.manifest.host.clone(),
+            os: self.manifest.os.clone(),
+            created_utc: self.manifest.created_utc.clone(),
+            ..Default::default()
+        };
+        if let Some(v) = &self.verify {
+            header.verify.result = if v.is_clean() {
+                "VERIFIED".into()
+            } else {
+                "FAILED".into()
+            };
+            header.verify.problems = v.problems.clone();
+        }
+        let input = dfir_ai_accountability::Input {
+            events,
+            findings,
+            header,
+            tool_version: VERSION.into(),
+            generated_utc: dfir_ai_accountability::now_utc(),
+            ..Default::default()
+        };
+        let rep =
+            dfir_ai_accountability::build(&input, &dfir_ai_accountability::Options::default());
+        Response::json(
+            200,
+            &json!({
+                "available": true,
+                "summary": rep.summary,
+                "actions": rep.actions,
+            }),
+        )
+    }
+
     fn api_impact(&self, req: &Request) -> Response {
         let sess = req.get("session");
         let rows: Vec<Value> = self
@@ -1080,6 +1130,7 @@ pre{background:#f4f4f4;padding:.5rem;overflow:auto}
 <button data-tab="findings">Findings</button>
 <button data-tab="verify">Verify</button>
 <button data-tab="incidents">Incidents</button>
+<button data-tab="accountability">Accountability</button>
 </nav>
 <section id="tab-events">
 <label>Search <input id="q" type="search" placeholder="command, tool, file…"></label>
@@ -1110,6 +1161,14 @@ pre{background:#f4f4f4;padding:.5rem;overflow:auto}
 </table>
 <pre id="incident-detail" class="hidden"></pre>
 </section>
+<section id="tab-accountability" class="hidden">
+<p id="accountability-status"></p>
+<table>
+<thead><tr><th>#</th><th>Session</th><th>Agent</th><th>Class</th><th>Trigger</th><th>Verdict</th><th>Gaps</th></tr></thead>
+<tbody id="accountability-body"></tbody>
+</table>
+<pre id="accountability-detail" class="hidden"></pre>
+</section>
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
@@ -1127,12 +1186,13 @@ async function getJson(path) {
   return res.json();
 }
 function showTab(name) {
-  for (const t of ["events", "findings", "verify", "incidents"]) {
+  for (const t of ["events", "findings", "verify", "incidents", "accountability"]) {
     $("tab-" + t).classList.toggle("hidden", t !== name);
   }
   if (name === "findings") loadFindings();
   if (name === "verify") loadVerify();
   if (name === "incidents") loadIncidents();
+  if (name === "accountability") loadAccountability();
 }
 document.querySelectorAll("nav button").forEach((b) => {
   b.addEventListener("click", () => showTab(b.dataset.tab));
@@ -1263,6 +1323,38 @@ async function loadIncidents() {
     }
   } catch (e) {
     $("incidents-status").textContent = "Failed to load incidents: " + e.message;
+  }
+}
+
+async function loadAccountability() {
+  try {
+    const data = await getJson("/api/accountability");
+    const tbody = $("accountability-body");
+    tbody.textContent = "";
+    if (!data.available) {
+      $("accountability-status").textContent = "No accountability report for this case.";
+      return;
+    }
+    const actions = data.actions || [];
+    $("accountability-status").textContent = actions.length + " consequential action(s) attributed.";
+    for (const row of actions) {
+      const tr = document.createElement("tr");
+      tr.appendChild(el("td", row.index));
+      tr.appendChild(el("td", row.session_id || ""));
+      tr.appendChild(el("td", row.agent_id || ""));
+      tr.appendChild(el("td", row.class || ""));
+      tr.appendChild(el("td", row.instruction ? row.instruction.trigger : ""));
+      tr.appendChild(el("td", row.verdict ? row.verdict.source : ""));
+      tr.appendChild(el("td", (row.gaps || []).map((g) => g.code).join(", ")));
+      tr.addEventListener("click", () => {
+        const d = $("accountability-detail");
+        d.textContent = JSON.stringify(row, null, 2);
+        d.classList.remove("hidden");
+      });
+      tbody.appendChild(tr);
+    }
+  } catch (e) {
+    $("accountability-status").textContent = "Failed to load accountability: " + e.message;
   }
 }
 
@@ -1547,6 +1639,32 @@ mod tests {
             "{}",
             String::from_utf8_lossy(&res.body)
         );
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn accountability_endpoint_and_tab() {
+        let dir = make_pkg("accountability");
+        // Cite the first event so build() seeds a row from the finding.
+        fs::write(
+            dir.join("detections").join("findings.json"),
+            "[{\"rule_id\":\"CURL_FILE_UPLOAD\",\"severity\":\"HIGH\",\"title\":\"T\",\"description\":\"D\",\"evidence_refs\":[\"e1\"],\"status\":\"OBSERVED\",\"endpoint_corroboration\":\"none\"}]\n",
+        )
+        .unwrap();
+        let server = Server::load(&dir, Options::default()).unwrap();
+        let h = server.handler();
+        let res = h(&req("/api/accountability"));
+        assert_eq!(res.status, 200);
+        let body = String::from_utf8_lossy(&res.body);
+        assert!(body.contains("\"available\":true"), "{body}");
+        // The HIGH finding on the tool_call yields one attributed action;
+        // no prompt or tool result precedes it, so the verdict is unknown.
+        assert!(body.contains("\"actions\":1"), "{body}");
+        assert!(body.contains("\"source\":\"unknown\""), "{body}");
+        let home = h(&req("/"));
+        let html = String::from_utf8_lossy(&home.body);
+        assert!(html.contains("data-tab=\"accountability\""), "tab missing");
+        assert!(html.contains("loadAccountability"), "loader missing");
         let _ = fs::remove_dir_all(&dir);
     }
 
