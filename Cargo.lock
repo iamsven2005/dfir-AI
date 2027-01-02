@@ -419,6 +419,7 @@ dependencies = [
 name = "dfir-ai-accountability"
 version = "0.6.0"
 dependencies = [
+ "dfir-ai-schema",
  "regex",
  "serde",
  "serde_json",
@@ -1402,6 +1403,7 @@ dependencies = [
 name = "dfir-ai-serve"
 version = "0.6.0"
 dependencies = [
+ "dfir-ai-accountability",
  "dfir-ai-casepkg",
  "dfir-ai-crosscase",
  "dfir-ai-lineage",
