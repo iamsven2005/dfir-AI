@@ -767,7 +767,11 @@ fn to_schema_finding(f: &detect::Finding) -> Finding {
         description: f.description.clone(),
         session_id: (!f.session_id.is_empty()).then(|| f.session_id.clone()),
         agent_id: (!f.agent_id.is_empty()).then(|| f.agent_id.clone()),
-        evidence_refs: f.evidence_refs.clone(),
+        evidence_refs: if !f.evidence_refs.is_empty() {
+            f.evidence_refs.clone()
+        } else {
+            f.event_ids.clone()
+        },
         related: f.related.clone(),
         status: if f.status.is_empty() {
             schema::STATE_UNKNOWN.into()
